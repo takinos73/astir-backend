@@ -29,3 +29,19 @@
 #pilotInviteLink { font-size:12px; }
 #pilotAccess .item button { border-color:#79505a; background:#33242b; color:#f2b4bd; }
 #pilotActivation .primary { width:100%; margin:12px 0; }
+
+/* Locally generated activation QR: white quiet zone and no external image service. */
+#pilotInviteQR {
+  box-sizing: content-box;
+  width: 224px;
+  min-height: 224px;
+  margin: 14px auto 18px;
+  padding: 18px;
+  border-radius: 8px;
+  background: #fff;
+  color: #18202b;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+#pilotInviteQR canvas, #pilotInviteQR img { max-width: 100%; height: auto; margin: 0 auto; }
+#pilotInviteQR[hidden] { display: none; }

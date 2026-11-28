@@ -238,7 +238,32 @@
   el('pilotExistingUpload').onclick=()=>existingAction(async()=>{const id=existingTask?.id,files=Array.from(el('pilotExistingFiles').files||[]);if(!id||!files.length)throw Error('Choose a photo first.');if(files.length>5||files.reduce((n,file)=>n+file.size,0)>8*1024*1024||files.some(file=>!['image/jpeg','image/png','image/webp'].includes(file.type)))throw Error('Up to 5 photos, 8 MB total. JPG, PNG or WebP.');const body=new FormData();for(const file of files)body.append('files',file);await api('/mobile-pilot-api/existing-tasks/'+id+'/photos',{method:'POST',body});el('pilotExistingFiles').value='';await existingAttachments(id);});
 
   // Keep activation credentials out of URL requests, history and persistent browser storage.
+  let inviteQrExpiryTimer=null;
+  function clearMobileInviteQR(){
+    if(inviteQrExpiryTimer!==null)clearTimeout(inviteQrExpiryTimer);
+    inviteQrExpiryTimer=null;
+    el('pilotInviteQR').replaceChildren();el('pilotInviteQR').hidden=true;
+    el('pilotInviteCopy').disabled=false;
+  }
+  function renderMobileInviteQR(link,expiresAt){
+    clearMobileInviteQR();
+    const box=el('pilotInviteQR'),expires=new Date(expiresAt).getTime();
+    if(!Number.isFinite(expires)||expires<=Date.now())return;
+    try{
+      if(typeof QRCode!=='function')throw Error('QR unavailable');
+      new QRCode(box,{text:link,width:224,height:224,colorDark:'#000000',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M});
+      // QRCode.js otherwise adds the secret URL as a hover title.
+      box.removeAttribute('title');box.hidden=false;
+      inviteQrExpiryTimer=setTimeout(()=>{
+        box.replaceChildren();box.textContent='Expired — create a new activation link.';
+        el('pilotInviteCopy').disabled=true;
+        inviteQrExpiryTimer=null;
+      },Math.min(expires-Date.now(),2147483647));
+    }catch(error){box.replaceChildren();box.hidden=true;}
+  }
+
   function clearMobileAccessUI(){
+    clearMobileInviteQR();
     el('pilotInviteLink').value='';el('pilotInviteResult').hidden=true;
     el('pilotInviteExpiry').textContent='';el('pilotDevices').replaceChildren();
   }
@@ -277,16 +302,16 @@
     }
   }
   el('pilotManageAccess').onclick=async()=>{if(busy)return;show('pilotAccess');try{await refreshMobileAccess();status('');}catch(error){status(error.message);}};
-  el('pilotAccessBack').onclick=()=>{el('pilotInviteLink').value='';el('pilotInviteResult').hidden=true;show('pilotHome');status('');};
+  el('pilotAccessBack').onclick=()=>{clearMobileInviteQR();el('pilotInviteLink').value='';el('pilotInviteResult').hidden=true;show('pilotHome');status('');};
   el('pilotDevicesRefresh').onclick=()=>refreshMobileAccess().catch(error=>status(error.message));
   el('pilotInviteForm').onsubmit=async event=>{
     event.preventDefault();if(busy)return;busy=true;event.submitter.disabled=true;
-    el('pilotInviteResult').hidden=true;el('pilotInviteLink').value='';
+    clearMobileInviteQR();el('pilotInviteResult').hidden=true;el('pilotInviteLink').value='';
     try{
       const data=await api('/mobile-pilot-api/access/invitations',{method:'POST',body:JSON.stringify({technician_id:Number(el('pilotInviteUser').value)})});
       el('pilotInviteLink').value=location.origin+'/mobile-pilot.html#activate='+encodeURIComponent(data.activation_token);
       el('pilotInviteExpiry').textContent='For '+el('pilotInviteUser').selectedOptions[0].textContent+' · Expires '+date(data.expires_at);
-      el('pilotInviteResult').hidden=false;status('Personal link created. It can be used once.');
+      el('pilotInviteResult').hidden=false;renderMobileInviteQR(el('pilotInviteLink').value,data.expires_at);status('Personal activation created. Scan the QR or copy the link. It can be used once.');
     }catch(error){status(error.message);}finally{busy=false;event.submitter.disabled=false;}
   };
   el('pilotInviteCopy').onclick=async()=>{try{await navigator.clipboard.writeText(el('pilotInviteLink').value);status('Link copied.');}catch{el('pilotInviteLink').focus();el('pilotInviteLink').select();status('Select and copy the link.');}};

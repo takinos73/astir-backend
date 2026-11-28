@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="same-origin"><meta name="color-scheme" content="dark"><title>ASTIR CMMS · Mobile pilot</title><link rel="stylesheet" href="/css/mobile-pilot.css?v=personal-access-1"><script src="/js/features/mobilePilot.js?v=personal-access-1" defer></script></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="same-origin"><meta name="color-scheme" content="dark"><title>ASTIR CMMS · Mobile pilot</title><link rel="stylesheet" href="/css/mobile-pilot.css?v=personal-qr-1"><script src="/js/vendor/qrcode.js?v=personal-qr-1" defer></script><script src="/js/features/mobilePilot.js?v=personal-qr-1" defer></script></head>
 <body><main>
 <header><div><strong>ASTIR <span>CMMS</span></strong><small id="pilotUser">Mobile pilot</small></div><button id="pilotLogout" hidden>Sign out</button></header>
 <p id="pilotStatus" role="status" aria-live="polite"></p>
@@ -18,7 +18,7 @@
  <button id="pilotAccessBack" class="back">← My work</button>
  <h1>Mobile access</h1><p class="hint">Selected pilot users only. Activation links expire in 15 minutes and work once.</p>
  <form id="pilotInviteForm"><label for="pilotInviteUser">User</label><select id="pilotInviteUser" required></select><button type="submit" class="primary">Create activation link</button></form>
- <div id="pilotInviteResult" hidden><label for="pilotInviteLink">Personal activation link</label><input id="pilotInviteLink" readonly><p id="pilotInviteExpiry" class="hint"></p><button type="button" id="pilotInviteCopy">Copy link</button><p class="hint">Give this link privately to the named user. Open it on their own phone.</p></div>
+ <div id="pilotInviteResult" hidden><p class="hint">Scan with the user’s phone camera, then tap Activate this device.</p><div id="pilotInviteQR" role="img" aria-label="Personal mobile activation QR code" hidden></div><label for="pilotInviteLink">Personal activation link</label><input id="pilotInviteLink" readonly><p id="pilotInviteExpiry" class="hint"></p><button type="button" id="pilotInviteCopy">Copy link</button><p class="hint">Give this link privately to the named user. Open it on their own phone.</p></div>
  <h2>Signed-in devices</h2><button id="pilotDevicesRefresh">Refresh devices</button><div id="pilotDevices"></div>
 </section>
 
