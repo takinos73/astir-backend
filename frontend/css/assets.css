@@ -4150,3 +4150,45 @@ tr.highlight-execution {
   color: #ffabb3;
   text-decoration: none;
 }
+/* Asset Active Tasks only. Existing classification, selection and actions are retained. */
+[data-panel="active"] .asset-status-legend { padding: 12px 0 16px; gap: 16px; align-items: center; }
+[data-panel="active"] #assetTaskSearch { background:#121b27; color:#e5edf6; border:1px solid #415369; border-radius:8px; padding:11px 12px 11px 36px; }
+[data-panel="active"] #assetTaskSearch::placeholder { color:#92a2b5; }
+[data-panel="active"] #assetTaskSearch:focus { outline:2px solid #6fa9df; outline-offset:2px; }
+[data-panel="active"] .asset-task-search-icon { opacity:.8; }
+[data-panel="active"] .asset-tasks-table { border:1px solid #354255; border-radius:9px; overflow:auto; }
+#assetTasksTable { width:100%; min-width:1000px; table-layout:fixed; border-collapse:collapse; }
+#assetTasksTable th { background:linear-gradient(110deg,#1b283a,#202b3a); color:#c8d9ed; font-size:11px; letter-spacing:.25px; padding:11px 10px; text-align:left; border-bottom:1px solid #3d4e63; }
+#assetTasksTable th:nth-child(1) { width:3%; }
+#assetTasksTable th:nth-child(2) { width:10%; }
+#assetTasksTable th:nth-child(3) { width:25%; }
+#assetTasksTable th:nth-child(4) { width:33%; }
+#assetTasksTable th:nth-child(5) { width:12%; }
+#assetTasksTable th:nth-child(6) { width:11%; }
+#assetTasksTable th:nth-child(7) { width:6%; text-align:right; }
+#assetTasksTable td { padding:10px; vertical-align:middle; border-bottom:1px solid #2b3542; color:#e1e8f1; font-size:13px; line-height:1.4; }
+#assetTasksTable tbody tr { background:#181e27; }
+#assetTasksTable tbody tr:nth-child(even) { background:#1b222c; }
+#assetTasksTable tbody tr:hover { background:#233043; }
+#assetTasksTable tbody tr:has(.asset-task-checkbox:checked) { background:#21374d; }
+#assetTasksTable .select-cell { text-align:center; }
+#assetTasksTable .asset-task-checkbox { accent-color:#66a8e8; width:15px; height:15px; margin:0; cursor:pointer; }
+#assetTasksTable .asset-status { display:table-cell; }
+#assetTasksTable .status-type, #assetTasksTable .status-due { display:block; width:fit-content; max-width:100%; margin:2px 0; padding:3px 6px; border:1px solid #3e6386; border-radius:4px; background:#1e3550; color:#b5d6fb; font-size:10px; font-weight:650; line-height:1.25; }
+#assetTasksTable .planned .status-type { background:#342c1d; border-color:#746039; color:#edcc85; }
+#assetTasksTable .status-due.overdue { background:#3a232b; border-color:#804652; color:#ffa0a8; }
+#assetTasksTable .status-due.today, #assetTasksTable .status-due.soon { background:#382e1d; border-color:#806334; color:#f2ce7e; }
+#assetTasksTable .asset-task-due-overdue td:first-child { box-shadow:inset 3px 0 #ed7d87; }
+#assetTasksTable .asset-task-unit { font-weight:650; color:#edf3fa; }
+#assetTasksTable .asset-active-title, #assetTasksTable .asset-task-unit { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-height:1.4; max-height:2.8em; overflow:hidden; overflow-wrap:anywhere; white-space:normal; }
+#assetTasksTable .asset-task-section { color:#98a9bc; opacity:1; font-size:10px; line-height:1.4; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#assetTasksTable .asset-active-title-line { display:flex; align-items:baseline; gap:6px; min-width:0; }
+#assetTasksTable .asset-active-title { min-width:0; }
+#assetTasksTable .asset-active-title-line > .task-attachment-indicator, #assetTasksTable .asset-active-title-line > .task-note-indicator { flex:0 0 auto; }
+#assetTasksTable .asset-active-due { font-weight:600; white-space:nowrap; }
+#assetTasksTable .asset-active-relative-due { display:block; margin-top:3px; font-size:11px; color:#98a9bc; }
+#assetTasksTable .asset-task-due-overdue .asset-active-due, #assetTasksTable .asset-task-due-overdue .asset-active-relative-due { color:#f29a9f; }
+#assetTasksTable .asset-task-due-today .asset-active-relative-due, #assetTasksTable .asset-task-due-soon .asset-active-relative-due { color:#dec07e; }
+#assetTasksTable td:last-child:not([colspan]) { text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
+#assetTasksTable .preventive-visit-actions { gap:10px; }
+#assetTasksTable .preventive-visit-actions .btn-secondary { max-width:65%; white-space:normal; overflow-wrap:anywhere; text-align:left; }

@@ -348,6 +348,18 @@ function highlightAssetHistorySearch(value) {
 // =====================
 // ASSET ACTIVE TASKS TABLE – BULLETPROOF + MULTISELECT
 // =====================
+// Display-only relative label; use the same calendar-day comparison as getDueState.
+function assetActiveDueDescription(task) {
+  if (!task.due_date) return "";
+  const due = new Date(task.due_date), today = new Date();
+  if (!Number.isFinite(due.getTime())) return "";
+  due.setHours(0,0,0,0); today.setHours(0,0,0,0);
+  const days = diffDays(today,due), count = Math.abs(days);
+  if (days === 0) return "Today";
+  if (days < 0) return count + (count === 1 ? " day overdue" : " days overdue");
+  return "In " + days + (days === 1 ? " day" : " days");
+}
+
 function renderAssetTasksTable(tasks) {
   const tasksWrap = document.querySelector(".asset-tasks-table");
   const historyWrap = document.querySelector(".asset-history-table");
@@ -576,6 +588,7 @@ groupedTasks.forEach(t => {
 
   const dueState =
     getDueState(t);
+  tr.classList.add("asset-task-due-" + dueState);
 
 
   const dueLabel =
@@ -668,7 +681,7 @@ groupedTasks.forEach(t => {
         dueLabel
           ? `
             <span class="status-due ${dueState}">
-              • ${dueLabel}
+              ${dueLabel}
             </span>
           `
           : ""
@@ -714,11 +727,12 @@ groupedTasks.forEach(t => {
            TASK TEXT
       ===================== -->
 
-      <div>
-
+      <div class="asset-active-title-line">
+        <span class="asset-active-title">
         ${highlightAssetTaskSearch(
           t.task
         )}
+        </span>
 
 
         <!-- =====================
@@ -792,9 +806,10 @@ groupedTasks.forEach(t => {
     ===================== -->
 
     <td>
-      ${formatDate(
+      <span class="asset-active-due">${formatDate(
         t.due_date
-      )}
+      )}</span>
+      <small class="asset-active-relative-due">${assetActiveDueDescription(t)}</small>
     </td>
 
 
@@ -835,6 +850,10 @@ groupedTasks.forEach(t => {
   );
 
 
+  for (const [selector, value] of [[".asset-active-title", t.task], [".asset-task-unit", t.unit], [".asset-task-section", t.section]]) {
+    const text = tr.querySelector(selector);
+    if (text) text.title = value || "";
+  }
   tbody.appendChild(
     tr
   );
