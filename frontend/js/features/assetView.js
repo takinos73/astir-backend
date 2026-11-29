@@ -1414,11 +1414,12 @@ function renderAssetHistoryTable(history) {
       <td class="task-filter">
 
         <div>
-
+          <span class="asset-history-title">
           ${highlightAssetHistorySearch(
             e.task ||
             "-"
           )}
+          </span>
 
           <!-- =====================
                MAINTENANCE REPORT SOURCE
@@ -1650,10 +1651,10 @@ function renderAssetHistoryTable(history) {
 
       <td>
 
-        ${highlightAssetHistorySearch(
+        <span class="asset-history-note">${highlightAssetHistorySearch(
           e.notes ||
           "-"
-        )}
+        )}</span>
 
       </td>
 
@@ -1795,6 +1796,10 @@ function renderAssetHistoryTable(history) {
        APPEND ROW
     ===================== */
 
+    const titleText = tr.querySelector(".asset-history-title");
+    const noteText = tr.querySelector(".asset-history-note");
+    if (titleText) titleText.title = e.task || "";
+    if (noteText) noteText.title = e.notes || "";
     appendPreventiveVisitHistoryLink(tr, e);
 
     tbody.appendChild(
@@ -2345,6 +2350,7 @@ function activateAssetTab(tabName) {
 
   if (assetViewOverlay) {
     assetViewOverlay.classList.toggle("asset-active-tasks-mode", tabName === "active");
+    assetViewOverlay.classList.toggle("asset-history-mode", tabName === "history");
     assetViewOverlay.classList.toggle("asset-incidents-mode", tabName === "breakdowns");
 
     assetViewOverlay.classList.toggle(
@@ -2446,7 +2452,7 @@ function activateAssetTab(tabName) {
 
       panel.style.display =
         panel.dataset.panel === tabName
-          ? (["active", "breakdowns"].includes(tabName) ? "flex" : "block")
+          ? (["active", "breakdowns", "history"].includes(tabName) ? "flex" : "block")
           : "none";
 
     });
