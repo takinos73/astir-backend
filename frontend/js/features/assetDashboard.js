@@ -119,6 +119,9 @@ function createAssetDashboardRecord(task) {
     machine:
       task.machine_name,
 
+    asset_name:
+      task.asset_name || "",
+
     serial:
       task.serial_number,
 
@@ -704,6 +707,7 @@ function calculateAssetDashboardScore(
   return {
 
     machine: asset.machine,
+    asset_name: asset.asset_name,
     serial: asset.serial,
     line: asset.line,
 

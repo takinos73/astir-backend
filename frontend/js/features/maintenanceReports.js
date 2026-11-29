@@ -1680,8 +1680,9 @@ function renderProductionPreventivePriority() {
 
 
     line.textContent =
-      asset.line ||
+      String(asset.asset_name || "").trim() ||
       "—";
+    line.title = line.textContent;
 
 
     /* =====================
