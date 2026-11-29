@@ -331,6 +331,11 @@ function hasRole(...roles) {
   return roles.includes(window.currentUserRole);
 }
 
+// Foremen report production issues; maintenance workspaces are not available to this role.
+function isShiftForeman() {
+  return hasRole("shift_foreman") || localStorage.getItem("cmmsRole") === "shift_foreman";
+}
+
 /* =====================
     SEARCH HIGHLIGHT
 ===================== */

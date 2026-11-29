@@ -4863,6 +4863,7 @@ function openMaintenanceExistingTaskPicker(report) {
 
 
 async function openLinkedMaintenanceReportTask(reportId) {
+  if (isShiftForeman()) return;
   const technicianId = Number(localStorage.getItem(TECHNICIAN_ID_STORAGE_KEY));
   try {
     const response = await fetch(`${API}/maintenance-reports/${Number(reportId)}/linked-task?technician_id=${technicianId}`, { cache: "no-store" });
@@ -8803,6 +8804,7 @@ async function openMaintenanceReportBreakdown(breakdownId, button) {
 }
 
 async function openMaintenanceReportIncident(kind, incidentId, button) {
+  if (isShiftForeman()) return;
   if (!["BD", "SM"].includes(kind)) return;
   if (maintenanceReportChildSession) return;
   const parent = document.getElementById("maintenanceReportDetailOverlay");
@@ -9289,7 +9291,8 @@ function renderMaintenanceReportDetail(
       <button
         type="button"
         class="maintenance-report-detail-link maintenance-report-resolution-bd"
-        title="Open Breakdown details"
+        title="${isShiftForeman() ? "Maintenance access only" : "Open Breakdown details"}"
+        ${isShiftForeman() ? 'disabled aria-disabled="true"' : ""}
         onclick="
           event.stopPropagation();
           openMaintenanceReportBreakdown(${Number(report.breakdown_id)}, this);
@@ -9309,7 +9312,8 @@ function renderMaintenanceReportDetail(
   else if (report.resolution_type === "EXISTING_SM" && report.scheduled_maintenance_id) {
     resolutionHtml = `<div>Linked to existing Scheduled Maintenance</div>
       <button type="button" class="maintenance-report-resolution-task"
-        title="Open Scheduled Maintenance details"
+        title="${isShiftForeman() ? "Maintenance access only" : "Open Scheduled Maintenance details"}"
+        ${isShiftForeman() ? 'disabled aria-disabled="true"' : ""}
         onclick="event.stopPropagation(); openMaintenanceReportIncident('SM', ${Number(report.scheduled_maintenance_id)}, this)">
         SM-${String(report.scheduled_maintenance_id).padStart(5, "0")}
       </button>`;
@@ -9326,7 +9330,7 @@ function renderMaintenanceReportDetail(
       </div>
 
       <div>
-        ${hasRole("technician", "planner", "admin")
+        ${!isShiftForeman() && hasRole("technician", "planner", "admin")
           ? `<button type="button" class="report-task-reference maintenance-report-resolution-task" onclick="event.stopPropagation(); openLinkedMaintenanceReportTask(${Number(report.id)})">Task #${Number(report.maintenance_task_id)}</button>`
           : `Task #${Number(report.maintenance_task_id)}`}
       </div>

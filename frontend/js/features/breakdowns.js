@@ -3880,6 +3880,7 @@ function openTaskFromBreakdown(taskId) {
 ===================== */
 
 async function openBreakdownDetail(breakdownId) {
+  if (isShiftForeman()) return;
 
   const id =
     Number(breakdownId);
@@ -8921,6 +8922,7 @@ document
 ===================== */
 
 async function openRestorationTaskModal() {
+  if (isShiftForeman()) return;
 
   const breakdownId =
     Number(currentBreakdownId);
@@ -9949,6 +9951,7 @@ function renderRestorationTasks(tasks) {
 ========================================================= */
 
 async function createRestorationTask() {
+  if (isShiftForeman()) return;
 
   const breakdownId =
     Number(currentBreakdownId);

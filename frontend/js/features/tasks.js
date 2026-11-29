@@ -1419,6 +1419,7 @@ async function confirmDeleteTask() {
 // ============================================================
 
 function viewTask(taskId) {
+  if (isShiftForeman()) return;
 
   const id =
     Number(taskId);
@@ -2608,6 +2609,7 @@ async function showClosedPreventiveVisitUndo(dialog,visitId,code){
 }
 
 async function openPreventivePackDetail(visitId, code) {
+  if (isShiftForeman()) return;
   const previous = document.querySelector("dialog.preventive-pack-detail");
   if (previous?.dataset.uploading === "true") { previous.focus(); return; }
   if (previous) { previous.close(); previous.remove(); }

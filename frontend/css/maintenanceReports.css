@@ -5493,3 +5493,12 @@ textarea {
   color: #d9e7f7;
   font: inherit;
 }
+
+/* Foremen can read the resolution reference without opening maintenance tools. */
+#maintenanceReportDetailOverlay .maintenance-report-detail-link:disabled,
+#maintenanceReportDetailOverlay .maintenance-report-resolution-task:disabled {
+  cursor: not-allowed;
+  opacity: .65;
+  filter: none;
+  box-shadow: none;
+}

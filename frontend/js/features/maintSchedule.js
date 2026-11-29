@@ -105,6 +105,7 @@ function openTaskFromScheduledMaintenance(taskId) {
 ========================================================= */
 
 async function openScheduledMaintenanceDetail(smId) {
+  if (isShiftForeman()) return;
 
   const id = Number(smId);
 
