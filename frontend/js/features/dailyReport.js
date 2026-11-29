@@ -221,8 +221,7 @@ function buildDailyReportExecutionMix(executions) {
 
     // Preventive
     else if (
-      e.frequency_hours != null &&
-      Number(e.frequency_hours) > 0
+      isPreventive(e)
     ) {
 
       mix.preventive++;
@@ -2927,8 +2926,7 @@ function buildDailyReportLineActivity(executions) {
     ====================== */
 
     else if (
-      e.frequency_hours != null &&
-      Number(e.frequency_hours) > 0
+      isPreventive(e)
     ) {
 
       category = "preventive";
@@ -3498,9 +3496,7 @@ function buildDailyReportScheduledDelivery(
     }
 
     if (
-      Number(
-        row?.frequency_hours
-      ) > 0
+      isPreventive(row)
     ) {
       return "preventive";
     }
@@ -4845,7 +4841,7 @@ function buildDailyReportOtherWorkHtml(now, end) {
     return (
       isOpen(t) &&
       t.breakdown_id == null &&
-      Number(t.frequency_hours) <= 0 &&
+      !isPreventive(t) &&
       isPlannedManual(t) &&
       due !== null &&
       due >= today &&
@@ -5039,7 +5035,7 @@ function buildDailyReportNext24HAssetsHtml(reportTime) {
         if (
           t.status === "Done" ||
           t.breakdown_id != null ||
-          Number(t.frequency_hours) <= 0 ||
+          !isPreventive(t) ||
           !t.due_date
         ) {
           return false;

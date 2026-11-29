@@ -156,8 +156,8 @@ function printCurrentTask() {
       <div class="k">Line</div><div class="v">${safe(t.line_code || t.line)}</div>
       <div class="k">Section</div><div class="v">${safe(t.section)}</div>
       <div class="k">Unit</div><div class="v">${safe(t.unit)}</div>
-      <div class="k">Task Type</div><div class="v">${safe(t.type || "Maintenance Task")}</div>
-      <div class="k">Frequency</div><div class="v">${t.frequency_hours ? safe(t.frequency_hours) + " h" : "-"}</div>
+      <div class="k">Task Type</div><div class="v">${safe(isPreventivePackageTask(t) ? "Preventive" : (t.type || "Maintenance Task"))}</div>
+      <div class="k">Frequency</div><div class="v">${safe(getTaskFrequencyLabel(t))}</div>
       <div class="k">Duration</div><div class="v">${t.duration_min != null ? safe(t.duration_min) + " min" : "-"}</div>
       <div class="k">Technician</div><div class="v">${safe(t.technician || t.completed_by)}</div>
     </div>

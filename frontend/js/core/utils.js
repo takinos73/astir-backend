@@ -12,8 +12,25 @@ function taskLine(t) {
   return (t.line_code || "").toString().trim().toUpperCase();
 }
 
+// Package recurrence belongs to the visit, never to the individual task row.
+function isPreventivePackageTask(task) {
+  return !!task && (task.is_preventive_package === true ||
+    Number(task.preventive_package_visit_id) > 0 || Number(task.preventive_package_id) > 0);
+}
+
 function isPreventive(task) {
-  return task.frequency_hours && Number(task.frequency_hours) > 0;
+  return !!task && task.breakdown_id == null &&
+    (isPreventivePackageTask(task) || Number(task.frequency_hours) > 0);
+}
+
+function getTaskFrequencyLabel(task) {
+  if (isPreventivePackageTask(task)) {
+    const months = Number(task.preventive_package_interval_months);
+    return Number.isInteger(months) && months > 0
+      ? "Every " + months + (months === 1 ? " month" : " months")
+      : "Package frequency";
+  }
+  return Number(task?.frequency_hours) > 0 ? task.frequency_hours + " h" : "-";
 }
 
 function isUnplanned(task) {
@@ -145,6 +162,11 @@ function getAssetTaskStats(assetId) {
         preventiveOverdue++;
       }
 
+      // Count the already scheduled PP visit once. Its successor is created by the package.
+      if (isPreventivePackageTask(t)) {
+        if (dueDate && dueDate >= now && dueDate <= horizon && durMin > 0) workloadMinutes30d += durMin;
+        return;
+      }
       const freqHours = Number(t.frequency_hours);
       if (!freqHours || !durMin || !dueDate) return;
 
@@ -477,14 +499,14 @@ function getLastActivityBadge(executions, serial) {
   const date = new Date(last.executed_at).toLocaleDateString("el-GR");
 
   // 🔑 classification
-  if (last.is_planned === false) {
+  if (last.breakdown_id != null || (last.is_planned === false && !isPreventivePackageTask(last))) {
     return {
       label: `Breakdown • ${date}`,
       className: "activity-breakdown"
     };
   }
 
-  if (last.is_planned === true && last.frequency_hours) {
+  if (isPreventive(last)) {
     return {
       label: `Preventive • ${date}`,
       className: "activity-preventive"

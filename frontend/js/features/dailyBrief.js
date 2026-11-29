@@ -1194,9 +1194,7 @@ try {
 
   const preventive30 =
     executions30.filter(e =>
-      e.is_planned !== false &&
-      e.frequency_hours != null &&
-      Number(e.frequency_hours) > 0
+      isPreventive(e)
     ).length;
 
 

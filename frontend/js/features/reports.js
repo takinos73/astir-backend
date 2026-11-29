@@ -1029,7 +1029,7 @@ async function generateStatusReportPdf() {
           </td>
 
           <td>
-            ${t.type || "-"}
+            ${isPreventivePackageTask(t) ? "Preventive" : (t.type || "-")}
           </td>
 
           <td>
@@ -1489,10 +1489,7 @@ sorted.forEach(e => {
   ===================== */
 
   else if (
-    e.frequency_hours != null &&
-    Number(
-      e.frequency_hours
-    ) > 0
+    isPreventive(e)
   ) {
 
     execMix.preventive++;
@@ -6623,11 +6620,7 @@ const managementEffort =
 
         const isPreventiveRow =
           row =>
-            row &&
-            row.frequency_hours != null &&
-            safeNum(
-              row.frequency_hours
-            ) > 0;
+            isPreventive(row);
 
 
         const isRestorationExec =

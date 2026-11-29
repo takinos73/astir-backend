@@ -257,8 +257,7 @@ async function openAssetViewBySerial(serial) {
     if (printBtn) {
       const hasPreventive = state.assetAllTasks.some(
         t =>
-          t.is_planned === true &&
-          Number(t.frequency_hours) > 0 &&
+          isPreventive(t) &&
           t.deleted_at == null
       );
 
@@ -2474,8 +2473,7 @@ function activateAssetTab(tabName) {
       Array.isArray(state.assetAllTasks) &&
       state.assetAllTasks.some(
         t =>
-          t.is_planned === true &&
-          Number(t.frequency_hours) > 0 &&
+          isPreventive(t) &&
           t.deleted_at == null
       );
 

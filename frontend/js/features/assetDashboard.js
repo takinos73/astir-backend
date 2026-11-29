@@ -272,9 +272,7 @@ function aggregateDashboardTasks(today) {
         t.breakdown_id === null ||
         t.breakdown_id === undefined
       ) &&
-      Number(
-        t.frequency_hours || 0
-      ) > 0;
+      (isPreventivePackageTask(t) || Number(t.frequency_hours || 0) > 0);
 
 
     if (isPreventive) {

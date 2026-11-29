@@ -326,7 +326,7 @@ function getFilteredTasksForPrint() {
 function canEditTask(task) {
   return (
     task.status === "Planned" &&
-    !task.frequency_hours &&   // όχι preventive
+    !isPreventive(task) &&     // excludes package Preventive tasks too
     !!task.due_date            // planned manual
   );
 }
@@ -1637,7 +1637,7 @@ function viewTask(taskId) {
   <div class="task-view-meta tech">
 
     <span class="badge badge-type">
-      ${task.type || "Maintenance Task"}
+      ${isPreventivePackageTask(task) ? "Preventive" : (task.type || "Maintenance Task")}
     </span>
 
     <span class="badge badge-status">
@@ -1685,9 +1685,7 @@ function viewTask(taskId) {
 
       <div>
         ${
-          task.frequency_hours
-            ? task.frequency_hours + " h"
-            : "-"
+          getTaskFrequencyLabel(task)
         }
       </div>
     </div>
@@ -2175,10 +2173,7 @@ function buildRow(task) {
   ===================== */
 
   else if (
-    task.frequency_hours &&
-    Number(
-      task.frequency_hours
-    ) > 0
+    isPreventive(task)
   ) {
 
     rowClass =

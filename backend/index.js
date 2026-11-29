@@ -24,6 +24,28 @@ import {
   getSignedUrl
 } from "@aws-sdk/s3-request-presigner";
 
+// Display metadata only: preserve the visit snapshot and do not set task frequency_hours.
+function preventivePackageDisplayJoinSQL(taskAlias) {
+  return `LEFT JOIN LATERAL (
+    SELECT v.id::text AS preventive_package_visit_id, p.id::text AS preventive_package_id,
+           COALESCE((v.definition_snapshot->>'interval_months')::int, p.interval_months) AS preventive_package_interval_months
+    FROM preventive_package_visit_tasks link
+    JOIN preventive_package_visits v ON v.id = link.visit_id
+    JOIN preventive_package_assignments a ON a.id = v.assignment_id
+    JOIN preventive_packages p ON p.id = a.package_id
+    WHERE link.task_id = ${taskAlias}.id
+    ORDER BY v.id DESC LIMIT 1
+  ) pp_display ON TRUE`;
+}
+function preventiveTaskFrequencyLabel(task) {
+  if (task.preventive_package_visit_id) {
+    const months = Number(task.preventive_package_interval_months);
+    return Number.isInteger(months) && months > 0
+      ? "Every " + months + (months === 1 ? " month" : " months") : "Package frequency";
+  }
+  return Number(task.frequency_hours) > 0 ? task.frequency_hours + " h" : "—";
+}
+
 const WORKING_HOURS_PER_WEEK = 120;
 
 dotenv.config();
@@ -14026,6 +14048,7 @@ app.get("/management-dashboard", async (req, res) => {
         te.prev_due_date,
 
         mt.frequency_hours,
+        EXISTS (SELECT 1 FROM preventive_package_visit_tasks pp_member WHERE pp_member.task_id = mt.id) AS is_preventive_package,
 
         mt.is_planned,
 
@@ -14101,6 +14124,7 @@ app.get("/management-dashboard", async (req, res) => {
         mt.due_date,
 
         mt.frequency_hours,
+        EXISTS (SELECT 1 FROM preventive_package_visit_tasks pp_member WHERE pp_member.task_id = mt.id) AS is_preventive_package,
 
         mt.is_planned,
 
@@ -14149,9 +14173,7 @@ app.get("/management-dashboard", async (req, res) => {
 
 
       if (
-        Number(
-          row?.frequency_hours
-        ) > 0
+        (row?.is_preventive_package === true || Number(row?.frequency_hours) > 0)
       ) {
 
         return "preventive";
@@ -15117,7 +15139,7 @@ const backlogConditions = [
       and not legacy is_planned=false
   */
   `(
-      COALESCE(mt.frequency_hours, 0) > 0
+      (COALESCE(mt.frequency_hours, 0) > 0 OR EXISTS (SELECT 1 FROM preventive_package_visit_tasks pp_member WHERE pp_member.task_id = mt.id))
 
       OR
 
@@ -15413,10 +15435,10 @@ const effortSql = `
       WHERE
         mt.breakdown_id IS NULL
 
-        AND COALESCE(
+        AND (COALESCE(
           mt.frequency_hours,
           0
-        ) > 0
+        ) > 0 OR EXISTS (SELECT 1 FROM preventive_package_visit_tasks pp_member WHERE pp_member.task_id = mt.id))
 
     )::int
       AS preventive_executions,
@@ -15431,10 +15453,10 @@ const effortSql = `
         WHERE
           mt.breakdown_id IS NULL
 
-          AND COALESCE(
+          AND (COALESCE(
             mt.frequency_hours,
             0
-          ) > 0
+          ) > 0 OR EXISTS (SELECT 1 FROM preventive_package_visit_tasks pp_member WHERE pp_member.task_id = mt.id))
 
       ),
 
@@ -15454,10 +15476,10 @@ const effortSql = `
       WHERE
         mt.breakdown_id IS NULL
 
-        AND COALESCE(
+        AND (COALESCE(
           mt.frequency_hours,
           0
-        ) <= 0
+        ) <= 0 AND NOT EXISTS (SELECT 1 FROM preventive_package_visit_tasks pp_member WHERE pp_member.task_id = mt.id))
 
         AND mt.is_planned
           IS DISTINCT FROM false
@@ -15475,10 +15497,10 @@ const effortSql = `
         WHERE
           mt.breakdown_id IS NULL
 
-          AND COALESCE(
+          AND (COALESCE(
             mt.frequency_hours,
             0
-          ) <= 0
+          ) <= 0 AND NOT EXISTS (SELECT 1 FROM preventive_package_visit_tasks pp_member WHERE pp_member.task_id = mt.id))
 
           AND mt.is_planned
             IS DISTINCT FROM false
@@ -15507,6 +15529,7 @@ const effortSql = `
           mt.breakdown_id IS NULL
 
           AND mt.is_planned = false
+              AND NOT EXISTS (SELECT 1 FROM preventive_package_visit_tasks pp_member WHERE pp_member.task_id = mt.id)
 
         )
 
@@ -15529,6 +15552,7 @@ const effortSql = `
             mt.breakdown_id IS NULL
 
             AND mt.is_planned = false
+              AND NOT EXISTS (SELECT 1 FROM preventive_package_visit_tasks pp_member WHERE pp_member.task_id = mt.id)
 
           )
 
@@ -15707,18 +15731,18 @@ const forecastConditions = [
   */
   `
     (
-      COALESCE(
+      (COALESCE(
         mt.frequency_hours,
         0
-      ) > 0
+      ) > 0 OR EXISTS (SELECT 1 FROM preventive_package_visit_tasks pp_member WHERE pp_member.task_id = mt.id))
 
       OR
 
       (
-        COALESCE(
+        (COALESCE(
           mt.frequency_hours,
           0
-        ) <= 0
+        ) <= 0 AND NOT EXISTS (SELECT 1 FROM preventive_package_visit_tasks pp_member WHERE pp_member.task_id = mt.id))
 
         AND mt.is_planned
           IS DISTINCT FROM false
@@ -15784,10 +15808,10 @@ const forecastSql = `
 
       WHERE
 
-        COALESCE(
+        (COALESCE(
           mt.frequency_hours,
           0
-        ) > 0
+        ) > 0 OR EXISTS (SELECT 1 FROM preventive_package_visit_tasks pp_member WHERE pp_member.task_id = mt.id))
 
     )::int
       AS preventive_tasks,
@@ -15804,10 +15828,10 @@ const forecastSql = `
 
         WHERE
 
-          COALESCE(
+          (COALESCE(
             mt.frequency_hours,
             0
-          ) > 0
+          ) > 0 OR EXISTS (SELECT 1 FROM preventive_package_visit_tasks pp_member WHERE pp_member.task_id = mt.id))
 
       ),
 
@@ -15821,10 +15845,10 @@ const forecastSql = `
 
       WHERE
 
-        COALESCE(
+        (COALESCE(
           mt.frequency_hours,
           0
-        ) <= 0
+        ) <= 0 AND NOT EXISTS (SELECT 1 FROM preventive_package_visit_tasks pp_member WHERE pp_member.task_id = mt.id))
 
         AND mt.is_planned
           IS DISTINCT FROM false
@@ -15844,10 +15868,10 @@ const forecastSql = `
 
         WHERE
 
-          COALESCE(
+          (COALESCE(
             mt.frequency_hours,
             0
-          ) <= 0
+          ) <= 0 AND NOT EXISTS (SELECT 1 FROM preventive_package_visit_tasks pp_member WHERE pp_member.task_id = mt.id))
 
           AND mt.is_planned
             IS DISTINCT FROM false
@@ -17739,6 +17763,9 @@ app.get("/preventive-package-visits/:id", async (req, res) => {
           SELECT jsonb_agg(
             jsonb_build_object(
               'id', t.id,
+              'preventive_package_visit_id', v.id::text,
+              'preventive_package_id', p.id::text,
+              'preventive_package_interval_months', COALESCE((v.definition_snapshot->>'interval_months')::int, p.interval_months),
               'task', t.task,
               'section', t.section,
               'unit', t.unit,
@@ -21525,7 +21552,7 @@ app.get("/kpis/workload-mix", async (req, res) => {
               CASE
                 WHEN
                   mt.breakdown_id IS NULL
-                  AND COALESCE(mt.frequency_hours, 0) > 0
+                  AND (COALESCE(mt.frequency_hours, 0) > 0 OR EXISTS (SELECT 1 FROM preventive_package_visit_tasks pp_member WHERE pp_member.task_id = mt.id))
                 THEN mt.duration_min
                 ELSE 0
               END
@@ -21543,7 +21570,7 @@ app.get("/kpis/workload-mix", async (req, res) => {
               CASE
                 WHEN
                   mt.breakdown_id IS NULL
-                  AND COALESCE(mt.frequency_hours, 0) = 0
+                  AND (COALESCE(mt.frequency_hours, 0) = 0 AND NOT EXISTS (SELECT 1 FROM preventive_package_visit_tasks pp_member WHERE pp_member.task_id = mt.id))
                   AND mt.is_planned = true
                 THEN mt.duration_min
                 ELSE 0
@@ -21586,6 +21613,7 @@ app.get("/kpis/workload-mix", async (req, res) => {
                 WHEN
                   mt.breakdown_id IS NULL
                   AND mt.is_planned = false
+              AND NOT EXISTS (SELECT 1 FROM preventive_package_visit_tasks pp_member WHERE pp_member.task_id = mt.id)
                 THEN mt.duration_min
                 ELSE 0
               END
@@ -21895,10 +21923,10 @@ app.get("/kpis/execution-mix", async (req, res) => {
           COUNT(te.id) FILTER (
             WHERE
               mt.breakdown_id IS NULL
-              AND COALESCE(
+              AND (COALESCE(
                 mt.frequency_hours,
                 0
-              ) > 0
+              ) > 0 OR EXISTS (SELECT 1 FROM preventive_package_visit_tasks pp_member WHERE pp_member.task_id = mt.id))
           )::int
             AS preventive_executions,
 
@@ -21913,10 +21941,10 @@ app.get("/kpis/execution-mix", async (req, res) => {
           COUNT(te.id) FILTER (
             WHERE
               mt.breakdown_id IS NULL
-              AND COALESCE(
+              AND (COALESCE(
                 mt.frequency_hours,
                 0
-              ) = 0
+              ) = 0 AND NOT EXISTS (SELECT 1 FROM preventive_package_visit_tasks pp_member WHERE pp_member.task_id = mt.id))
               AND mt.is_planned = true
           )::int
             AS planned_executions,
@@ -21953,6 +21981,7 @@ app.get("/kpis/execution-mix", async (req, res) => {
             WHERE
               mt.breakdown_id IS NULL
               AND mt.is_planned = false
+              AND NOT EXISTS (SELECT 1 FROM preventive_package_visit_tasks pp_member WHERE pp_member.task_id = mt.id)
           )::int
             AS legacy_unplanned_executions
 
@@ -26755,11 +26784,12 @@ app.get("/maintenance-reports/:id/linked-task", async (req, res) => {
   try {
     await getReportTaskLinkUser(pool, technicianId);
     const { rows } = await pool.query(`
-      SELECT t.*, a.model AS machine_name, a.serial_number, l.code AS line_code,
+      SELECT t.*, pp_display.*, a.model AS machine_name, a.serial_number, l.code AS line_code,
              latest.executed_at, latest.executed_by, latest.duration_minutes AS actual_duration_min,
              latest.notes AS execution_notes
       FROM maintenance_reports mr
       JOIN maintenance_tasks t ON t.id = mr.maintenance_task_id
+      ${preventivePackageDisplayJoinSQL("t")}
       JOIN assets a ON a.id = t.asset_id
       LEFT JOIN lines l ON l.id = a.line_id
       LEFT JOIN LATERAL (
@@ -27420,11 +27450,12 @@ app.get("/api/tasks/:id/print", async (req, res) => {
     // 1️⃣ Fetch task + asset + line
     const result = await pool.query(`
       SELECT
-        t.*,
+        t.*, pp_display.*,
         a.model AS machine_name,
         a.serial_number,
         l.code AS line_code
       FROM maintenance_tasks t
+      ${preventivePackageDisplayJoinSQL("t")}
       JOIN assets a ON a.id = t.asset_id
       JOIN lines l ON l.id = a.line_id
       WHERE t.id = $1
@@ -27458,7 +27489,8 @@ function buildWorkOrderHTML(task) {
   const executionDate = executed && !Number.isNaN(executed.getTime())
     ? executed.toLocaleString("en-GB", { timeZone: "Europe/Athens", hour12: false }) : "—";
   const printed = new Date().toLocaleDateString("en-GB", { timeZone: "Europe/Athens" });
-  const workType = task.frequency_hours ? "Preventive" : task.is_planned ? "Planned" : "Breakdown";
+  const workType = task.breakdown_id != null ? "Breakdown" :
+    (task.preventive_package_visit_id || Number(task.frequency_hours) > 0) ? "Preventive" : task.is_planned ? "Planned" : "Breakdown";
   const statusColor = String(task.status).toLowerCase() === "done" ? "#137848" : "#8a6419";
   const formatDate = input => {
     if (!input) return "—";
@@ -27525,7 +27557,7 @@ function buildWorkOrderHTML(task) {
   <div class="grid two">${field("SECTION", task.section)}${field("UNIT", task.unit)}</div>
   <h2>TASK DETAILS</h2>
   <div class="grid two">${field("WORK TYPE", workType)}${field("DUE DATE", formatDate(task.due_date))}</div>
-  <div class="grid two">${field("FREQUENCY", task.frequency_hours ? task.frequency_hours + " h" : "—")}${field("ESTIMATED DURATION", task.duration_min == null ? "—" : task.duration_min + " min")}</div>
+  <div class="grid two">${field("FREQUENCY", preventiveTaskFrequencyLabel(task))}${field("ESTIMATED DURATION", task.duration_min == null ? "—" : task.duration_min + " min")}</div>
   ${task.completed_at ? `<h2>EXECUTION DETAILS</h2><div class="grid two">${field("EXECUTED BY", task.completed_by)}${field("EXECUTION DATE", executionDate)}</div>` : ""}
   <h2>NOTES</h2>
   <div class="notes">${value(task.notes)}</div>
@@ -27556,7 +27588,7 @@ app.get("/api/executions/:id/print", async (req, res) => {
         t.section,
         t.unit,
         t.notes,
-        t.type,
+        t.type, t.frequency_hours, t.breakdown_id, pp_display.*,
 
         a.model AS machine_name,
         a.serial_number,
@@ -27564,6 +27596,7 @@ app.get("/api/executions/:id/print", async (req, res) => {
 
       FROM task_executions e
       JOIN maintenance_tasks t ON t.id = e.task_id
+      ${preventivePackageDisplayJoinSQL("t")}
       JOIN assets a ON a.id = e.asset_id
       JOIN lines l ON l.id = a.line_id
       WHERE e.id = $1
@@ -27652,7 +27685,8 @@ function buildExecutionReportHTML(e) {
   <div class="grid two">${field("SECTION", e.section)}${field("UNIT", e.unit)}</div>
   <h2>EXECUTION DETAILS</h2>
   <div class="grid two">${field("EXECUTED BY", e.executed_by)}${field("EXECUTION DATE", executionDate)}</div>
-  ${field("MAINTENANCE TYPE", e.type)}
+  ${field("MAINTENANCE TYPE", e.preventive_package_visit_id && e.breakdown_id == null ? "Preventive" : e.type)}
+  ${e.preventive_package_visit_id ? field("FREQUENCY", preventiveTaskFrequencyLabel(e)) : ""}
   <h2>NOTES</h2>
   <div class="notes">${value(e.notes)}</div>
   <div class="grid two signatures">
