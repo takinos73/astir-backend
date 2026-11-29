@@ -4242,3 +4242,49 @@ tr.highlight-execution {
   top: 0;
   z-index: 2;
 }
+/* Active Tasks footer: one outlined container, without an internal divider. */
+#assetViewOverlay.asset-active-tasks-mode .asset-view-footer {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px solid #52647b;
+  border-radius: 8px;
+  background: linear-gradient(115deg, #1a2432, #222c39);
+  gap: 12px;
+}
+#assetViewOverlay.asset-active-tasks-mode .asset-view-footer > .modal-actions,
+#assetViewOverlay.asset-active-tasks-mode .asset-view-footer > .bulk-actions {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+}
+#assetViewOverlay.asset-active-tasks-mode .asset-view-footer > .modal-actions {
+  gap: 10px;
+  flex-wrap: wrap;
+}
+#assetViewOverlay.asset-active-tasks-mode .asset-view-footer > .modal-actions > button {
+  min-height: 34px;
+  margin: 0;
+  padding: 7px 13px;
+  border-radius: 7px;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.4;
+}
+#assetViewOverlay.asset-active-tasks-mode .asset-view-footer > .modal-actions > button:first-child {
+  min-width: 82px;
+  border: 1px solid #67809e;
+  background: linear-gradient(135deg, #30445e, #26374d);
+  color: #e0edff;
+  font-weight: 650;
+  cursor: pointer;
+}
+#assetViewOverlay.asset-active-tasks-mode .asset-view-footer > .modal-actions > button:first-child:hover {
+  background: #3a5270;
+  border-color: #8bb3df;
+}
+#assetViewOverlay.asset-active-tasks-mode .asset-view-footer > .modal-actions > button:first-child:focus-visible {
+  outline: 2px solid #a0cdff;
+  outline-offset: 3px;
+}
