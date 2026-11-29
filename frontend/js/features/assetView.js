@@ -187,7 +187,8 @@ async function openAssetViewBySerial(serial) {
 
     if (
       state.assetAllTasks.length === 0 &&
-      state.assetHistoryTasks.length === 0
+      state.assetHistoryTasks.length === 0 &&
+      !currentAsset
     ) {
       alert("No records found for this asset");
       console.groupEnd();
@@ -198,7 +199,7 @@ async function openAssetViewBySerial(serial) {
     // HEADER + KPIs
     // =====================
     const ref =
-      state.assetAllTasks[0] || state.assetHistoryTasks[0];
+      state.assetAllTasks[0] || state.assetHistoryTasks[0] || { machine_name: currentAsset?.model || currentAsset?.name, line_code: currentAsset?.line_code || currentAsset?.line_name };
 
     renderAssetViewHeader({
       machine_name: ref.machine_name || ref.machine || "-",
@@ -872,133 +873,138 @@ groupedTasks.forEach(t => {
 //================================
 
 function renderAssetBreakdowns() {
-
-  const tbody =
-    document.querySelector(
-      "#assetBreakdownsTable tbody"
-    );
-
-  if (!tbody) return;
-
-
-  const breakdowns =
-    Array.isArray(state.assetBreakdowns)
-      ? state.assetBreakdowns
-      : [];
-
-
-  // =====================
-  // EMPTY STATE
-  // =====================
-
-  if (breakdowns.length === 0) {
-
-    tbody.innerHTML = `
-      <tr>
-        <td colspan="6">
-          No breakdowns recorded.
-        </td>
-      </tr>
-    `;
-
-    return;
-
-  }
-
-
-  // =====================
-  // SORT
-  // Latest first
-  // =====================
-
-  const rows =
-    [...breakdowns]
-      .sort((a, b) =>
-        new Date(b.started_at) -
-        new Date(a.started_at)
-      );
-
-
-  // =====================
-  // RENDER
-  // =====================
-
-  tbody.innerHTML =
-    rows.map(b => {
-
-      const id =
-        b.id ?? "";
-
-      const started =
-        typeof formatBreakdownDate === "function"
-          ? formatBreakdownDate(b.started_at)
-          : (
-              b.started_at
-                ? new Date(
-                    b.started_at
-                  ).toLocaleString()
-                : "—"
-            );
-
-      const status =
-        b.status || "—";
-
-      const title =
-        b.title || "—";
-
-      const downSeconds =
-        Number(
-          b.effective_down_seconds || 0
-        );
-
-      const downtime =
-        typeof formatBreakdownSeconds === "function"
-          ? formatBreakdownSeconds(
-              downSeconds
-            )
-          : `${Math.round(
-              downSeconds / 60
-            )}m`;
-
-      return `
-        <tr>
-
-          <td>
-            <button
-              type="button"
-              class="asset-breakdown-id asset-breakdown-link"
-              onclick="openBreakdownDetail(${id})"
-              title="Open Breakdown"
-            >
-              BD-${String(id).padStart(5, "0")}
-            </button>
-          </td>
-
-          <td>
-            ${started}
-          </td>
-
-          <td>
-            ${title}
-          </td>
-
-          <td>
-            ${status}
-          </td>
-
-          <td>
-            ${downtime}
-          </td>
-
-          <td>
-          </td>
-
-        </tr>
-      `;
-
-    }).join("");
-
+  void loadAssetIncidents();
 }
+
+// Keep the existing internal "breakdowns" tab key for all existing navigation links.
+const assetIncidentsView={assetId:null,rows:[],request:0,loaded:false,kind:'all',status:'all',period:'90',search:'',quick:null,observer:null};
+function assetIncidentsCurrentId(){
+  const serial=String(state.currentAssetSerial||'').trim();
+  return Number((state.assetsData||[]).find(a=>String(a.serial_number||'').trim()===serial)?.id)||null;
+}
+function assetIncidentsNode(tag,className,text){
+  const node=document.createElement(tag);if(className)node.className=className;if(text!=null)node.textContent=text;return node;
+}
+function assetIncidentsDate(value){
+  const date=new Date(value);return value&&Number.isFinite(date.getTime())?date.toLocaleString('en-GB',{timeZone:'Europe/Athens',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):'—';
+}
+function assetIncidentsDuration(value){
+  if(value==null||!Number.isFinite(Number(value))||Number(value)<0)return '—';
+  const seconds=Math.round(Number(value)),hours=Math.floor(seconds/3600),minutes=Math.floor(seconds%3600/60);
+  return hours?hours+' h'+(minutes?' '+minutes+' min':''):minutes?minutes+' min':seconds+' s';
+}
+function assetIncidentsReset(id){
+  Object.assign(assetIncidentsView,{assetId:id,rows:[],loaded:false,kind:'all',status:'all',period:'90',search:'',quick:null});
+  document.getElementById('assetIncidentStatus').value='all';document.getElementById('assetIncidentPeriod').value='90';document.getElementById('assetIncidentSearch').value='';
+}
+function setupAssetIncidents(){
+  const panel=document.querySelector('[data-panel="breakdowns"]');if(!panel||panel.dataset.incidentsBound)return;
+  panel.dataset.incidentsBound='true';
+  panel.querySelectorAll('[data-incident-kind]').forEach(button=>button.onclick=()=>{
+    assetIncidentsView.kind=button.dataset.incidentKind;assetIncidentsView.quick=null;renderAssetIncidents();
+  });
+  panel.querySelectorAll('[data-incident-summary]').forEach(button=>button.onclick=()=>{
+    const value=button.dataset.incidentSummary;assetIncidentsView.quick=assetIncidentsView.quick===value?null:value;
+    assetIncidentsView.kind='all';assetIncidentsView.status='all';document.getElementById('assetIncidentStatus').value='all';renderAssetIncidents();
+  });
+  document.getElementById('assetIncidentStatus').onchange=event=>{assetIncidentsView.status=event.target.value;assetIncidentsView.quick=null;renderAssetIncidents();};
+  document.getElementById('assetIncidentPeriod').onchange=event=>{assetIncidentsView.period=event.target.value;renderAssetIncidents();};
+  document.getElementById('assetIncidentSearch').oninput=event=>{assetIncidentsView.search=event.target.value;renderAssetIncidents();};
+  document.getElementById('assetIncidentsRefresh').onclick=()=>{void loadAssetIncidents();};
+}
+async function loadAssetIncidents(){
+  setupAssetIncidents();const id=assetIncidentsCurrentId();if(!id)return;
+  if(assetIncidentsView.assetId!==id)assetIncidentsReset(id);
+  const request=++assetIncidentsView.request,status=document.getElementById('assetIncidentsStatus');
+  status.textContent='Loading incidents…';document.getElementById('assetIncidentsRefresh').disabled=true;
+  if(!assetIncidentsView.loaded)renderAssetIncidents();
+  try{
+    const response=await fetch(`${API}/assets/${id}/incidents`,{cache:'no-store'}),data=await response.json();
+    if(request!==assetIncidentsView.request||assetIncidentsCurrentId()!==id)return;
+    if(!response.ok)throw Error(data.error||'Could not load incidents');
+    if(Number(data.asset_id)!==id||!Array.isArray(data.incidents))throw Error('Invalid Asset Incidents response');
+    assetIncidentsView.rows=data.incidents.filter(row=>Number(row.asset_id)===id&&['BD','SM'].includes(row.kind));assetIncidentsView.loaded=true;
+    renderAssetIncidents();status.textContent='Active incidents first · Updated '+assetIncidentsDate(data.updated_at);
+  }catch(error){
+    if(request===assetIncidentsView.request&&assetIncidentsCurrentId()===id){
+      status.textContent=error.message+(assetIncidentsView.loaded?' · Previously loaded records shown.':'');
+      if(!assetIncidentsView.loaded){document.querySelector('#assetBreakdownsTable tbody').replaceChildren();document.getElementById('assetIncidentsCount').textContent='Use Refresh to retry.';}
+    }
+  }finally{if(request===assetIncidentsView.request)document.getElementById('assetIncidentsRefresh').disabled=false;}
+}
+function renderAssetIncidents(){
+  const view=assetIncidentsView,body=document.querySelector('#assetBreakdownsTable tbody');if(!body)return;
+  const now=Date.now(),cutoff=now-Number(view.period)*86400000,q=view.search.trim().toLocaleLowerCase();
+  const closed=row=>String(row.status).toUpperCase()==='CLOSED';
+  const upcoming=row=>row.kind==='SM'&&row.status==='PLANNED'&&new Date(row.start_at).getTime()>=now;
+  const base=view.rows.filter(row=>{
+    const code=row.kind+'-'+String(row.id).padStart(5,'0');
+    return (view.period==='all'||!closed(row)||new Date(row.start_at).getTime()>=cutoff)&&(!q||(code+' '+row.title+' '+row.status).toLocaleLowerCase().includes(q));
+  });
+  document.getElementById('assetIncidentsActiveBD').textContent=view.loaded?base.filter(r=>r.kind==='BD'&&!closed(r)).length:'—';
+  document.getElementById('assetIncidentsUpcomingSM').textContent=view.loaded?base.filter(upcoming).length:'—';
+  document.getElementById('assetIncidentsRootPending').textContent=view.loaded?base.filter(r=>r.root_cause_pending).length:'—';
+  document.querySelectorAll('[data-incident-kind]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.incidentKind===view.kind)));
+  document.querySelectorAll('[data-incident-summary]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.incidentSummary===view.quick)));
+  const rank=row=>closed(row)?2:row.status==='PLANNED'?1:0;
+  const rows=base.filter(row=>{
+    if(view.kind!=='all'&&row.kind!==view.kind)return false;
+    if(view.quick==='active-bd'&&!(row.kind==='BD'&&!closed(row)))return false;
+    if(view.quick==='upcoming-sm'&&!upcoming(row))return false;
+    if(view.quick==='root-pending'&&!row.root_cause_pending)return false;
+    return view.status==='all'||(view.status==='closed'&&closed(row))||(view.status==='planned'&&row.status==='PLANNED')||(view.status==='active'&&!closed(row)&&row.status!=='PLANNED');
+  }).sort((a,b)=>rank(a)-rank(b)||(rank(a)===1?1:-1)*((new Date(a.start_at).getTime()||0)-(new Date(b.start_at).getTime()||0))||Number(b.id)-Number(a.id));
+  body.replaceChildren();
+  for(const item of rows){
+    const row=document.createElement('tr');row.className='asset-incident-row';row.tabIndex=0;
+    const code=item.kind+'-'+String(item.id).padStart(5,'0');row.setAttribute('aria-label','Open '+code);
+    const reference=assetIncidentsNode('button','asset-incident-reference '+item.kind.toLowerCase(),code);reference.type='button';reference.title='Open '+code;
+    row.insertCell().appendChild(reference);
+    const title=assetIncidentsNode('div','asset-incident-title',item.title||'—');title.title=item.title||'';const titleCell=row.insertCell();titleCell.appendChild(title);
+    if(item.root_cause_pending)titleCell.appendChild(assetIncidentsNode('span','asset-incident-followup','Root cause pending'));
+    if(closed(item)&&Number(item.work_open)>0)titleCell.appendChild(assetIncidentsNode('span','asset-incident-followup','Open work · '+item.work_open+' task'+(Number(item.work_open)===1?'':'s')));
+    if(Number(item.work_total)===0)titleCell.appendChild(assetIncidentsNode('small','asset-incident-muted','No work recorded'));
+    row.insertCell().textContent=assetIncidentsDate(item.start_at);
+    row.insertCell().appendChild(assetIncidentsNode('span','asset-incident-state '+(closed(item)?'closed':item.status==='PLANNED'?'planned':'active'),String(item.status||'—').replaceAll('_',' ')));
+    row.insertCell().textContent=Number(item.work_total)>0?item.work_done+'/'+item.work_total+' done':'—';
+    const time=row.insertCell();let label,note;
+    if(item.kind==='BD'&&!closed(item)){
+      const started=item.start_at?new Date(item.start_at).getTime():NaN;
+      label='Open: '+(Number.isFinite(started)?assetIncidentsDuration(Math.max(0,(now-started)/1000)):'—');note='Elapsed · not verified down';
+    }else if(item.kind==='BD'){
+      label='Down: '+assetIncidentsDuration(item.down_seconds);note=item.downtime_mode==='VERIFIED'?'Verified':item.downtime_mode==='RECORDED'?'Recorded machine DOWN':'Not recorded';
+    }else if(item.status==='PLANNED'){
+      label='Est. work: '+assetIncidentsDuration(item.estimated_minutes==null?null:Number(item.estimated_minutes)*60);note=Number(item.estimated_missing)>0?'Estimate incomplete':'';
+    }else{
+      label='Work: '+assetIncidentsDuration(Number(item.actual_recorded)>0?Number(item.actual_minutes)*60:null);note=Number(item.actual_missing)>0?'Some work times not recorded':Number(item.actual_recorded)>0?'Recorded service time':'Not recorded';
+    }
+    time.appendChild(assetIncidentsNode('div','asset-incident-time',label));if(note)time.appendChild(assetIncidentsNode('small','asset-incident-muted',note));
+    row.insertCell().appendChild(assetIncidentsNode('span','asset-incident-chevron','›'));
+    row.onclick=event=>{if(reference.disabled)return;event.stopPropagation();void openAssetIncident(item,reference);};
+    row.onkeydown=event=>{if(event.target===row&&(event.key==='Enter'||event.key===' ')){event.preventDefault();void openAssetIncident(item,reference);}};
+    body.appendChild(row);
+  }
+  if(!rows.length){const row=body.insertRow(),cell=row.insertCell();cell.colSpan=7;cell.className='asset-incidents-empty';cell.textContent=view.loaded?'No incidents match these filters.':'Loading incidents…';}
+  document.getElementById('assetIncidentsCount').textContent='Showing '+rows.length+' incidents · This asset only'+(view.period==='all'?'':' · Active incidents remain visible outside the selected period');
+}
+async function openAssetIncident(item,button){
+  if(button.disabled)return;const assetId=assetIncidentsCurrentId();button.disabled=true;
+  const child=document.getElementById(item.kind==='BD'?'breakdownDetailOverlay':'scheduledMaintenanceDetailOverlay');
+  if(assetIncidentsView.observer)assetIncidentsView.observer.disconnect();
+  try{
+    await (item.kind==='BD'?openBreakdownDetail:openScheduledMaintenanceDetail)(Number(item.id));
+    if(child&&getComputedStyle(child).display!=='none'){
+      const observer=new MutationObserver(()=>{
+        if(getComputedStyle(child).display==='none'){
+          observer.disconnect();if(assetIncidentsView.observer===observer)assetIncidentsView.observer=null;
+          if(assetIncidentsCurrentId()===assetId&&document.getElementById('assetViewOverlay')?.style.display!=='none')void loadAssetIncidents();
+        }
+      });assetIncidentsView.observer=observer;observer.observe(child,{attributes:true,attributeFilter:['style','class','hidden']});
+    }
+  }catch(error){document.getElementById('assetIncidentsStatus').textContent=error.message||'Could not open incident details';}
+  finally{button.disabled=false;}
+}
+
 
 /* =========================================================
    REFRESH ASSET VIEW BREAKDOWNS
@@ -2339,6 +2345,7 @@ function activateAssetTab(tabName) {
 
   if (assetViewOverlay) {
     assetViewOverlay.classList.toggle("asset-active-tasks-mode", tabName === "active");
+    assetViewOverlay.classList.toggle("asset-incidents-mode", tabName === "breakdowns");
 
     assetViewOverlay.classList.toggle(
       "overview-mode",
@@ -2439,7 +2446,7 @@ function activateAssetTab(tabName) {
 
       panel.style.display =
         panel.dataset.panel === tabName
-          ? (tabName === "active" ? "flex" : "block")
+          ? (["active", "breakdowns"].includes(tabName) ? "flex" : "block")
           : "none";
 
     });
@@ -2479,6 +2486,13 @@ function activateAssetTab(tabName) {
   // =====================
   // ACTIVE TASKS
   // =====================
+
+  if (tabName === "breakdowns") {
+    const bulkBar = document.getElementById("assetBulkActionsBar");
+    if (bulkBar) bulkBar.style.display = "none";
+    void loadAssetIncidents();
+    return;
+  }
 
   if (tabName === "active") {
 

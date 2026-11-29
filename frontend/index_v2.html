@@ -7306,7 +7306,7 @@
     <div class="asset-tabs">
       <button class="asset-tab active" data-tab="overview">Overview</button>
       <button class="asset-tab" data-tab="active">Active Tasks</button>
-      <button class="asset-tab" data-tab="breakdowns">Breakdowns</button>
+      <button class="asset-tab" data-tab="breakdowns">Incidents</button>
       <button class="asset-tab" data-tab="history">History</button>
     </div>
 
@@ -7963,75 +7963,34 @@
           TAB: BREAKDOWNS
       ========================================================= -->
 
-      <div
-        class="asset-tab-panel"
-        data-panel="breakdowns"
-      >
-
-        <div class="asset-breakdowns-header">
-
-          <div>
-
-            <h4>
-              Breakdowns
-            </h4>
-
+      <div class="asset-tab-panel" data-panel="breakdowns">
+        <div class="asset-incidents-heading">
+          <div><h4>Incidents</h4><p>Breakdowns and scheduled maintenance for this asset</p></div>
+          <button type="button" id="assetIncidentsRefresh" class="btn-secondary">Refresh</button>
+        </div>
+        <div class="asset-incidents-summary" aria-label="Incident summaries">
+          <button type="button" data-incident-summary="active-bd" aria-pressed="false"><span>Active BD</span><strong id="assetIncidentsActiveBD">—</strong></button>
+          <button type="button" data-incident-summary="upcoming-sm" aria-pressed="false"><span>Upcoming SM</span><strong id="assetIncidentsUpcomingSM">—</strong></button>
+          <button type="button" data-incident-summary="root-pending" aria-pressed="false"><span>Root cause pending</span><strong id="assetIncidentsRootPending">—</strong></button>
+        </div>
+        <div class="asset-incidents-toolbar">
+          <div class="asset-incidents-types" aria-label="Incident type">
+            <button type="button" data-incident-kind="all" aria-pressed="true">All</button>
+            <button type="button" data-incident-kind="BD" aria-pressed="false">● BD</button>
+            <button type="button" data-incident-kind="SM" aria-pressed="false">● SM</button>
           </div>
-
+          <label class="asset-incidents-control"><span>Status</span><select id="assetIncidentStatus"><option value="all">All statuses</option><option value="active">Active</option><option value="planned">Planned</option><option value="closed">Closed</option></select></label>
+          <label class="asset-incidents-control"><span>Period</span><select id="assetIncidentPeriod"><option value="90">Last 90 days</option><option value="30">Last 30 days</option><option value="all">All dates</option></select></label>
+          <label class="asset-incidents-control asset-incidents-search"><span>Search</span><input id="assetIncidentSearch" type="search" placeholder="Search incidents…" maxlength="200"></label>
         </div>
-
-
-        <div class="table-card asset-breakdowns-table">
-
+        <p id="assetIncidentsStatus" class="asset-incidents-status" role="status"></p>
+        <div class="table-card asset-breakdowns-table asset-incidents-table">
           <table id="assetBreakdownsTable">
-
-            <thead>
-
-              <tr>
-
-                <th>
-                  ID
-                </th>
-
-                <th>
-                  Started
-                </th>
-
-                <th>
-                  Fault
-                </th>
-
-                <th>
-                  Status
-                </th>
-
-                <th>
-                  Effective DOWN
-                </th>
-
-                <th></th>
-
-              </tr>
-
-            </thead>
-
-
-            <tbody>
-
-              <tr>
-
-                <td colspan="6">
-                  No breakdowns recorded.
-                </td>
-
-              </tr>
-
-            </tbody>
-
+            <thead><tr><th>Incident</th><th>Title / Follow-up</th><th>Start / Schedule</th><th>Status</th><th>Work</th><th>Time</th><th aria-label="Open details"></th></tr></thead>
+            <tbody><tr><td colspan="7">Select the Incidents tab to load records.</td></tr></tbody>
           </table>
-
         </div>
-
+        <p id="assetIncidentsCount" class="asset-incidents-count"></p>
       </div>
 
 

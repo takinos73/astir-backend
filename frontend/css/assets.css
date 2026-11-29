@@ -4288,3 +4288,64 @@ tr.highlight-execution {
   outline: 2px solid #a0cdff;
   outline-offset: 3px;
 }
+/* Asset Incidents only: BD and SM share a read-only list and existing detail modals. */
+#assetViewOverlay.asset-incidents-mode { padding:12px; box-sizing:border-box; }
+#assetViewOverlay.asset-incidents-mode .modal-box.asset-view { display:flex; flex-direction:column; box-sizing:border-box; height:calc(100vh - 24px); height:calc(100dvh - 24px); max-height:calc(100vh - 24px); max-height:calc(100dvh - 24px); min-height:0; overflow:hidden; }
+#assetViewOverlay.asset-incidents-mode .asset-overview-header,
+#assetViewOverlay.asset-incidents-mode .asset-tabs { flex:0 0 auto; }
+#assetViewOverlay.asset-incidents-mode [data-panel="breakdowns"] { display:flex; flex:1 1 0; min-height:0; overflow:hidden; gap:10px; }
+#assetViewOverlay .asset-incidents-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; flex:0 0 auto; margin-top:6px; }
+#assetViewOverlay .asset-incidents-heading h4 { margin:0 0 4px; font-size:20px; color:#edf3fb; }
+#assetViewOverlay .asset-incidents-heading p { margin:0; color:#a1b4c9; font-size:12px; }
+#assetViewOverlay .asset-incidents-heading button { padding:7px 12px; border:1px solid #49627f; background:#202e40; color:#c9dff9; border-radius:7px; cursor:pointer; }
+#assetViewOverlay .asset-incidents-summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; flex:0 0 auto; }
+#assetViewOverlay .asset-incidents-summary button { text-align:left; padding:10px 14px; border:1px solid #43556b; border-left:3px solid #c19c53; border-radius:7px; background:linear-gradient(115deg,#1a293b,#202630); color:#d7e2f0; cursor:pointer; }
+#assetViewOverlay .asset-incidents-summary button:first-child { border-left-color:#e17d88; }
+#assetViewOverlay .asset-incidents-summary span { display:block; font-size:11px; color:#b2c2d5; }
+#assetViewOverlay .asset-incidents-summary strong { display:block; margin-top:3px; font-size:21px; line-height:1.2; }
+#assetViewOverlay .asset-incidents-summary button[aria-pressed="true"] { background:#2d4059; outline:1px solid #8cafd9; }
+#assetViewOverlay .asset-incidents-toolbar { display:flex; align-items:flex-end; flex-wrap:wrap; gap:12px; flex:0 0 auto; }
+#assetViewOverlay .asset-incidents-types { display:flex; gap:0; margin-bottom:1px; }
+#assetViewOverlay .asset-incidents-types button { padding:9px 16px; border:1px solid #435976; background:#192534; color:#bacce2; cursor:pointer; }
+#assetViewOverlay .asset-incidents-types button:first-child { border-radius:6px 0 0 6px; }
+#assetViewOverlay .asset-incidents-types button:last-child { border-radius:0 6px 6px 0; }
+#assetViewOverlay .asset-incidents-types [data-incident-kind="BD"] { color:#ef9aa5; }
+#assetViewOverlay .asset-incidents-types [data-incident-kind="SM"] { color:#e6c16c; }
+#assetViewOverlay .asset-incidents-types [aria-pressed="true"] { color:#edf5ff; background:#2c547e; border-color:#648fbe; }
+#assetViewOverlay .asset-incidents-control { display:grid; gap:3px; min-width:140px; margin:0; }
+#assetViewOverlay .asset-incidents-control > span { font-size:10px; color:#9fb1c7; }
+#assetViewOverlay .asset-incidents-control select,
+#assetViewOverlay .asset-incidents-control input { box-sizing:border-box; width:100%; padding:9px 10px; border:1px solid #425773; border-radius:6px; background:#142030; color:#deebfa; font:inherit; font-size:12px; margin:0; }
+#assetViewOverlay .asset-incidents-search { flex:1; min-width:200px; }
+#assetViewOverlay .asset-incidents-status,
+#assetViewOverlay .asset-incidents-count { flex:0 0 auto; margin:0; font-size:11px; color:#a6b7ca; line-height:1.4; }
+#assetViewOverlay.asset-incidents-mode .asset-incidents-table { flex:1 1 0; min-height:0; max-height:none; overflow:auto; margin:0; border:1px solid #3d4f65; border-radius:8px; }
+#assetBreakdownsTable { width:100%; min-width:980px; table-layout:fixed; border-collapse:collapse; }
+#assetBreakdownsTable th { position:sticky; top:0; z-index:2; background:#213044; color:#c2d3e9; padding:11px 10px; font-size:11px; text-align:left; border-bottom:1px solid #40516a; }
+#assetBreakdownsTable th:nth-child(1) { width:12%; } #assetBreakdownsTable th:nth-child(2) { width:32%; } #assetBreakdownsTable th:nth-child(3) { width:16%; } #assetBreakdownsTable th:nth-child(4) { width:13%; } #assetBreakdownsTable th:nth-child(5) { width:9%; } #assetBreakdownsTable th:nth-child(6) { width:16%; } #assetBreakdownsTable th:nth-child(7) { width:2%; }
+#assetBreakdownsTable td { padding:10px; border-bottom:1px solid #2e3b4b; vertical-align:middle; color:#dce5f0; font-size:12px; line-height:1.4; }
+#assetBreakdownsTable .asset-incident-row { background:#181f29; cursor:pointer; }
+#assetBreakdownsTable .asset-incident-row:nth-child(even) { background:#1c2530; }
+#assetBreakdownsTable .asset-incident-row:hover { background:#28384d; }
+#assetBreakdownsTable .asset-incident-title { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; overflow-wrap:anywhere; font-weight:600; color:#eef3fa; }
+#assetBreakdownsTable .asset-incident-reference { padding:5px 8px; border-radius:5px; border:1px solid #793d48; background:#34212a; color:#ff9ca8; font:inherit; font-size:11px; font-weight:700; white-space:nowrap; cursor:pointer; }
+#assetBreakdownsTable .asset-incident-reference.sm { border-color:#7a622b; background:#332c1d; color:#f2cd6b; }
+#assetBreakdownsTable .asset-incident-state { display:inline-block; padding:4px 7px; border:1px solid #80505a; background:#382630; color:#f2aab5; border-radius:5px; font-size:10px; font-weight:650; }
+#assetBreakdownsTable .asset-incident-state.closed { border-color:#3b6659; background:#1c332d; color:#99d9b7; }
+#assetBreakdownsTable .asset-incident-state.planned { border-color:#456b93; background:#20364f; color:#b3d4fb; }
+#assetBreakdownsTable .asset-incident-followup { display:inline-block; margin:5px 5px 0 0; padding:2px 6px; border:1px solid #7c6438; border-radius:4px; color:#e4c37c; background:#302a20; font-size:10px; }
+#assetBreakdownsTable .asset-incident-muted { display:block; margin-top:3px; color:#9cb1c9; font-size:10px; }
+#assetBreakdownsTable .asset-incident-time { font-weight:550; }
+#assetBreakdownsTable .asset-incident-chevron { color:#8da8c9; font-size:20px; }
+#assetBreakdownsTable .asset-incidents-empty { padding:28px; text-align:center; color:#a4b6cc; }
+#assetViewOverlay.asset-incidents-mode .asset-view-footer { flex:0 0 auto; position:static; margin-top:10px; padding:10px 12px; border:1px solid #52647b; border-radius:8px; background:linear-gradient(115deg,#1a2432,#222c39); }
+#assetViewOverlay.asset-incidents-mode .asset-view-footer > .modal-actions,
+#assetViewOverlay.asset-incidents-mode .asset-view-footer > .bulk-actions { margin:0; padding:0; border:0; box-shadow:none; background:transparent; }
+#assetViewOverlay.asset-incidents-mode .asset-view-footer .modal-actions > button:first-child { min-height:34px; min-width:82px; padding:7px 13px; border:1px solid #67809e; border-radius:7px; background:#2b405b; color:#e0edff; font-weight:650; cursor:pointer; }
+#assetViewOverlay [data-panel="breakdowns"] button:focus-visible,
+#assetBreakdownsTable tr:focus-visible { outline:2px solid #9dc8f8; outline-offset:2px; }
+@media(max-width:700px) {
+ #assetViewOverlay .asset-incidents-summary { gap:6px; }
+ #assetViewOverlay .asset-incidents-summary button { padding:8px; }
+ #assetViewOverlay .asset-incidents-control { min-width:120px; flex:1; }
+}

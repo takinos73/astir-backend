@@ -5235,6 +5235,73 @@ app.post( "/breakdowns/historical", async (req, res) => {
    - down_seconds = actual Machine State DOWN time
 ========================================================= */
 
+/* Read-only Asset Incidents. Same read-access policy as the existing BD/SM lists. */
+app.get('/assets/:id/incidents', async (req, res) => {
+  const assetId=Number(req.params.id);
+  if(!Number.isSafeInteger(assetId)||assetId<=0)return res.status(400).json({error:'Invalid Asset ID'});
+  res.setHeader('Cache-Control','no-store');
+  try {
+    const {rows}=await pool.query(`
+      WITH asset AS (SELECT id FROM assets WHERE id=$1),
+      work AS (
+        SELECT parent.kind,parent.id,
+          COUNT(*)::int AS work_total,
+          COUNT(*) FILTER(WHERE t.status='Done')::int AS work_done,
+          COUNT(*) FILTER(WHERE t.status<>'Done')::int AS work_open,
+          SUM(t.duration_min) AS estimated_minutes,
+          COUNT(*) FILTER(WHERE t.duration_min IS NULL)::int AS estimated_missing,
+          SUM(e.duration_minutes) FILTER(WHERE t.status='Done') AS actual_minutes,
+          COUNT(*) FILTER(WHERE t.status='Done' AND e.duration_minutes IS NOT NULL)::int AS actual_recorded,
+          COUNT(*) FILTER(WHERE t.status='Done' AND e.duration_minutes IS NULL)::int AS actual_missing
+        FROM maintenance_tasks t
+        CROSS JOIN LATERAL (VALUES('BD',t.breakdown_id),('SM',t.scheduled_maintenance_id)) parent(kind,id)
+        LEFT JOIN LATERAL (
+          SELECT x.duration_minutes FROM task_executions x
+          WHERE x.task_id=t.id AND x.asset_id=t.asset_id
+          ORDER BY x.executed_at DESC NULLS LAST,x.id DESC LIMIT 1
+        ) e ON TRUE
+        WHERE t.asset_id=$1 AND t.deleted_at IS NULL AND parent.id IS NOT NULL
+        GROUP BY parent.kind,parent.id
+      ), incidents AS (
+        SELECT 'BD'::text AS kind,b.id,b.asset_id,b.title,b.status,b.started_at AS start_at,
+          b.closed_at AS end_at,
+          b.status='CLOSED' AND NULLIF(BTRIM(b.root_cause),'') IS NULL AS root_cause_pending,
+          CASE WHEN b.verified_down_seconds IS NOT NULL THEN b.verified_down_seconds
+               WHEN dt.intervals>0 THEN dt.seconds ELSE NULL END AS down_seconds,
+          CASE WHEN b.verified_down_seconds IS NOT NULL THEN 'VERIFIED'
+               WHEN dt.intervals>0 THEN 'RECORDED' ELSE 'MISSING' END AS downtime_mode
+        FROM breakdowns b JOIN asset a ON a.id=b.asset_id
+        LEFT JOIN LATERAL (
+          SELECT COUNT(*) AS intervals,
+            SUM(GREATEST(EXTRACT(EPOCH FROM (
+              LEAST(COALESCE(h.ended_at,NOW()),COALESCE(b.closed_at,NOW()))-h.started_at
+            )),0)) AS seconds
+          FROM breakdown_state_history h WHERE h.breakdown_id=b.id AND h.state='DOWN'
+        ) dt ON TRUE
+        UNION ALL
+        SELECT 'SM',s.id,s.asset_id,s.title,s.status,
+          COALESCE(s.actual_started_at,s.scheduled_start_at),s.actual_closed_at,
+          false,NULL::numeric,NULL::text
+        FROM scheduled_maintenance s JOIN asset a ON a.id=s.asset_id
+      )
+      SELECT EXISTS(SELECT 1 FROM asset) AS asset_exists,
+        COALESCE((SELECT jsonb_agg(to_jsonb(result)) FROM (
+          SELECT i.*,COALESCE(w.work_total,0) AS work_total,
+            COALESCE(w.work_done,0) AS work_done,COALESCE(w.work_open,0) AS work_open,
+            w.estimated_minutes,COALESCE(w.estimated_missing,0) AS estimated_missing,
+            w.actual_minutes,COALESCE(w.actual_recorded,0) AS actual_recorded,
+            COALESCE(w.actual_missing,0) AS actual_missing
+          FROM incidents i LEFT JOIN work w ON w.kind=i.kind AND w.id=i.id
+        ) result),'[]'::jsonb) AS incidents
+    `,[assetId]);
+    if(!rows[0]?.asset_exists)return res.status(404).json({error:'Asset not found'});
+    return res.json({asset_id:assetId,incidents:rows[0].incidents,updated_at:new Date().toISOString()});
+  } catch(error) {
+    console.error('Asset incidents:',error);
+    return res.status(500).json({error:'Could not load Asset Incidents'});
+  }
+});
+
 app.get("/breakdowns", async (req, res) => {
 
   try {
