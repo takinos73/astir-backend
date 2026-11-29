@@ -2338,6 +2338,7 @@ function activateAssetTab(tabName) {
 
 
   if (assetViewOverlay) {
+    assetViewOverlay.classList.toggle("asset-active-tasks-mode", tabName === "active");
 
     assetViewOverlay.classList.toggle(
       "overview-mode",
@@ -2438,7 +2439,7 @@ function activateAssetTab(tabName) {
 
       panel.style.display =
         panel.dataset.panel === tabName
-          ? "block"
+          ? (tabName === "active" ? "flex" : "block")
           : "none";
 
     });

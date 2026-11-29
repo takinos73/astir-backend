@@ -4193,11 +4193,11 @@ tr.highlight-execution {
 #assetTasksTable .preventive-visit-actions { gap:10px; }
 #assetTasksTable .preventive-visit-actions .btn-secondary { max-width:65%; white-space:normal; overflow-wrap:anywhere; text-align:left; }
 /* Active Tasks: viewport-height layout with a separate, non-overlapping footer. */
-#assetViewOverlay:has(.asset-tab-panel[data-panel="active"].active) {
+#assetViewOverlay.asset-active-tasks-mode {
   padding: 12px;
   box-sizing: border-box;
 }
-#assetViewOverlay:has(.asset-tab-panel[data-panel="active"].active) .modal-box.asset-view {
+#assetViewOverlay.asset-active-tasks-mode .modal-box.asset-view {
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
@@ -4208,27 +4208,27 @@ tr.highlight-execution {
   min-height: 0;
   overflow: hidden;
 }
-#assetViewOverlay:has(.asset-tab-panel[data-panel="active"].active) .asset-overview-header,
-#assetViewOverlay:has(.asset-tab-panel[data-panel="active"].active) .asset-tabs {
+#assetViewOverlay.asset-active-tasks-mode .asset-overview-header,
+#assetViewOverlay.asset-active-tasks-mode .asset-tabs {
   flex: 0 0 auto;
 }
-#assetViewOverlay .asset-tab-panel[data-panel="active"].active {
+#assetViewOverlay.asset-active-tasks-mode .asset-tab-panel[data-panel="active"] {
   flex: 1 1 0;
   min-height: 0;
   overflow: hidden;
 }
-#assetViewOverlay .asset-tab-panel[data-panel="active"] .asset-status-legend {
+#assetViewOverlay.asset-active-tasks-mode .asset-tab-panel[data-panel="active"] .asset-status-legend {
   flex: 0 0 auto;
   margin: 0;
 }
-#assetViewOverlay .asset-tab-panel[data-panel="active"] .asset-tasks-table {
+#assetViewOverlay.asset-active-tasks-mode .asset-tab-panel[data-panel="active"] .asset-tasks-table {
   flex: 1 1 0;
   min-height: 0;
   max-height: none;
   margin-bottom: 0;
   overflow: auto;
 }
-#assetViewOverlay:has(.asset-tab-panel[data-panel="active"].active) .asset-view-footer {
+#assetViewOverlay.asset-active-tasks-mode .asset-view-footer {
   flex: 0 0 auto;
   position: static;
   box-sizing: border-box;
@@ -4237,7 +4237,7 @@ tr.highlight-execution {
   border-top: 1px solid #344152;
   background: #20252f;
 }
-#assetViewOverlay .asset-tab-panel[data-panel="active"] .asset-tasks-table thead th {
+#assetViewOverlay.asset-active-tasks-mode .asset-tab-panel[data-panel="active"] .asset-tasks-table thead th {
   position: sticky;
   top: 0;
   z-index: 2;
