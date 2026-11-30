@@ -784,3 +784,13 @@
 #tab-library .library-group-header.freq-longterm,
 #tab-library .library-frequency.freq-longterm { color: #ceb2a2; }
 #tab-library .library-frequency.freq-longterm { background: #352c28; border-color: #736054; }
+
+/* Explicit scope for new preventive rules. */
+#addPreventiveOverlay .preventive-apply-scope {
+  padding: 12px 14px;
+  border: 1px solid #3a526b;
+  border-radius: 8px;
+  background: #192635;
+}
+#addPreventiveOverlay .preventive-apply-scope > label { color: #b6d5f5; }
+#addPreventiveOverlay .preventive-apply-scope .field-hint { opacity: 1; color: #a5b6c9; }

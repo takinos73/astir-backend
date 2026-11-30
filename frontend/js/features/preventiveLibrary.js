@@ -1066,6 +1066,12 @@ document .getElementById("savePreventiveBtn")
     }
 
 
+    const applyScope = getVal("pm-apply-scope");
+    if (!["asset", "model"].includes(applyScope)) {
+      setPreventiveError("pm-apply-scope", "Select where this rule should apply");
+      hasError = true;
+    }
+
     if (hasError) {
       return;
     }
@@ -1138,23 +1144,7 @@ document .getElementById("savePreventiveBtn")
        APPLY TO ALL ASSETS OF SAME MODEL
     ===================================================== */
 
-    if (
-      sameModelAssets.length > 1
-    ) {
-
-      const msg =
-        `This preventive rule will apply to:\n\n` +
-        `• ${sameModelAssets.length} assets\n` +
-        `• model: ${model}\n\n` +
-        `Do you want to apply this rule to ALL assets of this model?\n\n` +
-        `Only future work orders will be affected.`;
-
-
-      const applyToAll =
-        confirm(msg);
-
-
-      if (applyToAll) {
+    if (applyScope === "model") {
 
         try {
 
@@ -1315,8 +1305,6 @@ document .getElementById("savePreventiveBtn")
           return;
 
         }
-
-      }
 
     }
 
@@ -1583,6 +1571,28 @@ function clearPreventiveErrors() {
     .querySelectorAll(".field-error-msg")
     .forEach(el => el.remove());
 }
+// Scope is explicit; Cancel closes the form and never chooses single-asset creation.
+function updatePreventiveApplyScope(reset = false) {
+  const select = document.getElementById("pm-apply-scope");
+  const hint = document.getElementById("pm-apply-scope-hint");
+  const allOption = select?.querySelector('option[value="model"]');
+  if (!select || !hint || !allOption) return;
+  const selectedId = document.getElementById("pm-asset")?.value;
+  const asset = (state.assetsData || []).find(item => String(item.id) === String(selectedId));
+  const matches = asset ? state.assetsData.filter(item => item.model === asset.model) : [];
+  allOption.disabled = !asset || matches.length < 2;
+  allOption.textContent = asset
+    ? "All assets of the same model (" + matches.length + ")"
+    : "All assets of the same model";
+  if (reset || !["asset", "model"].includes(select.value) || allOption.disabled) select.value = "asset";
+  hint.textContent = !asset ? "Select an asset to see the available scope."
+    : select.value === "model"
+      ? matches.length + " assets · " + asset.model + " · Existing work order due dates are preserved."
+      : "Only " + [asset.name, asset.model, "SN " + asset.serial_number].filter(Boolean).join(" · ");
+}
+
+document.getElementById("pm-apply-scope")?.addEventListener("change", () => updatePreventiveApplyScope());
+
 function populatePreventiveAssets() {
   const sel = document.getElementById("pm-asset");
   if (!sel) return;
@@ -1600,6 +1610,7 @@ function populatePreventiveAssets() {
     opt.dataset.serial = a.serial_number || "";
     sel.appendChild(opt);
   });
+  updatePreventiveApplyScope(true);
 }
 // =====================
 // POPULATE SECTION / UNIT FROM TASKS (BY MODEL)
@@ -1658,6 +1669,7 @@ function populateContextDropdown({
 // ASSET CHANGE HANDLER
 // =====================
 document.getElementById("pm-asset")?.addEventListener("change", e => {
+  updatePreventiveApplyScope(true);
 
   const sel = e.target;
   const opt = sel.options[sel.selectedIndex];

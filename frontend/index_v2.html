@@ -5775,6 +5775,15 @@
           </select>
         </div>
 
+        <div class="field full preventive-apply-scope">
+          <label for="pm-apply-scope">Apply rule to</label>
+          <select id="pm-apply-scope" aria-describedby="pm-apply-scope-hint">
+            <option value="asset">Only this asset</option>
+            <option value="model" disabled>All assets of the same model</option>
+          </select>
+          <div id="pm-apply-scope-hint" class="field-hint" aria-live="polite">Select an asset to see the available scope.</div>
+        </div>
+
         <div class="field">
           <label>Line</label>
           <input id="pm-line" disabled placeholder="Auto" />
