@@ -234,7 +234,6 @@ function calculateBucketMonthlyLoad(plans) {
   };
 }
 
-
 /* =====================
    RENDERING (WITH BUCKET GROUP HEADERS)
 ===================== */
@@ -513,7 +512,6 @@ function getContextValue(selectId, customInputId) {
 
   return select.value || null;
 }
-
 
 /* =====================
    EVENTS
@@ -794,6 +792,7 @@ function renderLibrarySummary(plans) {
 
   wrap.style.display = "block";
 }
+
 /* =====================
    PREVENTIVE LOAD INTELLIGENCE
    - Calculates monthly workload for preventive plans
@@ -842,6 +841,7 @@ function calculatePreventiveMonthlyLoad(plans = []) {
     status
   };
 }
+
 function getFrequencyBucket(hours) {
   if (!hours) {
     return {
@@ -938,7 +938,6 @@ function getFrequencySortOrder(hours) {
 
   return 8;
 }
-
 
 /* =====================
    PREVENTIVE MODAL – CLOSE
@@ -1571,6 +1570,7 @@ function clearPreventiveErrors() {
     .querySelectorAll(".field-error-msg")
     .forEach(el => el.remove());
 }
+
 // Scope is explicit; Cancel closes the form and never chooses single-asset creation.
 function updatePreventiveApplyScope(reset = false) {
   const select = document.getElementById("pm-apply-scope");
@@ -1590,7 +1590,6 @@ function updatePreventiveApplyScope(reset = false) {
       ? matches.length + " assets · " + asset.model + " · Existing work order due dates are preserved."
       : "Only " + [asset.name, asset.model, "SN " + asset.serial_number].filter(Boolean).join(" · ");
 }
-
 document.getElementById("pm-apply-scope")?.addEventListener("change", () => updatePreventiveApplyScope());
 
 function populatePreventiveAssets() {
@@ -1612,6 +1611,7 @@ function populatePreventiveAssets() {
   });
   updatePreventiveApplyScope(true);
 }
+
 // =====================
 // POPULATE SECTION / UNIT FROM TASKS (BY MODEL)
 // =====================
@@ -1668,6 +1668,7 @@ function populateContextDropdown({
 // =====================
 // ASSET CHANGE HANDLER
 // =====================
+
 document.getElementById("pm-asset")?.addEventListener("change", e => {
   updatePreventiveApplyScope(true);
 

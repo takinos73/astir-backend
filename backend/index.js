@@ -11649,6 +11649,66 @@ app.post( "/scheduled-maintenance/from-set", async (req, res) => {
    - Does NOT modify task status or execution history.
 ========================================================= */
 
+/* Existing one-off Task -> open SM. Recurrence, executions and attachments are never rewritten. */
+const smExistingTaskEligibleSQL = `t.deleted_at IS NULL AND t.breakdown_id IS NULL
+ AND t.scheduled_maintenance_id IS NULL AND t.is_planned=true
+ AND COALESCE(t.frequency_hours,0)=0
+ AND NOT EXISTS(SELECT 1 FROM preventive_package_visit_tasks p WHERE p.task_id=t.id)
+ AND ((t.status='Done' AND (SELECT count(*) FROM task_executions e WHERE e.task_id=t.id)=1)
+   OR (t.status IN ('Planned','Overdue') AND NOT EXISTS(SELECT 1 FROM task_executions e WHERE e.task_id=t.id)))
+ AND NOT EXISTS(SELECT 1 FROM mobile_pilot_work w WHERE w.task_id=t.id AND w.completed_at IS NULL)
+ AND NOT EXISTS(SELECT 1 FROM mobile_pilot_existing_work w WHERE w.task_id=t.id AND w.completed_at IS NULL AND w.invalidated_at IS NULL)`;
+
+function smExistingTaskError(status,message){const error=new Error(message);error.status=status;throw error;}
+async function smExistingTaskUser(db,value){
+ const id=Number(value);if(!Number.isSafeInteger(id)||id<=0)smExistingTaskError(400,'Maintenance user is missing.');
+ const user=await getReportTaskLinkUser(db,id);
+ if(!['technician','planner','admin'].includes(String(user.role).trim().toLowerCase()))smExistingTaskError(403,'Technician, Planner or Admin access required.');
+ return user;
+}
+async function smExistingTaskParent(db,id,lock=false){
+ if(!Number.isSafeInteger(id)||id<=0)smExistingTaskError(400,'Invalid SM ID.');
+ const {rows}=await db.query(`SELECT id,asset_id,status,title FROM scheduled_maintenance WHERE id=$1 ${lock?'FOR UPDATE':''}`,[id]);
+ const sm=rows[0];if(!sm)smExistingTaskError(404,'Scheduled Maintenance not found.');
+ if(!['PLANNED','IN_PROGRESS'].includes(String(sm.status).toUpperCase()))smExistingTaskError(409,'Only an open SM can receive an existing task.');
+ return sm;
+}
+app.get('/scheduled-maintenance/:id/linkable-tasks',async(req,res)=>{
+ try{
+  await smExistingTaskUser(pool,req.query.technician_id);
+  const sm=await smExistingTaskParent(pool,Number(req.params.id));
+  const search=String(req.query.search||'').trim().slice(0,100);
+  const {rows}=await pool.query(`SELECT t.id,t.task,t.section,t.unit,t.status,t.due_date,t.duration_min,
+    last_execution.executed_at,last_execution.executed_by,last_execution.duration_minutes
+   FROM maintenance_tasks t
+   LEFT JOIN LATERAL(SELECT e.executed_at,e.executed_by,e.duration_minutes FROM task_executions e
+    WHERE e.task_id=t.id ORDER BY e.executed_at DESC,e.id DESC LIMIT 1) last_execution ON TRUE
+   WHERE t.asset_id=$1 AND ${smExistingTaskEligibleSQL}
+    AND ($2='' OR t.id::text=$2 OR t.task ILIKE $3 OR t.section ILIKE $3 OR t.unit ILIKE $3)
+   ORDER BY (t.status='Done'),t.due_date DESC NULLS LAST,t.id DESC LIMIT 51`,[sm.asset_id,search,'%'+search+'%']);
+  res.json({tasks:rows.slice(0,50),has_more:rows.length>50});
+ }catch(error){res.status(error.status||500).json({error:error.status?error.message:'Could not load eligible tasks.'});}
+});
+app.post('/scheduled-maintenance/:id/link-existing-task',async(req,res)=>{
+ let db;
+ try{
+  if(!req.body||Object.keys(req.body).some(key=>!['technician_id','task_id'].includes(key)))smExistingTaskError(400,'Only technician_id and task_id are accepted.');
+  const taskId=Number(req.body.task_id);if(!Number.isSafeInteger(taskId)||taskId<=0)smExistingTaskError(400,'Invalid task ID.');
+  db=await pool.connect();await db.query('BEGIN');
+  await smExistingTaskUser(db,req.body.technician_id);
+  const sm=await smExistingTaskParent(db,Number(req.params.id),true);
+  const {rows:locked}=await db.query('SELECT id,asset_id,scheduled_maintenance_id FROM maintenance_tasks WHERE id=$1 FOR UPDATE',[taskId]);
+  if(!locked.length)smExistingTaskError(404,'Task is unavailable.');
+  if(String(locked[0].asset_id)!==String(sm.asset_id))smExistingTaskError(409,'Task must belong to this SM Asset.');
+  if(locked[0].scheduled_maintenance_id!=null)smExistingTaskError(409,'Task is already linked to an SM. Refresh the list.');
+  const {rows}=await db.query(`UPDATE maintenance_tasks t SET scheduled_maintenance_id=$2,updated_at=NOW()
+   WHERE t.id=$1 AND t.asset_id=$3 AND ${smExistingTaskEligibleSQL} RETURNING t.id`,[taskId,sm.id,sm.asset_id]);
+  if(rows.length!==1)smExistingTaskError(409,'Task is no longer eligible. BD, PP, SM, recurring, deleted or active mobile work cannot be linked. Refresh the list.');
+  await db.query('COMMIT');res.json({task_id:taskId,scheduled_maintenance_id:sm.id});
+ }catch(error){if(db)await db.query('ROLLBACK').catch(()=>{});res.status(error.status||500).json({error:error.status?error.message:'Could not link the existing task.'});}
+ finally{db?.release();}
+});
+
 app.get("/scheduled-maintenance/:id/tasks", async (req, res) => {
 
   try {

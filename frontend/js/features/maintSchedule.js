@@ -114,6 +114,8 @@ async function openScheduledMaintenanceDetail(smId) {
   }
 
 
+  const existingLinkButton=document.getElementById('linkExistingSmTaskBtn');
+  if(existingLinkButton){existingLinkButton.disabled=true;existingLinkButton.hidden=true;}
   // Clear the previously selected SM before loading another.
   currentScheduledMaintenance = null;
   prepareIncidentAttachmentGallery("SCHEDULED_MAINTENANCE", id);
@@ -2788,6 +2790,17 @@ function ensureSmActionBar() {
 
   }
 
+
+  let existingTaskBtn=document.getElementById('linkExistingSmTaskBtn');
+  if(!existingTaskBtn){
+    existingTaskBtn=document.createElement('button');existingTaskBtn.id='linkExistingSmTaskBtn';
+    existingTaskBtn.type='button';existingTaskBtn.className='btn-table sm-link-existing-button';
+    existingTaskBtn.textContent='Link Existing Task';existingTaskBtn.onclick=openSmExistingTaskPicker;
+    actionBar.insertBefore(existingTaskBtn,completedTaskBtn);
+  }
+  const canLinkExisting=!isShiftForeman()&&hasRole('technician','planner','admin')&&
+    ['PLANNED','IN_PROGRESS'].includes(String(currentScheduledMaintenance?.status).toUpperCase());
+  existingTaskBtn.hidden=!canLinkExisting;existingTaskBtn.disabled=!canLinkExisting;
 
   return actionBar;
 }
@@ -14813,3 +14826,62 @@ document.addEventListener("click", event => {
   }
 
 });
+async function openSmExistingTaskPicker(){
+ if(isShiftForeman()||!hasRole('technician','planner','admin'))return;
+ const sm=currentScheduledMaintenance;
+ if(!sm||!['PLANNED','IN_PROGRESS'].includes(String(sm.status).toUpperCase()))return;
+ if(document.querySelector('.sm-existing-task-dialog'))return;
+ const userId=Number(localStorage.getItem(TECHNICIAN_ID_STORAGE_KEY));
+ if(!Number.isSafeInteger(userId)||userId<=0)return alert('Maintenance user is missing.');
+ const dialog=document.createElement('dialog');dialog.className='sm-existing-task-dialog';
+ dialog.setAttribute('aria-labelledby','smExistingTaskTitle');
+ dialog.innerHTML=`<h3 id="smExistingTaskTitle">Link Existing Task</h3><p class="sm-link-context"></p>
+ <form class="sm-link-search"><label for="smExistingTaskSearch">Search title, Task ID or location</label>
+ <div><input id="smExistingTaskSearch" type="search" maxlength="100"><button type="submit">Search</button></div></form>
+ <p class="sm-link-status" role="status"></p><div class="sm-link-list"></div>
+ <p class="sm-link-hint">Same asset · Independent, one-off tasks only. BD, PP and SM tasks are excluded. Existing times, executions and attachments are preserved.</p>
+ <div class="sm-link-actions"><button type="button" class="sm-link-cancel">Cancel</button><button type="button" class="sm-link-save" disabled>Confirm link</button></div>`;
+ document.body.appendChild(dialog);
+ dialog.querySelector('.sm-link-context').textContent='SM-'+String(sm.id).padStart(5,'0')+' · '+[sm.asset_model,sm.asset_serial].filter(Boolean).join(' · ');
+ const status=dialog.querySelector('.sm-link-status'),list=dialog.querySelector('.sm-link-list'),search=dialog.querySelector('input'),save=dialog.querySelector('.sm-link-save'),cancel=dialog.querySelector('.sm-link-cancel');
+ let selected=null,saving=false,version=0;
+ const date=value=>value?new Date(value).toLocaleString('en-GB',{timeZone:'Europe/Athens'}):'—';
+ dialog.addEventListener('cancel',event=>{if(saving)event.preventDefault();});
+ dialog.addEventListener('close',()=>{version++;dialog.remove();},{once:true});
+ cancel.onclick=()=>{if(!saving)dialog.close();};
+ async function load(){
+  if(saving)return;const request=++version;selected=null;save.disabled=true;list.replaceChildren();status.textContent='Loading…';
+  try{
+   const params=new URLSearchParams({technician_id:String(userId),search:search.value.trim()});
+   const response=await fetch(`/scheduled-maintenance/${sm.id}/linkable-tasks?${params}`,{cache:'no-store'}),data=await response.json();
+   if(!response.ok)throw Error(data.error||'Could not load tasks.');
+   if(request!==version||!dialog.isConnected)return;
+   if(!Array.isArray(data.tasks))throw Error('Invalid task response.');
+   status.textContent=data.has_more?'Showing 50 tasks. Search to narrow the list.':data.tasks.length?'Select the task to include in this SM.':'No eligible independent tasks for this asset.';
+   for(const task of data.tasks){
+    const label=document.createElement('label');label.className='sm-link-task';
+    const radio=document.createElement('input');radio.type='radio';radio.name='smExistingTask';radio.value=task.id;
+    const text=document.createElement('span'),title=document.createElement('strong'),meta=document.createElement('small');
+    title.textContent='#'+task.id+' · '+task.task;
+    meta.textContent=[task.status,task.section,task.unit,task.status==='Done'?'Completed: '+date(task.executed_at):'Due: '+date(task.due_date),task.status==='Done'&&task.duration_minutes!=null?task.duration_minutes+' min':task.duration_min!=null?'Est. '+task.duration_min+' min':null,task.executed_by].filter(Boolean).join(' · ');
+    text.append(title,meta);label.append(radio,text);list.appendChild(label);
+    radio.onchange=()=>{selected=Number(task.id);save.disabled=false;};
+   }
+  }catch(error){if(request===version&&dialog.isConnected)status.textContent=error.message;}
+ }
+ dialog.querySelector('form').onsubmit=event=>{event.preventDefault();void load();};
+ save.onclick=async()=>{
+  if(saving||!selected)return;
+  if(Number(currentScheduledMaintenance?.id)!==Number(sm.id))return status.textContent='The selected SM changed. Close this window and reopen the task list.';
+  saving=true;save.disabled=true;cancel.disabled=true;status.textContent='Linking…';let linked=false;
+  try{
+   const response=await fetch(`/scheduled-maintenance/${sm.id}/link-existing-task`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({technician_id:userId,task_id:selected})}),data=await response.json();
+   if(!response.ok)throw Error(data.error||'Could not link task.');
+   linked=true;dialog.close();
+   if(typeof loadTasks==='function')await loadTasks();
+   if(Number(currentScheduledMaintenance?.id)===Number(sm.id)&&document.getElementById('scheduledMaintenanceDetailOverlay')?.style.display!=='none')await openScheduledMaintenanceDetail(sm.id);
+  }catch(error){if(linked)alert('Task linked successfully. Refresh SM Details: '+error.message);else status.textContent=error.message;}
+  finally{saving=false;cancel.disabled=false;if(!linked)save.disabled=!selected;}
+ };
+ dialog.showModal();void load();
+}
