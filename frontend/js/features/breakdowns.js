@@ -2170,6 +2170,22 @@ function closeNewBreakdownModal() {
    This prevents editing from stale / incomplete local data.
 ========================================================= */
 
+function breakdownElapsedSeconds(breakdown){
+  if(!breakdown?.started_at||!breakdown?.closed_at)return null;
+  const seconds=Math.floor((new Date(breakdown.closed_at)-new Date(breakdown.started_at))/1000);
+  return Number.isFinite(seconds)&&seconds>=0?seconds:null;
+}
+function prefillBreakdownElapsedDowntime(){
+  const seconds=breakdownElapsedSeconds(currentBreakdown),input=document.getElementById('verifiedDowntimeMinutes');
+  if(input&&seconds!==null)input.value=(seconds/60).toFixed(2);
+}
+function updateEditBreakdownElapsedHint(){
+  const start=document.getElementById('editBreakdownStartedAt')?.value,end=document.getElementById('editBreakdownRestoredAt')?.value,hint=document.getElementById('editBreakdownElapsedHint');
+  const startTime=start===toBreakdownDateTimeLocal(currentBreakdown?.started_at)?currentBreakdown.started_at:start;
+  const endTime=end===toBreakdownDateTimeLocal(currentBreakdown?.closed_at)?currentBreakdown.closed_at:end;
+  if(hint)hint.textContent=start&&end?'Incident duration: '+formatBreakdownSeconds(Math.max(0,Math.floor((new Date(endTime)-new Date(startTime))/1000))):'';
+}
+
 async function openEditBreakdownModal() {
 
   const breakdownId =
@@ -2332,6 +2348,14 @@ async function openEditBreakdownModal() {
 
     }
 
+
+    const restoreFields=document.getElementById('editBreakdownRestoreFields');
+    const restoreInput=document.getElementById('editBreakdownRestoredAt');
+    if(restoreFields){restoreFields.hidden=!isClosed;restoreFields.style.display=isClosed?'block':'none';}
+    if(restoreInput){restoreInput.value=isClosed?toBreakdownDateTimeLocal(breakdown.closed_at):'';restoreInput.oninput=updateEditBreakdownElapsedHint;}
+    const restoreReason=document.getElementById('editBreakdownRestoreReason');if(restoreReason)restoreReason.value='';
+    if(startedAtEl)startedAtEl.oninput=updateEditBreakdownElapsedHint;
+    updateEditBreakdownElapsedHint();
 
     /* =====================
        PRELOAD REPORTED BY
@@ -2574,8 +2598,8 @@ async function saveEditBreakdown() {
   }
 
 
-  const startedAt =
-    new Date(startedAtValue);
+  const startedAt = startedAtValue===toBreakdownDateTimeLocal(currentBreakdown.started_at)
+    ? new Date(currentBreakdown.started_at) : new Date(startedAtValue);
 
 
   if (
@@ -2623,6 +2647,15 @@ async function saveEditBreakdown() {
 
   };
 
+
+  const restoredValue=document.getElementById('editBreakdownRestoredAt')?.value;
+  if(String(currentBreakdown.status).toUpperCase()==='CLOSED'&&restoredValue!==toBreakdownDateTimeLocal(currentBreakdown.closed_at)){
+    const restored=new Date(restoredValue),reason=document.getElementById('editBreakdownRestoreReason')?.value.trim();
+    if(!restoredValue||!Number.isFinite(restored.getTime())||restored<startedAt||restored>Date.now())return alert('Restored At must be valid, at or after Started At, and not in the future.');
+    if(!reason)return alert('A reason is required to correct Restore Time.');
+    payload.closed_at=restored.toISOString();payload.expected_closed_at=currentBreakdown.closed_at;
+    payload.restore_correction_reason=reason;payload.edited_by_id=Number(localStorage.getItem('cmmsTechnicianId'));
+  }
 
   /* =====================
      SAVE
@@ -16441,12 +16474,10 @@ document.getElementById("verifyDowntimeBtn")?.addEventListener("click", () => {
             currentBreakdown
               .verified_down_seconds
           )
-        : recordedSeconds;
+        : (breakdownElapsedSeconds(currentBreakdown) ?? recordedSeconds);
 
     minutesInput.value =
-      Math.round(
-        secondsToUse / 60
-      );
+      (secondsToUse / 60).toFixed(2);
 
   }
 

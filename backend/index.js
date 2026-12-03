@@ -5784,7 +5784,7 @@ app.patch("/breakdowns/:id", async (req, res) => {
     const existingResult =
       await client.query(
         `
-        SELECT *
+        SELECT *,to_jsonb(breakdowns) AS restore_edit_original
         FROM breakdowns
         WHERE id = $1
         FOR UPDATE
@@ -5807,6 +5807,34 @@ app.patch("/breakdowns/:id", async (req, res) => {
     const existing =
       existingResult.rows[0];
 
+
+    // Restore corrections are explicit, authorised, and audited independently of normal metadata edits.
+    let resolvedClosedAt=existing.closed_at?new Date(existing.closed_at):null;
+    let restoreChanged=false,restoreEditor=null,restoreStates=[];
+    const rejectRestore=async(message,status=400)=>{await client.query('ROLLBACK');res.status(status).json({error:message});};
+    if(Object.hasOwn(req.body,'closed_at')){
+      if(String(existing.status).toUpperCase()!=='CLOSED'||!existing.closed_at){await rejectRestore('Restore Time may be edited only on a closed Breakdown.');return;}
+      const restoreParts=typeof req.body.closed_at==='string'&&req.body.closed_at.match(/^(\d{4})-(\d{2})-(\d{2})T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/i);
+      if(!restoreParts||Number(restoreParts[2])<1||Number(restoreParts[2])>12||Number(restoreParts[3])<1||Number(restoreParts[3])>new Date(Date.UTC(Number(restoreParts[1]),Number(restoreParts[2]),0)).getUTCDate()||!Number.isFinite(new Date(req.body.closed_at).getTime())){await rejectRestore('Enter a valid Restored At with timezone.');return;}
+      resolvedClosedAt=new Date(req.body.closed_at);
+      if(resolvedClosedAt.getTime()>Date.now()){await rejectRestore('Restored At cannot be in the future.');return;}
+      restoreChanged=resolvedClosedAt.getTime()!==new Date(existing.closed_at).getTime();
+      if(restoreChanged){
+        if(!req.body.expected_closed_at||new Date(req.body.expected_closed_at).getTime()!==new Date(existing.closed_at).getTime()){await rejectRestore('Restore Time changed since this form opened. Reload Breakdown Details.',409);return;}
+        if(typeof req.body.restore_correction_reason!=='string'||!req.body.restore_correction_reason.trim()||req.body.restore_correction_reason.length>2000){await rejectRestore('A reason is required to correct Restore Time.');return;}
+        const editorId=Number(req.body.edited_by_id);
+        if(!Number.isSafeInteger(editorId)||editorId<=0){await rejectRestore('Maintenance user is missing.',403);return;}
+        const {rows:editors}=await client.query('SELECT id,name,role,active,is_user FROM technicians WHERE id=$1 FOR SHARE',[editorId]);
+        restoreEditor=editors[0];
+        if(!restoreEditor?.active||!restoreEditor.is_user||!['admin','planner'].includes(String(restoreEditor.role).toLowerCase())){await rejectRestore('Admin or Planner access required.',403);return;}
+        const {rows:states}=await client.query('SELECT h.*,to_jsonb(h) AS audit_original FROM breakdown_state_history h WHERE breakdown_id=$1 ORDER BY started_at,id FOR UPDATE OF h',[breakdownId]);
+        restoreStates=states.map(state=>state.audit_original||state);
+        const oldEnd=new Date(existing.closed_at).getTime(),newEnd=resolvedClosedAt.getTime();
+        if(states.some(state=>new Date(state.started_at).getTime()>newEnd||!state.ended_at||(new Date(state.ended_at).getTime()!==oldEnd&&new Date(state.ended_at).getTime()>newEnd))){
+          await rejectRestore('Restored At conflicts with recorded Machine State transitions. Review the state history before correcting this time.');return;
+        }
+      }
+    }
 
     /* =====================
        VALIDATE TITLE
@@ -5861,7 +5889,7 @@ app.patch("/breakdowns/:id", async (req, res) => {
     if (existing.closed_at) {
 
       const closedAt =
-        new Date(existing.closed_at);
+        resolvedClosedAt;
 
 
       if (
@@ -5899,7 +5927,7 @@ app.patch("/breakdowns/:id", async (req, res) => {
   ) {
 
     const closedAt =
-      new Date(existing.closed_at);
+      resolvedClosedAt;
 
     const incidentSeconds =
       Math.floor(
@@ -5924,7 +5952,7 @@ app.patch("/breakdowns/:id", async (req, res) => {
 
       return res.status(400).json({
         error:
-          "Started At cannot make Incident Duration shorter than Verified DOWN Time"
+          "The edited incident is shorter than the existing Verified DOWN Time. Clear the verification first, then edit and verify again."
       });
 
     }
@@ -5984,6 +6012,11 @@ app.patch("/breakdowns/:id", async (req, res) => {
        UPDATE BREAKDOWN
     ===================== */
 
+    if(restoreChanged){
+      await client.query(`UPDATE breakdown_state_history SET ended_at=$2
+        WHERE breakdown_id=$1 AND ended_at=(SELECT closed_at FROM breakdowns WHERE id=$1)`,[breakdownId,resolvedClosedAt]);
+    }
+
     const result =
       await client.query(
         `
@@ -5992,12 +6025,13 @@ app.patch("/breakdowns/:id", async (req, res) => {
         SET
           title = $1,
           description = $2,
-          started_at = $3,
+          started_at = CASE WHEN $12::boolean THEN $3::timestamptz ELSE started_at END,
           reported_by = $4,
           reported_by_id = $5,
           failure_cause = $6,
           root_cause = $7,
           corrective_action = $8,
+          closed_at = CASE WHEN $10::boolean THEN $11::timestamptz ELSE closed_at END,
           updated_at = NOW()
 
         WHERE id = $9
@@ -6036,11 +6070,20 @@ app.patch("/breakdowns/:id", async (req, res) => {
             ? String(corrective_action || "").trim() || null
             : existing.corrective_action,
 
-          breakdownId
+          breakdownId,restoreChanged,resolvedClosedAt,
+          resolvedStartedAt.getTime()!==new Date(existing.started_at).getTime()
         ]
       );
 
 
+    if(restoreChanged){
+      await client.query(`INSERT INTO public.breakdown_restore_edit_audit
+       (breakdown_id,edited_by_id,edited_by_name,correction_reason,before_row,after_row,before_states,after_states)
+       SELECT b.id,$2,$3,$4,$5::jsonb,to_jsonb(b),$6::jsonb,
+         COALESCE((SELECT jsonb_agg(to_jsonb(h) ORDER BY h.started_at,h.id) FROM breakdown_state_history h WHERE h.breakdown_id=b.id),'[]'::jsonb)
+       FROM breakdowns b WHERE b.id=$1`,[breakdownId,restoreEditor.id,restoreEditor.name,
+        req.body.restore_correction_reason.trim(),JSON.stringify(existing.restore_edit_original),JSON.stringify(restoreStates)]);
+    }
     await client.query("COMMIT");
 
 

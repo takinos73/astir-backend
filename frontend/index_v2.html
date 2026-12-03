@@ -4314,6 +4314,13 @@
       id="editBreakdownStartedAt"
       type="datetime-local"
     >
+    <div id="editBreakdownRestoreFields" hidden>
+      <label for="editBreakdownRestoredAt">Restored At</label>
+      <input id="editBreakdownRestoredAt" type="datetime-local">
+      <small id="editBreakdownElapsedHint" class="field-hint"></small>
+      <label for="editBreakdownRestoreReason">Reason for Restore Time correction</label>
+      <textarea id="editBreakdownRestoreReason" rows="2" maxlength="2000" placeholder="Required when Restore Time changes"></textarea>
+    </div>
 
 
     <!-- =====================
@@ -4541,12 +4548,13 @@
           id="verifiedDowntimeMinutes"
           type="number"
           min="0"
-          step="1"
+          step="0.01"
           placeholder="e.g. 60"
         />
 
         <small class="field-hint">
-          This value will become the official downtime used by the CMMS.
+          Suggested from Started At to Restored At when no verification exists. Review before saving.
+          <button type="button" class="btn-table" onclick="prefillBreakdownElapsedDowntime()">Use Restore − Start</button>
         </small>
 
 
