@@ -11709,6 +11709,136 @@ app.post('/scheduled-maintenance/:id/link-existing-task',async(req,res)=>{
  finally{db?.release();}
 });
 
+/* Edit SM metadata only; never reschedule tasks, rewrite executions or change SM status. */
+const smEditDateFields=['scheduled_start_at','scheduled_end_at','actual_started_at','actual_closed_at'];
+const smEditVersionSQL=`md5(jsonb_build_object('id',sm.id,'asset_id',sm.asset_id,'status',sm.status,
+ 'title',sm.title,'description',sm.description,
+ 'scheduled_start_at',extract(epoch FROM sm.scheduled_start_at),
+ 'scheduled_end_at',extract(epoch FROM sm.scheduled_end_at),
+ 'actual_started_at',extract(epoch FROM sm.actual_started_at),
+ 'actual_closed_at',extract(epoch FROM sm.actual_closed_at),
+ 'updated_at',extract(epoch FROM sm.updated_at))::text)`;
+function smEditError(status,message,field){const error=new Error(message);error.status=status;error.field=field;throw error;}
+async function smEditUser(db,value){
+ const id=Number(value);if(!Number.isSafeInteger(id)||id<=0)smEditError(400,'Maintenance user is missing.');
+ const {rows}=await db.query('SELECT id,name,role,active,is_user FROM technicians WHERE id=$1 FOR SHARE',[id]);
+ const user=rows[0];
+ if(!user?.active||!user.is_user||!['planner','admin'].includes(String(user.role).trim().toLowerCase()))smEditError(403,'Only Planner or Admin may edit SM details.');
+ return user;
+}
+async function smEditParent(db,value,lock=false){
+ const id=Number(value);if(!Number.isSafeInteger(id)||id<=0)smEditError(400,'Invalid SM ID.');
+ const {rows}=await db.query(`SELECT sm.*,to_jsonb(sm) AS original_row,${smEditVersionSQL} AS edit_version
+  FROM scheduled_maintenance sm WHERE sm.id=$1 ${lock?'FOR UPDATE OF sm':''}`,[id]);
+ if(!rows[0])smEditError(404,'Scheduled Maintenance not found.');
+ if(!['PLANNED','IN_PROGRESS','CLOSED'].includes(String(rows[0].status).toUpperCase()))smEditError(409,'This SM status cannot be edited.');
+ return rows[0];
+}
+async function smEditTasks(db,id){
+ await db.query('SELECT id FROM maintenance_tasks WHERE scheduled_maintenance_id=$1 AND deleted_at IS NULL ORDER BY id FOR SHARE',[id]);
+ await db.query(`SELECT e.id FROM task_executions e JOIN maintenance_tasks t ON t.id=e.task_id
+  WHERE t.scheduled_maintenance_id=$1 AND t.deleted_at IS NULL ORDER BY e.id FOR SHARE OF e`,[id]);
+ const {rows}=await db.query(`SELECT t.id,t.task,t.status,t.planned_start_at,t.due_date,
+  COALESCE((SELECT jsonb_agg(jsonb_build_object('id',e.id,'executed_at',e.executed_at) ORDER BY e.executed_at,e.id)
+   FROM task_executions e WHERE e.task_id=t.id),'[]'::jsonb) AS executions
+  FROM maintenance_tasks t WHERE t.scheduled_maintenance_id=$1 AND t.deleted_at IS NULL
+  ORDER BY t.id FOR SHARE OF t`,[id]);
+ return rows;
+}
+function smEditParseDate(value,field){
+ if(value==null||value==='')return null;
+ if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/.test(value))smEditError(400,'Enter a valid date/time with timezone.',field);
+ const match=value.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})/);
+ const [year,month,day,hour,minute,second]=match.slice(1).map(Number),date=new Date(value);
+ if(month<1||month>12||day<1||day>new Date(Date.UTC(year,month,0)).getUTCDate()||hour>23||minute>59||second>59||!Number.isFinite(date.getTime()))smEditError(400,'Check the date/time.',field);
+ return date.toISOString();
+}
+function smEditEqualDate(a,b){return a==null&&b==null||a!=null&&b!=null&&new Date(a).getTime()===new Date(b).getTime();}
+function smEditValidate(body,sm){
+ const allowed=['technician_id','expected_version','title','description',...smEditDateFields,'correction_reason','acknowledged_warning_signature'];
+ if(!body||Object.keys(body).some(key=>!allowed.includes(key)))smEditError(400,'Only SM title, description and dates may be edited.');
+ if(body.expected_version!==sm.edit_version)smEditError(409,'SM changed since you opened it. Close Edit and reload SM Details.');
+ if(typeof body.title!=='string'||!body.title.trim()||body.title.trim().length>200)smEditError(400,'Enter a title of 1–200 characters.','title');
+ if(body.description!=null&&(typeof body.description!=='string'||body.description.length>8000))smEditError(400,'Description must be at most 8000 characters.','description');
+ if(body.correction_reason!=null&&(typeof body.correction_reason!=='string'||body.correction_reason.length>2000))smEditError(400,'Correction reason must be at most 2000 characters.','correction_reason');
+ const values={title:body.title.trim(),description:body.description?.trim()||null};
+ for(const field of smEditDateFields){if(!Object.hasOwn(body,field))smEditError(400,'A date field is missing.',field);values[field]=smEditParseDate(body[field],field);}
+ if(!values.scheduled_start_at)smEditError(400,'Scheduled Start is required.','scheduled_start_at');
+ if(!values.scheduled_end_at)smEditError(400,'Scheduled End is required.','scheduled_end_at');
+ if(new Date(values.scheduled_end_at)<new Date(values.scheduled_start_at))smEditError(400,'Scheduled End must be at or after Scheduled Start.','scheduled_end_at');
+ const status=String(sm.status).toUpperCase();
+ if(status==='PLANNED'&&!smEditEqualDate(values.actual_started_at,sm.actual_started_at))smEditError(400,'Use Start Maintenance to start a planned SM.','actual_started_at');
+ if(status!=='PLANNED'&&!values.actual_started_at)smEditError(400,'Actual Start is required for an In Progress or Closed SM.','actual_started_at');
+ if(status==='CLOSED'&&!values.actual_closed_at)smEditError(400,'Actual Completion is required for a Closed SM.','actual_closed_at');
+ if(status!=='CLOSED'&&!smEditEqualDate(values.actual_closed_at,sm.actual_closed_at))smEditError(400,'Use Close Maintenance to complete this SM.','actual_closed_at');
+ for(const field of ['actual_started_at','actual_closed_at'])if(values[field]&&new Date(values[field]).getTime()>Date.now())smEditError(400,'Actual dates cannot be in the future.',field);
+ if(values.actual_closed_at&&(!values.actual_started_at||new Date(values.actual_closed_at)<new Date(values.actual_started_at)))smEditError(400,'Actual Completion must be at or after Actual Start.','actual_closed_at');
+ const changed=['title','description',...smEditDateFields].filter(field=>smEditDateFields.includes(field)?!smEditEqualDate(sm[field],values[field]):(sm[field]??null)!==values[field]);
+ const reason=body.correction_reason?.trim()||'';
+ if(changed.some(field=>['actual_started_at','actual_closed_at'].includes(field))&&!reason)smEditError(400,'Explain the correction to actual times.','correction_reason');
+ return{values,changed,reason};
+}
+function smEditWarnings(values,tasks){
+ const warnings=[];
+ const check=(task,kind,field,date,from,to,executionId)=>{
+  if(!date)return;const instant=new Date(date).getTime();
+  if(from&&instant<new Date(from).getTime()||to&&instant>new Date(to).getTime())warnings.push({task_id:task.id,task:task.task,kind,field,at:new Date(date).toISOString(),execution_id:executionId??null});
+ };
+ for(const task of tasks){
+  if(String(task.status).toLowerCase()!=='done'){
+   check(task,'TASK_SCHEDULE','Planned Start',task.planned_start_at,values.scheduled_start_at,values.scheduled_end_at);
+   check(task,'TASK_SCHEDULE','Due',task.due_date,values.scheduled_start_at,values.scheduled_end_at);
+  }
+  for(const execution of task.executions||[]){
+   check(task,'EXECUTION_SCHEDULE','Completed',execution.executed_at,values.scheduled_start_at,values.scheduled_end_at,execution.id);
+   check(task,'EXECUTION_ACTUAL','Completed',execution.executed_at,values.actual_started_at,values.actual_closed_at,execution.id);
+  }
+ }
+ return warnings;
+}
+function smEditWarningSignature(values,warnings){return createHash('sha256').update(JSON.stringify({values,warnings})).digest('hex');}
+app.get('/scheduled-maintenance/:id/edit-context',async(req,res)=>{
+ let db;
+ try{
+  db=await pool.connect();await db.query('BEGIN');await db.query("SET LOCAL TIME ZONE 'UTC'");
+  await smEditUser(db,req.query.technician_id);const sm=await smEditParent(db,req.params.id);
+  const {rows:history}=await db.query(`SELECT id,edited_at,edited_by_name,correction_reason,changed_fields,before_row,after_row
+   FROM public.scheduled_maintenance_edit_audit WHERE scheduled_maintenance_id=$1 ORDER BY id DESC LIMIT 10`,[sm.id]);
+  await db.query('COMMIT');
+  const {original_row,...details}=sm;res.json({scheduled_maintenance:details,history});
+ }catch(error){if(db)await db.query('ROLLBACK').catch(()=>{});res.status(error.status||500).json({error:error.status?error.message:'Could not load SM Edit. Check that the SM audit SQL migration has been applied.'});}
+ finally{db?.release();}
+});
+async function smEditRequest(req,res,save){
+ let db;
+ try{
+  db=await pool.connect();await db.query('BEGIN');await db.query("SET LOCAL TIME ZONE 'UTC'");
+  const user=await smEditUser(db,req.body?.technician_id),sm=await smEditParent(db,req.params.id,true);
+  const {values,changed,reason}=smEditValidate(req.body,sm);
+  const tasks=await smEditTasks(db,sm.id),warnings=smEditWarnings(values,tasks),signature=smEditWarningSignature(values,warnings);
+  if(!save){await db.query('ROLLBACK');return res.json({warnings,warning_signature:signature,changed_fields:changed});}
+  if(!changed.length){await db.query('ROLLBACK');return res.json({unchanged:true});}
+  if(warnings.length&&req.body.acknowledged_warning_signature!==signature){
+   await db.query('ROLLBACK');return res.status(409).json({error:'Review and confirm the current out-of-period tasks before saving.',warnings,warning_signature:signature});
+  }
+  const {rows}=await db.query(`UPDATE scheduled_maintenance sm SET title=$2,description=$3,
+   scheduled_start_at=CASE WHEN $8::boolean THEN $4::timestamptz ELSE sm.scheduled_start_at END,
+   scheduled_end_at=CASE WHEN $9::boolean THEN $5::timestamptz ELSE sm.scheduled_end_at END,
+   actual_started_at=CASE WHEN $10::boolean THEN $6::timestamptz ELSE sm.actual_started_at END,
+   actual_closed_at=CASE WHEN $11::boolean THEN $7::timestamptz ELSE sm.actual_closed_at END,
+   updated_at=NOW() WHERE sm.id=$1 RETURNING to_jsonb(sm) AS after_row`,
+   [sm.id,values.title,values.description,...smEditDateFields.map(field=>values[field]),...smEditDateFields.map(field=>changed.includes(field))]);
+  await db.query(`INSERT INTO public.scheduled_maintenance_edit_audit
+   (scheduled_maintenance_id,edited_by_id,edited_by_name,correction_reason,changed_fields,before_row,after_row,warnings)
+   VALUES($1,$2,$3,$4,$5::jsonb,$6::jsonb,$7::jsonb,$8::jsonb)`,
+   [sm.id,user.id,user.name,reason,JSON.stringify(changed),JSON.stringify(sm.original_row),JSON.stringify(rows[0].after_row),JSON.stringify(warnings)]);
+  await db.query('COMMIT');res.json({saved:true,warnings});
+ }catch(error){if(db)await db.query('ROLLBACK').catch(()=>{});res.status(error.status||500).json({error:error.status?error.message:'Could not save SM Edit. No edit was committed.',field:error.field});}
+ finally{db?.release();}
+}
+app.post('/scheduled-maintenance/:id/edit-preview',(req,res)=>smEditRequest(req,res,false));
+app.patch('/scheduled-maintenance/:id/details',(req,res)=>smEditRequest(req,res,true));
+
 app.get("/scheduled-maintenance/:id/tasks", async (req, res) => {
 
   try {

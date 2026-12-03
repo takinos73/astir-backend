@@ -2807,3 +2807,31 @@ input[type="radio"] {
 .sm-existing-task-dialog button,.sm-link-existing-button { border: 1px solid #547da8; border-radius: 7px; padding: 9px 13px; background: #294663; color: #d6e8fe; cursor: pointer; }
 .sm-existing-task-dialog button:disabled { opacity: .5; cursor: default; }
 #linkExistingSmTaskBtn[hidden] { display: none !important; }
+
+/* Scoped SM Edit: no task or execution forms are restyled. */
+.sm-edit-dialog { box-sizing: border-box; width: min(800px,calc(100vw - 28px)); max-height: calc(100dvh - 32px); overflow: auto; padding: 22px; background: #18212c; border: 1px solid #53667c; border-radius: 12px; color: #e8edf5; }
+.sm-edit-dialog::backdrop { background: #000a; }
+.sm-edit-dialog header { padding-bottom: 12px; border-bottom: 1px solid #3c5066; margin-bottom: 14px; }
+.sm-edit-dialog h3 { margin: 0 0 9px; color: #f0c46a; }
+.sm-edit-dialog .sm-edit-context,.sm-edit-dialog .sm-edit-hint { color: #acbbcd; font-size: 12px; line-height: 1.5; }
+.sm-edit-dialog form > label { display: block; margin: 13px 0; }
+.sm-edit-dialog label { color: #c3d0e0; font-size: 13px; }
+.sm-edit-dialog input,.sm-edit-dialog textarea { box-sizing: border-box; width: 100%; margin-top: 6px; padding: 10px; background: #101923; color: #eef4fb; border: 1px solid #475b73; border-radius: 7px; font: inherit; color-scheme: dark; }
+.sm-edit-dialog input:disabled { opacity: .6; }
+.sm-edit-dialog [aria-invalid="true"] { border-color: #ef7c87; outline: 1px solid #ef7c87; }
+.sm-edit-dialog fieldset { margin: 15px 0; border: 1px solid #3e526a; border-radius: 8px; padding: 13px; }
+.sm-edit-dialog legend { color: #b7d4f7; padding: 0 6px; }
+.sm-edit-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+.sm-edit-warnings { padding: 14px; margin: 14px 0; background: #342b1a; border: 1px solid #917140; border-radius: 8px; color: #f2d293; }
+.sm-edit-warnings ul { padding-left: 20px; max-height: 200px; overflow: auto; font-size: 13px; line-height: 1.6; }
+.sm-edit-warnings p { font-size: 12px; }
+.sm-edit-dialog button { border: 1px solid #55718f; border-radius: 7px; padding: 9px 13px; background: #263b52; color: #d9e8fb; cursor: pointer; }
+.sm-edit-dialog button:disabled { opacity: .5; cursor: default; }
+.sm-edit-dialog .sm-edit-anyway { background: #70511e; color: #ffe4af; border-color: #ac833c; margin-left: 8px; }
+.sm-edit-actions { display: flex; justify-content: flex-end; gap: 10px; border-top: 1px solid #3e526a; padding-top: 15px; margin-top: 15px; }
+.sm-edit-history { padding: 12px; border: 1px solid #34485e; border-radius: 7px; font-size: 12px; overflow-wrap: anywhere; }
+.sm-edit-history details { margin-top: 12px; }
+.sm-edit-history summary { cursor: pointer; color: #b3c9e2; }
+.sm-edit-details-button { background: #382d1a; color: #f2ce7d; border: 1px solid #896a32; border-radius: 7px; padding: 9px 13px; }
+#editSmDetailsBtn[hidden],.sm-edit-dialog [hidden] { display: none !important; }
+@media(max-width:600px) { .sm-edit-dialog { padding: 16px; } .sm-edit-grid { grid-template-columns: 1fr; } }

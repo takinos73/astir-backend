@@ -114,6 +114,8 @@ async function openScheduledMaintenanceDetail(smId) {
   }
 
 
+  const editMaintenanceButton=document.getElementById('editSmDetailsBtn');
+  if(editMaintenanceButton){editMaintenanceButton.disabled=true;editMaintenanceButton.hidden=true;}
   const existingLinkButton=document.getElementById('linkExistingSmTaskBtn');
   if(existingLinkButton){existingLinkButton.disabled=true;existingLinkButton.hidden=true;}
   // Clear the previously selected SM before loading another.
@@ -2801,6 +2803,16 @@ function ensureSmActionBar() {
   const canLinkExisting=!isShiftForeman()&&hasRole('technician','planner','admin')&&
     ['PLANNED','IN_PROGRESS'].includes(String(currentScheduledMaintenance?.status).toUpperCase());
   existingTaskBtn.hidden=!canLinkExisting;existingTaskBtn.disabled=!canLinkExisting;
+
+  let editDetailsBtn=document.getElementById('editSmDetailsBtn');
+  if(!editDetailsBtn){
+    editDetailsBtn=document.createElement('button');editDetailsBtn.id='editSmDetailsBtn';editDetailsBtn.type='button';
+    editDetailsBtn.className='btn-table sm-edit-details-button';editDetailsBtn.textContent='Edit Maintenance';
+    editDetailsBtn.onclick=openSmEditDialog;actionBar.insertBefore(editDetailsBtn,printBtn);
+  }
+  const canEditDetails=!isShiftForeman()&&hasRole('planner','admin')&&
+    ['PLANNED','IN_PROGRESS','CLOSED'].includes(String(currentScheduledMaintenance?.status).toUpperCase());
+  editDetailsBtn.hidden=!canEditDetails;editDetailsBtn.disabled=!canEditDetails;
 
   return actionBar;
 }
@@ -14884,4 +14896,132 @@ async function openSmExistingTaskPicker(){
   finally{saving=false;cancel.disabled=false;if(!linked)save.disabled=!selected;}
  };
  dialog.showModal();void load();
+}
+
+function smEditLocalValue(value){
+ if(!value)return '';
+ const parts=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Athens',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',fractionalSecondDigits:3,hourCycle:'h23'}).formatToParts(new Date(value)).map(p=>[p.type,p.value]));
+ return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}:${parts.second}.${parts.fractionalSecond}`;
+}
+function smEditInstant(value,original,field){
+ if(!value)return null;
+ const match=value.match(/^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2})(?::(\d{2})(?:\.(\d{1,3}))?)?$/);
+ const fail=message=>{const error=new Error(message);error.field=field;throw error;};
+ if(!match)fail('Check the date/time in Greece.');
+ const normalized=match[1]+':'+(match[2]||'00')+'.'+(match[3]||'').padEnd(3,'0');
+ const candidates=['+02:00','+03:00'].map(offset=>new Date(normalized+offset)).filter(date=>Number.isFinite(date.getTime())&&smEditLocalValue(date)===normalized);
+ if(!candidates.length)fail('This date/time does not exist in Greece.');
+ if(candidates.length>1){
+  const unchanged=original&&candidates.find(date=>date.getTime()===new Date(original).getTime());
+  if(unchanged)return unchanged.toISOString();
+  fail('This time occurs twice at the clock change. Choose an unambiguous time.');
+ }
+ return candidates[0].toISOString();
+}
+async function openSmEditDialog(){
+ if(isShiftForeman()||!hasRole('planner','admin')||!currentScheduledMaintenance)return;
+ if(document.querySelector('.sm-edit-dialog'))return;
+ const smId=Number(currentScheduledMaintenance.id),userId=Number(localStorage.getItem(TECHNICIAN_ID_STORAGE_KEY));
+ if(!Number.isSafeInteger(userId)||userId<=0)return alert('Maintenance user is missing.');
+ const dialog=document.createElement('dialog');dialog.className='sm-edit-dialog';dialog.setAttribute('aria-labelledby','smEditTitle');
+ dialog.innerHTML=`<header><h3 id="smEditTitle">Edit Maintenance</h3><p class="sm-edit-context"></p></header>
+ <p class="sm-edit-status" role="status">Loading…</p>
+ <form hidden><label>Maintenance title<input name="title" maxlength="200" required></label>
+ <label>Description<textarea name="description" maxlength="8000" rows="3"></textarea></label>
+ <fieldset><legend>Scheduled period · Greece time</legend><div class="sm-edit-grid">
+ <label>Scheduled Start<input name="scheduled_start_at" type="datetime-local" step="60" required></label>
+ <label>Scheduled End<input name="scheduled_end_at" type="datetime-local" step="60" required></label></div></fieldset>
+ <fieldset><legend>Actual period · Greece time</legend><div class="sm-edit-grid">
+ <label>Actual Start<input name="actual_started_at" type="datetime-local" step="60"></label>
+ <label>Actual Completion<input name="actual_closed_at" type="datetime-local" step="60"></label></div>
+ <p class="sm-edit-hint">Actual Completion can be edited only on a closed SM. Status remains unchanged.</p></fieldset>
+ <label>Correction reason<textarea name="correction_reason" maxlength="2000" rows="2"></textarea></label>
+ <p class="sm-edit-hint">A reason is required when actual times change. Asset, task dates, executions and Actual Work are preserved.</p>
+ <section class="sm-edit-warnings" hidden aria-live="polite"><strong class="sm-edit-warning-title"></strong><ul></ul>
+ <p>Review the dates above or explicitly confirm this deviation. Task dates and execution times will not move.</p>
+ <button type="button" class="sm-edit-review">Review dates</button><button type="button" class="sm-edit-anyway">Save anyway</button></section>
+ <details class="sm-edit-history"><summary>Recent changes</summary><div></div></details>
+ <div class="sm-edit-actions"><button type="button" class="sm-edit-cancel">Cancel</button><button type="submit" class="sm-edit-save">Save changes</button></div></form>
+ <button type="button" class="sm-edit-load-close">Close</button>`;
+ document.body.appendChild(dialog);
+ const status=dialog.querySelector('.sm-edit-status'),form=dialog.querySelector('form'),warningsBox=dialog.querySelector('.sm-edit-warnings'),save=dialog.querySelector('.sm-edit-save'),cancel=dialog.querySelector('.sm-edit-cancel'),anyway=dialog.querySelector('.sm-edit-anyway');
+ let sm=null,saving=false,approvedPayload=null,approvedSignature=null;
+ const field=name=>form.elements.namedItem(name);
+ const clearReview=()=>{approvedPayload=null;approvedSignature=null;warningsBox.hidden=true;save.disabled=false;};
+ const showError=error=>{status.textContent=error.message;if(error.field){const input=field(error.field);if(input){input.setAttribute('aria-invalid','true');input.focus();}}};
+ const request=async(url,options={})=>{
+  const response=await fetch(url,{cache:'no-store',...options}),data=await response.json();
+  if(!response.ok){const error=new Error(data.error||'SM Edit request failed.');error.field=data.field;error.status=response.status;throw error;}
+  return data;
+ };
+ const busy=value=>{
+  saving=value;cancel.disabled=value;anyway.disabled=value;save.disabled=value||!!approvedPayload;
+  for(const input of form.querySelectorAll('input,textarea'))input.readOnly=value;
+ };
+ dialog.addEventListener('cancel',event=>{if(saving)event.preventDefault();});
+ dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+ cancel.onclick=()=>{if(!saving)dialog.close();};dialog.querySelector('.sm-edit-load-close').onclick=()=>dialog.close();
+ form.addEventListener('input',event=>{event.target.removeAttribute('aria-invalid');if(!saving)clearReview();});
+ const collect=()=>{
+  const payload={technician_id:userId,expected_version:sm.edit_version,title:field('title').value,description:field('description').value,correction_reason:field('correction_reason').value};
+  for(const name of ['scheduled_start_at','scheduled_end_at','actual_started_at','actual_closed_at']){
+   const value=field(name).value;
+   // Preserve the original precision unless the user changes the displayed minute.
+   payload[name]=value===smEditLocalValue(sm[name]).slice(0,16)
+    ? sm[name]?new Date(sm[name]).toISOString():null
+    : smEditInstant(value,sm[name],name);
+  }
+  return payload;
+ };
+ const renderWarnings=warnings=>{
+  const taskCount=new Set(warnings.map(w=>String(w.task_id))).size;
+  dialog.querySelector('.sm-edit-warning-title').textContent=taskCount+' task'+(taskCount===1?'':'s')+' fall outside the selected maintenance period.';
+  const list=warningsBox.querySelector('ul');list.replaceChildren();
+  for(const warning of warnings){const item=document.createElement('li');item.textContent='#'+warning.task_id+' · '+warning.task+' — '+warning.field+': '+new Date(warning.at).toLocaleString('en-GB',{timeZone:'Europe/Athens'})+' · '+(warning.kind==='EXECUTION_ACTUAL'?'Outside actual period':'Outside scheduled period');list.appendChild(item);}
+  warningsBox.hidden=false;save.disabled=true;warningsBox.scrollIntoView({block:'nearest'});
+ };
+ async function commit(payload,signature){
+  let saved=false;
+  try{
+   const data=await request(`/scheduled-maintenance/${smId}/details`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({...payload,acknowledged_warning_signature:signature})});
+   saved=true;dialog.close();
+   if(Number(currentScheduledMaintenance?.id)===smId&&document.getElementById('scheduledMaintenanceDetailOverlay')?.style.display!=='none')await openScheduledMaintenanceDetail(smId);
+   if(data.unchanged)return;
+  }catch(error){
+   if(saved)alert('SM saved. Refresh SM Details: '+error.message);
+   else{clearReview();showError(error);}
+  }
+ }
+ form.onsubmit=async event=>{
+  event.preventDefault();if(saving||!sm)return;
+  if(Number(currentScheduledMaintenance?.id)!==smId)return showError(new Error('The selected SM changed. Close Edit and reload it.'));
+  busy(true);status.textContent='Checking dates and linked work…';
+  try{
+   const payload=collect(),preview=await request(`/scheduled-maintenance/${smId}/edit-preview`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+   if(preview.warnings.length){approvedPayload=payload;approvedSignature=preview.warning_signature;renderWarnings(preview.warnings);status.textContent='Review the deviations before saving.';}
+   else await commit(payload,preview.warning_signature);
+  }catch(error){showError(error);}finally{busy(false);}
+ };
+ dialog.querySelector('.sm-edit-review').onclick=()=>{if(!saving){clearReview();status.textContent='Review the SM dates; no changes have been saved.';field('scheduled_start_at').focus();}};
+ anyway.onclick=async()=>{if(saving||!approvedPayload)return;busy(true);status.textContent='Saving confirmed changes…';try{await commit(approvedPayload,approvedSignature);}finally{busy(false);}};
+ dialog.showModal();
+ try{
+  const data=await request(`/scheduled-maintenance/${smId}/edit-context?technician_id=${userId}`);
+  if(!dialog.isConnected||!dialog.open)return;
+  sm=data.scheduled_maintenance;
+  dialog.querySelector('.sm-edit-context').textContent='SM-'+String(smId).padStart(5,'0')+' · '+sm.status+' · Asset is locked';
+  field('title').value=sm.title||'';field('description').value=sm.description||'';
+  for(const name of ['scheduled_start_at','scheduled_end_at','actual_started_at','actual_closed_at'])field(name).value=smEditLocalValue(sm[name]).slice(0,16);
+  const state=String(sm.status).toUpperCase();field('actual_started_at').disabled=state==='PLANNED';field('actual_started_at').required=state!=='PLANNED';
+  field('actual_closed_at').disabled=state!=='CLOSED';field('actual_closed_at').required=state==='CLOSED';
+  const history=dialog.querySelector('.sm-edit-history > div');
+  if(!data.history.length)history.textContent='No edits recorded yet.';
+  for(const entry of data.history){
+   const item=document.createElement('details'),summary=document.createElement('summary');summary.textContent=new Date(entry.edited_at).toLocaleString('en-GB',{timeZone:'Europe/Athens'})+' · '+entry.edited_by_name;
+   item.appendChild(summary);const reason=document.createElement('p');reason.textContent=entry.correction_reason||'SM details updated';item.appendChild(reason);
+   for(const name of entry.changed_fields){const line=document.createElement('p'),format=value=>value==null?'—':name.endsWith('_at')?new Date(value).toLocaleString('en-GB',{timeZone:'Europe/Athens'}):String(value);line.textContent=name.replace(/_/g,' ')+': '+format(entry.before_row[name])+' → '+format(entry.after_row[name]);item.appendChild(line);}
+   history.appendChild(item);
+  }
+  form.hidden=false;dialog.querySelector('.sm-edit-load-close').hidden=true;status.textContent='Dates are shown in Greece time. Changes are recorded in history.';
+ }catch(error){if(dialog.isConnected)showError(error);}
 }
