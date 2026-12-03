@@ -2175,6 +2175,45 @@ function breakdownElapsedSeconds(breakdown){
   const seconds=Math.floor((new Date(breakdown.closed_at)-new Date(breakdown.started_at))/1000);
   return Number.isFinite(seconds)&&seconds>=0?seconds:null;
 }
+/* Same actual service-time source as the restoration summary; estimates are excluded. */
+function breakdownRestorationDowntimeSummary() {
+  const completed = (Array.isArray(currentBreakdownTasks) ? currentBreakdownTasks : [])
+    .filter(task => String(task.status || '').toUpperCase() === 'DONE');
+  const minutes = completed.reduce((sum, task) => {
+    const actual = Number(task.actual_duration_min);
+    return sum + (Number.isFinite(actual) ? actual : 0);
+  }, 0);
+  return { count: completed.length, minutes };
+}
+
+function refreshBreakdownRestorationDowntime() {
+  const { count, minutes } = breakdownRestorationDowntimeSummary();
+  const button = document.getElementById('useRestorationServiceDowntimeBtn');
+  const hint = document.getElementById('restorationDowntimeHint');
+  const elapsed = breakdownElapsedSeconds(currentBreakdown);
+  if (button) {
+    button.disabled = !count || !Number.isFinite(minutes) || minutes < 0;
+    button.textContent = 'Use restoration service time' + (count ? ' (' + Number(minutes.toFixed(2)) + ' min)' : '');
+  }
+  if (hint) {
+    hint.textContent = !count
+      ? 'No completed restoration tasks available.'
+      : elapsed !== null && Math.round(minutes * 60) > elapsed
+        ? 'Restoration service time exceeds Incident Duration. Parallel work can overlap; review the downtime before saving.'
+        : 'Sum of actual service time from completed restoration tasks. Review before saving.';
+  }
+}
+
+function prefillBreakdownRestorationDowntime() {
+  refreshBreakdownRestorationDowntime();
+  const { count, minutes } = breakdownRestorationDowntimeSummary();
+  const input = document.getElementById('verifiedDowntimeMinutes');
+  if (!input || !count || !Number.isFinite(minutes) || minutes < 0) return;
+  input.value = minutes.toFixed(2);
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+  input.focus();
+}
+
 function prefillBreakdownElapsedDowntime(){
   const seconds=breakdownElapsedSeconds(currentBreakdown),input=document.getElementById('verifiedDowntimeMinutes');
   if(input&&seconds!==null)input.value=(seconds/60).toFixed(2);
@@ -16521,6 +16560,8 @@ document.getElementById("verifyDowntimeBtn")?.addEventListener("click", () => {
   /* =====================
      OPEN MODAL
   ===================== */
+
+  refreshBreakdownRestorationDowntime();
 
   if (overlay) {
     overlay.style.display = "flex";

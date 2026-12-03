@@ -4561,7 +4561,11 @@
 
         <small class="field-hint">
           Suggested from Started At to Restored At when no verification exists. Review before saving.
-          <button type="button" class="btn-table" onclick="prefillBreakdownElapsedDowntime()">Use Restore − Start</button>
+          <span style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;">
+            <button type="button" class="btn-table" onclick="prefillBreakdownElapsedDowntime()">Use Restore − Start</button>
+            <button type="button" id="useRestorationServiceDowntimeBtn" class="btn-table" onclick="prefillBreakdownRestorationDowntime()">Use restoration service time</button>
+          </span>
+          <span id="restorationDowntimeHint" style="display:block;margin-top:6px;" aria-live="polite"></span>
         </small>
 
 
