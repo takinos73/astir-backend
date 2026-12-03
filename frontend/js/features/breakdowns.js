@@ -2204,19 +2204,33 @@ function refreshBreakdownRestorationDowntime() {
   }
 }
 
+function prefillBreakdownCorrectionReason(text) {
+  const reason = document.getElementById('verifiedDowntimeReason');
+  if (!reason) return;
+  const previous = reason.dataset.downtimeSuggestedReason;
+  if (reason.value.trim() && (previous === undefined || reason.value !== previous)) return;
+  reason.value = text;
+  reason.dataset.downtimeSuggestedReason = text;
+  reason.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
 function prefillBreakdownRestorationDowntime() {
   refreshBreakdownRestorationDowntime();
   const { count, minutes } = breakdownRestorationDowntimeSummary();
   const input = document.getElementById('verifiedDowntimeMinutes');
   if (!input || !count || !Number.isFinite(minutes) || minutes < 0) return;
   input.value = minutes.toFixed(2);
+  prefillBreakdownCorrectionReason('Downtime corrected based on the total actual service time of completed restoration tasks.');
   input.dispatchEvent(new Event('input', { bubbles: true }));
   input.focus();
 }
 
 function prefillBreakdownElapsedDowntime(){
   const seconds=breakdownElapsedSeconds(currentBreakdown),input=document.getElementById('verifiedDowntimeMinutes');
-  if(input&&seconds!==null)input.value=(seconds/60).toFixed(2);
+  if (input && seconds !== null) {
+    input.value = (seconds / 60).toFixed(2);
+    prefillBreakdownCorrectionReason('Downtime corrected based on the interval between Started At and Restored At.');
+  }
 }
 function updateEditBreakdownElapsedHint(){
   const start=document.getElementById('editBreakdownStartedAt')?.value,end=document.getElementById('editBreakdownRestoredAt')?.value,hint=document.getElementById('editBreakdownElapsedHint');
@@ -16527,6 +16541,7 @@ document.getElementById("verifyDowntimeBtn")?.addEventListener("click", () => {
 
   if (reasonInput) {
 
+    delete reasonInput.dataset.downtimeSuggestedReason;
     reasonInput.value =
       currentBreakdown
         .downtime_correction_reason || "";
