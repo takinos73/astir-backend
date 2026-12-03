@@ -884,7 +884,7 @@ function getReusableTasksForContext() {
 
   state.executionsData.forEach(e => {
     const sameMachine =
-      String(e.machine || "").trim() === String(machineModel).trim();
+      String(e.machine || e.machine_name || e.asset_model || "").trim() === String(machineModel).trim();
 
     const sameSection =
       String(e.section || "").trim() === String(section).trim();
@@ -907,7 +907,7 @@ function getReusableTasksForContext() {
         task: e.task,
         type: e.type || "",
         notes: e.notes || "",
-        duration_min: e.duration_min || "",
+        duration_min: e.duration_min ?? e.duration_minutes ?? "",
         last_used: e.executed_at || null
       });
       return;
@@ -921,7 +921,7 @@ function getReusableTasksForContext() {
     ) {
       existing.last_used = e.executed_at;
       existing.notes = e.notes || existing.notes;
-      existing.duration_min = e.duration_min || existing.duration_min;
+      existing.duration_min = e.duration_min ?? e.duration_minutes ?? existing.duration_min;
     }
   });
 
@@ -1069,6 +1069,8 @@ function resetAddTaskForm() {
 
   const typeSelect = document.getElementById("taskPlannedType");
   if (typeSelect) {
+    const completedCheckbox=document.getElementById("nt-record-completed");
+    if(completedCheckbox)completedCheckbox.checked=false;
     typeSelect.value = "planned";
     applyAddTaskTypeUI(true);
   }
@@ -3308,61 +3310,11 @@ function applyCompletedPlannedUI() {
   ===================== */
 
   if (completed) {
-
     populateCompletedPlannedTechnicians();
-    
     setCompletedPlannedMaxDate();
-
-    if (dueInput) {
-      dueInput.value = "";
-    }
-
-
-    const estimatedDuration =
-      document.getElementById(
-        "nt-duration"
-      );
-
-
-    if (estimatedDuration) {
-      estimatedDuration.value = "";
-    }
-
-  } else {
-
-    const technician =
-      document.getElementById(
-        "nt-completed-technician"
-      );
-
-
-    const completion =
-      document.getElementById(
-        "nt-completed-date"
-      );
-
-
-    const duration =
-      document.getElementById(
-        "nt-completed-duration"
-      );
-
-
-    if (technician) {
-      technician.value = "";
-    }
-
-
-    if (completion) {
-      completion.value = "";
-    }
-
-
-    if (duration) {
-      duration.value = "";
-    }
-
   }
+  // Switching modes must not discard the user's schedule, duration or completion draft.
+  initNewTaskPrefill();
 
 }
 
@@ -3383,6 +3335,7 @@ async function populateCompletedPlannedTechnicians() {
   }
 
 
+  const previousTechnician=select.value;
   select.replaceChildren(
     new Option(
       "Select Technician",
@@ -3436,6 +3389,7 @@ async function populateCompletedPlannedTechnicians() {
       });
 
 
+    if(!select.value&&[...select.options].some(option=>option.value===previousTechnician))select.value=previousTechnician;
   } catch (err) {
 
     console.error(
@@ -4387,3 +4341,74 @@ async function undoActivePreventiveVisitTask(dialog, visitId, code, task) {
   }
   await openPreventivePackDetail(visitId, code);
 }
+
+/* New Task shortcuts. Existing canonical fields remain the sole save payload source. */
+function newTaskLocalNow(){
+ const p=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Athens',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date()).map(part=>[part.type,part.value]));
+ return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
+}
+function newTaskDay(offset){const date=new Date(newTaskLocalNow().slice(0,10)+'T12:00:00Z');date.setUTCDate(date.getUTCDate()+offset);return date.toISOString().slice(0,10);}
+function newTaskCompletionInstant(value){
+ if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value))throw Error('Enter both completion date and time.');
+ const candidates=['+02:00','+03:00'].map(offset=>new Date(value+':00'+offset)).filter(date=>{
+  if(!Number.isFinite(date.getTime()))return false;
+  const p=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Athens',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(date).map(part=>[part.type,part.value]));
+  return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`===value;
+ });
+ if(!candidates.length)throw Error('This completion time does not exist in Greece. Check the date and time.');
+ if(candidates.length>1)throw Error('This time occurs twice at the clock change. Choose an unambiguous completion time.');
+ return candidates[0];
+}
+function refreshNewTaskShortcuts(){
+ const due=document.getElementById('nt-due'),raw=document.getElementById('nt-completed-date');
+ document.querySelectorAll('#addTaskModal [data-nt-due-days]').forEach(button=>button.setAttribute('aria-pressed',String(due?.value===newTaskDay(Number(button.dataset.ntDueDays)))));
+ const estimate=document.getElementById('nt-duration')?.value,use=document.getElementById('nt-use-estimate');
+ if(use){use.disabled=!(Number(estimate)>0);use.textContent=Number(estimate)>0?'Use estimate ('+estimate+' min)':'Use estimate';}
+ const hint=document.getElementById('nt-completion-hint');
+ if(hint){
+  let text='Greece time · Change the date and time independently.';
+  if(!raw?.value&&(document.getElementById('nt-completed-day')?.value||document.getElementById('nt-completed-time')?.value))text='Enter both completion date and time.';
+  if(raw?.value){try{if(newTaskCompletionInstant(raw.value)>Date.now())text='Completion is in the future. Adjust the time or use Now.';}catch(error){text=error.message;}}
+  hint.textContent=text;
+ }
+}
+function syncNewTaskCompletionParts(){
+ const raw=document.getElementById('nt-completed-date'),day=document.getElementById('nt-completed-day'),time=document.getElementById('nt-completed-time');
+ if(!raw||!day||!time)return;
+ const now=newTaskLocalNow();raw.max=now;day.max=now.slice(0,10);day.value=raw.value?.slice(0,10)||'';time.value=raw.value?.slice(11,16)||'';
+ refreshNewTaskShortcuts();
+}
+function initNewTaskPrefill(){
+ if(document.getElementById('taskPlannedType')?.value!=='planned')return;
+ const completed=document.getElementById('nt-record-completed')?.checked;
+ const due=document.getElementById('nt-due'),raw=document.getElementById('nt-completed-date');
+ if(!completed&&due&&!due.value)due.value=newTaskDay(0);
+ if(completed&&raw&&!raw.value)raw.value=newTaskLocalNow();
+ syncNewTaskCompletionParts();
+}
+document.addEventListener('click',event=>{
+ const target=event.target instanceof Element?event.target.closest('#addTaskModal button'):null;if(!target)return;
+ if(target.hasAttribute('data-nt-due-days')){
+  const due=document.getElementById('nt-due');if(due){due.value=newTaskDay(Number(target.dataset.ntDueDays));due.dispatchEvent(new Event('input',{bubbles:true}));}
+ }
+ if(target.hasAttribute('data-nt-completion')){
+  const raw=document.getElementById('nt-completed-date'),day=document.getElementById('nt-completed-day'),time=document.getElementById('nt-completed-time');
+  if(raw&&day&&time)raw.value=target.dataset.ntCompletion==='now'?newTaskLocalNow():newTaskDay(target.dataset.ntCompletion==='yesterday'?-1:0)+'T'+(time.value||newTaskLocalNow().slice(11,16));
+  syncNewTaskCompletionParts();
+ }
+ if(target.hasAttribute('data-nt-minutes')){
+  const input=document.getElementById(target.dataset.ntTarget);if(input){input.value=target.dataset.ntMinutes;input.dispatchEvent(new Event('input',{bubbles:true}));}
+ }
+ if(target.id==='nt-use-estimate'){
+  const actual=document.getElementById('nt-completed-duration'),estimate=document.getElementById('nt-duration')?.value;
+  if(actual&&Number(estimate)>0){actual.value=estimate;actual.dispatchEvent(new Event('input',{bubbles:true}));}
+ }
+ refreshNewTaskShortcuts();
+});
+document.addEventListener('input',event=>{
+ if(['nt-completed-day','nt-completed-time'].includes(event.target.id)){
+  const day=document.getElementById('nt-completed-day')?.value,time=document.getElementById('nt-completed-time')?.value,raw=document.getElementById('nt-completed-date');
+  if(raw)raw.value=day&&time?day+'T'+time:'';
+ }
+ if(['nt-due','nt-duration','nt-completed-date','nt-completed-day','nt-completed-time'].includes(event.target.id))refreshNewTaskShortcuts();
+});

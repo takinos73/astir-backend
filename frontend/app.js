@@ -3292,41 +3292,7 @@ document
 ========================================================= */
 
 function setCompletedPlannedMaxDate() {
-
-  const input =
-    document.getElementById(
-      "nt-completed-date"
-    );
-
-
-  if (!input) {
-    return;
-  }
-
-
-  const now =
-    new Date();
-
-
-  const pad =
-    value =>
-      String(value).padStart(
-        2,
-        "0"
-      );
-
-
-  const localNow =
-    `${now.getFullYear()}-` +
-    `${pad(now.getMonth() + 1)}-` +
-    `${pad(now.getDate())}T` +
-    `${pad(now.getHours())}:` +
-    `${pad(now.getMinutes())}`;
-
-
-  input.max =
-    localNow;
-
+  const input=document.getElementById('nt-completed-date');if(input)input.max=newTaskLocalNow();
 }
 
 /* =====================
@@ -3679,17 +3645,17 @@ document.getElementById("saveTaskBtn") ?.addEventListener(
             "Actual Completion is required."
           );
 
-          completionInput?.focus();
+          const day=document.getElementById('nt-completed-day'),time=document.getElementById('nt-completed-time');
+          (!day?.value?day:time)?.focus();
 
           return;
 
         }
 
 
-        const completionDate =
-          new Date(
-            completionValue
-          );
+        let completionDate;
+        try { completionDate=newTaskCompletionInstant(completionValue); }
+        catch(error){alert(error.message);return;}
 
 
         if (
@@ -4440,7 +4406,7 @@ document.addEventListener("click", async (e) => {
   // 🔹 Reset Add Task form (SAFE)
   document.querySelectorAll(
     "#addTaskModal input, #addTaskModal textarea, #addTaskModal select"
-  ).forEach(el => el.value = "");
+  ).forEach(el => {el.value="";if(el.id==="nt-record-completed")el.checked=false;});
 
   // 🔹 Default task type = Planned (SYNC UI)
   const typeSelect = document.getElementById("taskPlannedType");

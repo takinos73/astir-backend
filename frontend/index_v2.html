@@ -1088,7 +1088,8 @@
     <div class="addtask-block addtask-grid planned-only">
 
       <div class="field">
-        <label>Due Date</label>
+        <label for="nt-due">Due Date</label>
+        <div class="nt-quick-options" aria-label="Due date shortcuts"><button type="button" data-nt-due-days="0">Today</button><button type="button" data-nt-due-days="1">Tomorrow</button><button type="button" data-nt-due-days="7">+7 days</button></div>
         <input
           id="nt-due"
           type="date"
@@ -1104,6 +1105,7 @@
           step="1"
           placeholder="e.g. 30"
         />
+        <div class="nt-quick-options" aria-label="Duration shortcuts"><button type="button" data-nt-target="nt-duration" data-nt-minutes="15">15 min</button><button type="button" data-nt-target="nt-duration" data-nt-minutes="30">30 min</button><button type="button" data-nt-target="nt-duration" data-nt-minutes="60">60 min</button><button type="button" data-nt-target="nt-duration" data-nt-minutes="120">120 min</button></div>
         <small class="field-hint">
           Used for planning & workload KPIs
         </small>
@@ -1155,6 +1157,8 @@
           step="1"
           placeholder="e.g. 45"
         />
+        <div class="nt-quick-options" aria-label="Duration shortcuts"><button type="button" data-nt-target="nt-completed-duration" data-nt-minutes="15">15 min</button><button type="button" data-nt-target="nt-completed-duration" data-nt-minutes="30">30 min</button><button type="button" data-nt-target="nt-completed-duration" data-nt-minutes="60">60 min</button><button type="button" data-nt-target="nt-completed-duration" data-nt-minutes="120">120 min</button></div>
+        <button type="button" id="nt-use-estimate" class="nt-use-estimate" disabled>Use estimate</button>
 
         <small class="field-hint">
           Actual time spent on the maintenance work
@@ -1169,10 +1173,10 @@
           Actual Completion
         </label>
 
-        <input
-          id="nt-completed-date"
-          type="datetime-local"
-        />
+        <div class="nt-quick-options" aria-label="Completion shortcuts"><button type="button" data-nt-completion="now">Now</button><button type="button" data-nt-completion="today">Today</button><button type="button" data-nt-completion="yesterday">Yesterday</button></div>
+        <div class="nt-completion-parts"><label for="nt-completed-day">Date<input id="nt-completed-day" type="date"></label><label for="nt-completed-time">Time<input id="nt-completed-time" type="time" step="60"></label></div>
+        <input id="nt-completed-date" type="datetime-local" hidden>
+        <small id="nt-completion-hint" class="field-hint" aria-live="polite">Greece time · Change the date and time independently.</small>
 
         <small class="field-hint">
           Due Date will automatically be set equal to Actual Completion
