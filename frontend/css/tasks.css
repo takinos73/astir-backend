@@ -1338,3 +1338,108 @@ dialog.preventive-pack-detail {
 #addTaskModal .nt-completion-parts input { box-sizing: border-box; width: 100%; min-width: 0; }
 #addTaskModal #nt-completed-date[hidden] { display: none !important; }
 @media(max-width:480px) { #addTaskModal .nt-completion-parts { grid-template-columns: 1fr; } }
+
+
+/* New Task scheduling layout: presentation only; existing IDs and events retained. */
+#addTaskModal .nt-scheduling-panel,
+#addTaskModal .nt-execution-panel {
+  padding: 18px;
+  background: linear-gradient(115deg, #18212c, #151b23);
+  border: 1px solid #35485e;
+  border-radius: 10px;
+  align-items: start;
+  gap: 18px;
+}
+#addTaskModal .nt-scheduling-panel .field,
+#addTaskModal .nt-execution-panel .field {
+  min-width: 0;
+  gap: 8px;
+}
+#addTaskModal .nt-scheduling-panel .field > label,
+#addTaskModal .nt-execution-panel .field > label {
+  display: block;
+  margin: 0;
+  min-height: 18px;
+  line-height: 18px;
+  color: #b8c7d9;
+  font-size: 12px;
+  font-weight: 600;
+}
+#addTaskModal .nt-scheduling-panel input,
+#addTaskModal .nt-execution-panel input:not([hidden]),
+#addTaskModal .nt-execution-panel select {
+  box-sizing: border-box;
+  height: 40px;
+  margin: 0;
+  width: 100%;
+  min-width: 0;
+}
+#addTaskModal .nt-quick-options {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0;
+  margin: 0;
+  min-width: 0;
+  width: 100%;
+}
+#addTaskModal .nt-quick-options button {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 32px;
+  padding: 5px 3px;
+  margin: 0;
+  border-radius: 0;
+  border-color: #3c526a;
+  background: #1b2838;
+  font-size: 11px;
+  white-space: nowrap;
+  line-height: 20px;
+}
+#addTaskModal .nt-quick-options button + button { border-left: 0; }
+#addTaskModal .nt-quick-options button:first-child { border-radius: 6px 0 0 6px; }
+#addTaskModal .nt-quick-options button:last-child { border-radius: 0 6px 6px 0; }
+#addTaskModal .nt-quick-options button:hover { background: #294361; }
+#addTaskModal .nt-quick-options button:focus-visible,
+#addTaskModal .nt-use-estimate:focus-visible { outline: 2px solid #8fc5ff; outline-offset: 2px; }
+#addTaskModal .nt-use-estimate {
+  width: fit-content;
+  align-self: flex-start;
+  height: auto;
+  min-height: 24px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 2px;
+  background: transparent;
+  color: #8fc5ff;
+  font-size: 12px;
+  text-align: left;
+}
+#addTaskModal .nt-use-estimate:hover:not(:disabled) { text-decoration: underline; }
+#addTaskModal .nt-completion-row { min-width: 0; }
+#addTaskModal .nt-execution-panel > .field.full-width { grid-column: 1 / -1; width: 100%; }
+#addTaskModal .nt-completion-row .nt-completion-parts {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, .8fr) minmax(0, 1.65fr);
+  align-items: end;
+  gap: 10px;
+}
+#addTaskModal .nt-completion-parts label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  min-width: 0;
+  color: #92a7bd;
+  font-size: 11px;
+}
+#addTaskModal .nt-completion-parts .nt-quick-options button { height: 40px; }
+#addTaskModal .nt-scheduling-panel .field-hint,
+#addTaskModal .nt-execution-panel .field-hint { margin: 0; line-height: 1.5; color: #91a5bd; }
+@media (max-width: 700px) {
+  #addTaskModal .nt-scheduling-panel,
+  #addTaskModal .nt-execution-panel { padding: 14px; }
+  #addTaskModal .nt-completion-row .nt-completion-parts { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
+  #addTaskModal .nt-completion-parts .nt-quick-options { grid-column: 1 / -1; }
+  #addTaskModal .nt-completion-parts .nt-quick-options button { height: 32px; }
+}
