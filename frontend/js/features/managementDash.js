@@ -320,6 +320,7 @@
 ========================================================= */
 
 const managementWidgetRegistry = {
+  breakdown_trends: {key:"breakdown_trends",title:"Breakdown Trends",subtitle:"BD incidents by start date",sizeClass:"management-widget-medium"},
 
   foreman_tickets: {
     key: "foreman_tickets",
@@ -665,6 +666,8 @@ function renderManagementWidgets() {
   renderManagementMaintenanceEffort();
   renderManagementWorkloadForecast();
   renderManagementForemanTickets();
+  renderBreakdownTrends();
+  loadBreakdownTrends();
 
 }
 
@@ -1173,6 +1176,7 @@ function renderManagementForemanTickets(data = foremanTicketsWidgetData, message
 
 
 async function loadManagementDashboardData({ silent = false } = {}) {
+  loadBreakdownTrends(true);
   const ticketRequest = ++foremanTicketRequest;
 
   const range =
@@ -3871,6 +3875,180 @@ const dailyBars =
   `;
 
 }
+
+/* Breakdown Trends has its own filters. It never mutates the Management scope. */
+const breakdownTrends = {
+  period: 'last30', scope: 'all', asset: '', from: '', to: '',
+  data: null, pending: null, error: '', expanded: false
+};
+function btEscape(value) {
+  return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+}
+function btDay(value = new Date()) {
+  if (value === null || value === '') return '';
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return '';
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {
+    timeZone:'Europe/Athens',year:'numeric',month:'2-digit',day:'2-digit'
+  }).formatToParts(date).map(part => [part.type,part.value]));
+  return `${parts.year}-${parts.month}-${parts.day}`;
+}
+function btShift(day, count) {
+  const date = new Date(day+'T12:00:00Z');
+  date.setUTCDate(date.getUTCDate()+count);
+  return date.toISOString().slice(0,10);
+}
+function btValidDay(day) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(day) && Number.isFinite(Date.parse(day+'T12:00:00Z')) &&
+    new Date(day+'T12:00:00Z').toISOString().slice(0,10) === day;
+}
+function btRange(today = btDay()) {
+  if (breakdownTrends.period === 'lastMonth') {
+    const to = btShift(today.slice(0,7)+'-01',-1);
+    return {from:to.slice(0,7)+'-01',to};
+  }
+  if (breakdownTrends.period === 'year') return {from:today.slice(0,4)+'-01-01',to:today};
+  if (breakdownTrends.period === 'custom') return {from:breakdownTrends.from,to:breakdownTrends.to};
+  return {from:btShift(today,-29),to:today};
+}
+function btDateLabel(day, short = false) {
+  return new Intl.DateTimeFormat('en-GB',{timeZone:'UTC',day:'2-digit',month:'short',...(short?{}:{year:'numeric'})}).format(new Date(day+'T12:00:00Z'));
+}
+function btDuration(seconds) {
+  const minutes = Math.round(Math.max(0,Number(seconds)||0)/60);
+  return minutes >= 60 ? Math.floor(minutes/60)+' h '+(minutes%60)+' min' : minutes+' min';
+}
+function btAssets() {
+  const data = breakdownTrends.data;
+  if (!data) return [];
+  const lines = new Map(data.lines.map(line=>[String(line.id),String(line.code||'').trim().toUpperCase()]));
+  const assets = new Map(data.assets.map(asset=>[String(asset.id),{...asset,line:lines.get(String(asset.line_id))||asset.line||''}]));
+  // Retain historical/inactive assets represented in the incident list.
+  data.incidents.forEach(b=>{
+    const id=String(b.asset_id);
+    if (!assets.has(id)) assets.set(id,{id:b.asset_id,model:b.asset_model,serial_number:b.asset_serial,line:lines.get(String(b.line_id))||''});
+  });
+  return [...assets.values()].sort((a,b)=>btAssetLabel(a).localeCompare(btAssetLabel(b)));
+}
+function btAssetLabel(asset) {
+  return [asset.name||asset.description,asset.model,asset.serial_number?'SN '+asset.serial_number:'',asset.line].filter(Boolean).join(' · ');
+}
+function btSelected(range) {
+  const data = breakdownTrends.data;
+  if (!data) return [];
+  const lines = new Map(data.lines.map(line=>[String(line.id),String(line.code||'').trim().toUpperCase()]));
+  return data.incidents.filter(b=>{
+    const day = btDay(b.started_at);
+    if (!day || day<range.from || day>range.to || b.deleted_at) return false;
+    if (breakdownTrends.scope==='assets') return String(b.asset_id)===breakdownTrends.asset;
+    const line=lines.get(String(b.line_id));
+    if (breakdownTrends.scope==='crown') return /^L[1-7]$/.test(line||'');
+    if (breakdownTrends.scope==='litho') return /^F[1-4]$/.test(line||'');
+    return true;
+  });
+}
+function btBuckets(range, incidents) {
+  const days=(Date.parse(range.to+'T12:00:00Z')-Date.parse(range.from+'T12:00:00Z'))/86400000+1;
+  const monthly=breakdownTrends.period==='year'||days>92;
+  const buckets=new Map();
+  if(monthly){
+    for(let key=range.from.slice(0,7);key<=range.to.slice(0,7);){
+      buckets.set(key,[]);
+      const date=new Date(key+'-01T12:00:00Z');date.setUTCMonth(date.getUTCMonth()+1);key=date.toISOString().slice(0,7);
+    }
+  }else for(let key=range.from;key<=range.to;key=btShift(key,1))buckets.set(key,[]);
+  incidents.forEach(b=>{const key=btDay(b.started_at).slice(0,monthly?7:10);buckets.get(key)?.push(b);});
+  return {monthly,items:[...buckets].map(([key,rows])=>({key,rows}))};
+}
+function btCloseList() { document.getElementById('btIncidentList')?.remove(); }
+function btOpenList(rows, label) {
+  btCloseList();
+  const dialog=document.createElement('dialog');dialog.id='btIncidentList';dialog.className='bt-list-dialog';
+  dialog.innerHTML=`<div class="bt-list-head"><div><strong>Breakdowns · ${btEscape(label)}</strong><small>${rows.length} incidents · current status</small></div><button type="button" data-bt-close aria-label="Close breakdown list">×</button></div><div class="bt-list-rows">${rows.slice().sort((a,b)=>new Date(b.started_at)-new Date(a.started_at)).map(b=>`<button type="button" data-bt-incident="${btEscape(b.id)}"><span class="bt-bd">BD-${btEscape(String(b.id).padStart(5,'0'))}</span><strong>${btEscape(b.title||'Untitled breakdown')}</strong><small>${btEscape(b.asset_model)} · ${btEscape(b.asset_serial)} · ${btEscape(btDateLabel(btDay(b.started_at)))} · ${btEscape(b.status)}</small></button>`).join('')}</div>`;
+  dialog.addEventListener('click',event=>{
+    if(event.target.closest('[data-bt-close]')){dialog.close();return;}
+    const button=event.target.closest('[data-bt-incident]');
+    if(button&&typeof openBreakdownDetail==='function'){
+      const id=Number(button.dataset.btIncident);dialog.close();
+      Promise.resolve(openBreakdownDetail(id)).catch(()=>alert('Unable to open the breakdown. Please try again.'));
+    }
+  });
+  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+  document.body.appendChild(dialog);dialog.showModal();
+}
+async function loadBreakdownTrends(force = false) {
+  if(!document.getElementById('management-widget-breakdown_trends'))return;
+  if(breakdownTrends.pending)return breakdownTrends.pending;
+  if(breakdownTrends.data&&!force){renderBreakdownTrends();return;}
+  breakdownTrends.error='';
+  breakdownTrends.pending=(async()=>{
+    try{
+      const results=await Promise.all(['/breakdowns','/lines','/assets'].map(async url=>{
+        const response=await fetch(url,{cache:'no-store'});
+        if(!response.ok)throw Error('Request failed');
+        const rows=await response.json();if(!Array.isArray(rows))throw Error('Invalid response');return rows;
+      }));
+      breakdownTrends.data={incidents:results[0],lines:results[1],assets:results[2]};
+    }catch(error){breakdownTrends.error='Unable to load breakdown trends. Please retry.';}
+    finally{breakdownTrends.pending=null;renderBreakdownTrends();}
+  })();
+  renderBreakdownTrends();return breakdownTrends.pending;
+}
+function renderBreakdownTrends() {
+  const body=document.getElementById('management-widget-breakdown_trends');
+  if(!body)return;
+  const card=body.closest('.management-widget');
+  card.classList.add('bt-card');card.classList.toggle('bt-expanded',breakdownTrends.expanded);
+  body.className='management-widget-body bt-body';
+  const range=btRange(),assets=btAssets();
+  const segment=(attribute,choices,current)=>choices.map(([value,label])=>`<button type="button" ${attribute}="${value}" aria-pressed="${value===current}">${label}</button>`).join('');
+  body.innerHTML=`<div class="bt-toolbar"><div class="bt-segments" aria-label="Breakdown period">${segment('data-bt-period',[['last30','Last 30 Days'],['lastMonth','Last Month'],['year','This Year'],['custom','Custom']],breakdownTrends.period)}</div><button type="button" data-bt-expand aria-expanded="${breakdownTrends.expanded}">${breakdownTrends.expanded?'Collapse':'Expand'}</button><button type="button" data-bt-refresh ${breakdownTrends.pending?'disabled':''}>Refresh</button></div>
+    <div class="bt-scope"><div class="bt-segments" aria-label="Breakdown scope">${segment('data-bt-scope',[['all','ALL'],['crown','CROWN'],['litho','LITHO'],['assets','ASSETS']],breakdownTrends.scope)}</div>${breakdownTrends.scope==='assets'?`<select data-bt-asset aria-label="Select asset"><option value="">Select asset…</option>${assets.map(a=>`<option value="${btEscape(a.id)}" ${String(a.id)===breakdownTrends.asset?'selected':''}>${btEscape(btAssetLabel(a))}</option>`).join('')}</select>`:''}</div>
+    ${breakdownTrends.period==='custom'?`<form class="bt-custom"><label>From<input type="date" name="from" required value="${btEscape(breakdownTrends.from)}" max="${btDay()}"></label><label>To<input type="date" name="to" required value="${btEscape(breakdownTrends.to)}" max="${btDay()}"></label><button type="submit">Apply</button><small data-bt-date-error role="alert"></small></form>`:''}
+    <div class="bt-content" aria-live="polite"></div>`;
+  // The card itself is draggable; its form and chart interactions are not.
+  body.ondragstart=event=>event.preventDefault();
+  body.onclick=event=>{
+    const button=event.target.closest('button');if(!button)return;
+    if(button.hasAttribute('data-bt-period')){
+      breakdownTrends.period=button.dataset.btPeriod;
+      if(breakdownTrends.period==='custom'&&!breakdownTrends.from){const r=btRangeForDefault();breakdownTrends.from=r.from;breakdownTrends.to=r.to;}
+      renderBreakdownTrends();
+    }else if(button.hasAttribute('data-bt-scope')){breakdownTrends.scope=button.dataset.btScope;renderBreakdownTrends();}
+    else if(button.hasAttribute('data-bt-expand')){breakdownTrends.expanded=!breakdownTrends.expanded;renderBreakdownTrends();}
+    else if(button.hasAttribute('data-bt-refresh'))loadBreakdownTrends(true);
+  };
+  body.onchange=event=>{if(event.target.matches('[data-bt-asset]')){breakdownTrends.asset=event.target.value;renderBreakdownTrends();}};
+  const form=body.querySelector('.bt-custom');
+  if(form)form.onsubmit=event=>{
+    event.preventDefault();const from=form.elements.from.value,to=form.elements.to.value;
+    const valid=btValidDay(from)&&btValidDay(to)&&from<=to&&to<=btDay()&&(Date.parse(to)-Date.parse(from))/86400000<=1826;
+    if(!valid){form.querySelector('[data-bt-date-error]').textContent='Choose a valid range of up to 5 years, ending today or earlier.';return;}
+    breakdownTrends.from=from;breakdownTrends.to=to;renderBreakdownTrends();
+  };
+  const content=body.querySelector('.bt-content');
+  if(breakdownTrends.error){content.textContent=breakdownTrends.error;return;}
+  if(!breakdownTrends.data){content.textContent='Loading breakdown trends…';return;}
+  if(breakdownTrends.scope==='assets'&&!breakdownTrends.asset){content.textContent='Select an asset to view its breakdowns.';return;}
+  if(!btValidDay(range.from)||!btValidDay(range.to))return;
+  const rows=btSelected(range),closed=rows.filter(b=>String(b.status).toUpperCase()==='CLOSED').length;
+  const seconds=rows.reduce((sum,b)=>sum+Math.max(0,Number(b.effective_down_seconds??b.recorded_down_seconds??b.down_seconds)||0),0);
+  const {monthly,items}=btBuckets(range,rows),max=Math.max(2,Math.ceil(Math.max(0,...items.map(b=>b.rows.length))/2)*2);
+  content.innerHTML=`<div class="bt-context">${btEscape(btDateLabel(range.from))} – ${btEscape(btDateLabel(range.to))}<span>${monthly?'Monthly':'Daily'} view · Greece time</span></div>
+    <div class="bt-metrics"><div><strong>${rows.length}</strong><span>Breakdowns</span></div><div><strong>${closed}</strong><span>Closed</span></div><div><strong>${rows.length-closed}</strong><span>Open / In progress</span></div></div>
+    <div class="bt-downtime">Effective downtime <strong>${btEscape(btDuration(seconds))}</strong>${breakdownTrends.pending?' · Refreshing…':''}</div>
+    <div class="bt-chart-title">${monthly?'Monthly':'Daily'} breakdowns${!rows.length?' · No incidents in this selection':''}</div>
+    <div class="bt-chart"><div class="bt-y"><span>${max}</span><span>${Math.floor(max/2)}</span><span>0</span></div><div class="bt-bars">${items.map((bucket,i)=>{
+      const label=monthly?new Intl.DateTimeFormat('en-GB',{month:'short',year:'numeric',timeZone:'UTC'}).format(new Date(bucket.key+'-01T12:00:00Z')):btDateLabel(bucket.key);
+      const stride=Math.max(1,Math.ceil(items.length/4));
+      const tick=i===0||i===items.length-1||(i%stride===0&&i<items.length-1-stride/2);
+      return `<button type="button" class="bt-bar-slot" data-bt-bucket="${i}" ${!bucket.rows.length?'disabled':''} aria-label="${btEscape(label)}: ${bucket.rows.length} breakdowns" title="${btEscape(label)} · ${bucket.rows.length} breakdowns"><span class="bt-bar" style="height:${bucket.rows.length/max*100}%"></span><span class="bt-tick">${tick?btEscape(monthly?label.split(' ')[0]:btDateLabel(bucket.key,true)):''}</span></button>`;
+    }).join('')}</div></div><small class="bt-footnote">Started At defines the period · Status is current · Downtime covers the full selected incidents${breakdownTrends.pending?'':' · Use Refresh for latest data'}.</small>`;
+  content.querySelectorAll('[data-bt-bucket]').forEach(button=>button.onclick=()=>{
+    const bucket=items[Number(button.dataset.btBucket)];btOpenList(bucket.rows,bucket.key);
+  });
+}
+function btRangeForDefault(){const today=btDay();return{from:btShift(today,-29),to:today};}
 
   /* =====================
      INIT
