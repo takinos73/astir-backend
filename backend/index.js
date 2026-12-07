@@ -13981,6 +13981,11 @@ app.get("/management-dashboard", async (req, res) => {
     }
 
 
+    const selectedForecast = req.query.forecast_range === 'selected';
+    if (selectedForecast && toDate - fromDate > 367 * 86400000) {
+      return res.status(400).json({error:'Forecast range must not exceed 366 calendar days.'});
+    }
+
     /* =====================
        VALIDATE AREA
     ===================== */
@@ -15919,7 +15924,7 @@ const maintenanceEffort = {
    FORECAST FILTERS
 ===================== */
 
-const forecastParams = [];
+const forecastParams = selectedForecast ? [fromDate.toISOString(),toDate.toISOString()] : [];
 
 
 const forecastConditions = [
@@ -15936,21 +15941,8 @@ const forecastConditions = [
   */
   `mt.due_date >= NOW()`,
 
-  /*
-    Today + next 6 calendar days,
-    based on Athens local date.
-  */
-  `
-    mt.due_date < (
-      (
-        DATE_TRUNC(
-          'day',
-          NOW() AT TIME ZONE 'Europe/Athens'
-        )
-        + INTERVAL '7 days'
-      )
-      AT TIME ZONE 'Europe/Athens'
-    )
+  selectedForecast ? `mt.due_date >= $1::timestamptz AND mt.due_date <= $2::timestamptz` : `
+    mt.due_date < ((DATE_TRUNC('day', NOW() AT TIME ZONE 'Europe/Athens') + INTERVAL '7 days') AT TIME ZONE 'Europe/Athens')
   `,
 
   /*
@@ -16181,7 +16173,7 @@ const [
   forecastMonth,
   forecastDay
 ] =
-  todayAthens
+  (selectedForecast && athensDateFormatter.format(fromDate) > todayAthens ? athensDateFormatter.format(fromDate) : todayAthens)
     .split("-")
     .map(Number);
 
@@ -16216,12 +16208,16 @@ const forecastRowsByDate =
   );
 
 
+const forecastCalendarEnd = selectedForecast
+  ? new Date(athensDateFormatter.format(toDate)+'T00:00:00Z')
+  : new Date(forecastCalendarStart.getTime()+6*86400000);
+const forecastCalendarDays = Math.max(0,Math.round((forecastCalendarEnd-forecastCalendarStart)/86400000)+1);
 const forecastDays = [];
 
 
 for (
   let i = 0;
-  i < 7;
+  i < forecastCalendarDays;
   i++
 ) {
 
@@ -16446,7 +16442,7 @@ const maintenanceWorkloadForecast = {
 
   avg_minutes_per_day:
     Math.round(
-      forecastTotalMinutes / 7
+      forecastTotalMinutes / Math.max(1,forecastCalendarDays)
     ),
 
 

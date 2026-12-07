@@ -367,7 +367,7 @@ const managementWidgetRegistry = {
   maintenance_workload_forecast: {
     key: "maintenance_workload_forecast",
     title: "Maintenance Workload Forecast",
-    subtitle: "Next 7 days",
+    subtitle: "Upcoming scheduled work",
     sizeClass: "management-widget-medium"
   },
 
@@ -666,8 +666,7 @@ function renderManagementWidgets() {
   renderManagementMaintenanceEffort();
   renderManagementWorkloadForecast();
   renderManagementForemanTickets();
-  renderBreakdownTrends();
-  loadBreakdownTrends();
+  mgMountVisible();
 
 }
 
@@ -1129,13 +1128,13 @@ if (addWidgetBtn) {
 
 let foremanTicketRequest = 0;
 
-function renderManagementForemanTickets(data = foremanTicketsWidgetData, message = foremanTicketsWidgetMessage) {
+function renderManagementForemanTickets(data = mgData('foreman_tickets'), message = mgMessages.foreman_tickets || 'Loading Foreman tickets…') {
   foremanTicketsWidgetData = data;
   foremanTicketsWidgetMessage = message;
   const body = document.getElementById("managementForemanTicketsBody");
   const scope = document.getElementById("managementForemanTicketsScope");
   if (!body) return;
-  if (scope) scope.textContent = scopeLabel?.textContent || "Current Management filters";
+  if (scope) scope.textContent = mgCaption('foreman_tickets');
   if (!data) {
     body.replaceChildren();
     const note = document.createElement("p");
@@ -1175,139 +1174,8 @@ function renderManagementForemanTickets(data = foremanTicketsWidgetData, message
 }
 
 
-async function loadManagementDashboardData({ silent = false } = {}) {
-  loadBreakdownTrends(true);
-  const ticketRequest = ++foremanTicketRequest;
-
-  const range =
-    getCurrentRange();
-
-
-  /*
-    Custom selected but dates not applied yet.
-  */
-  if (!range) {
-    renderManagementForemanTickets(null, "Apply a custom period to load Foreman tickets.");
-    return;
-  }
-  renderManagementForemanTickets(null, "Loading Foreman tickets…");
-
-
-  const maintenanceMixBody =
-    document.getElementById(
-      "management-widget-maintenance_mix"
-    );
-
-
-  if (
-    maintenanceMixBody &&
-    !silent
-  ) {
-
-    maintenanceMixBody.className =
-      "management-widget-body";
-
-    maintenanceMixBody.innerHTML = `
-      <div class="management-widget-loading">
-        Loading...
-      </div>
-    `;
-
-  }
-
-
-  try {
-
-    const params =
-      new URLSearchParams({
-        from: range.from.toISOString(),
-        to: range.to.toISOString(),
-        area: managementState.area
-      });
-
-
-    const response =
-      await fetch(
-        `/management-dashboard?${params.toString()}`
-      );
-
-
-    if (!response.ok) {
-
-      throw new Error(
-        `Management Dashboard request failed (${response.status})`
-      );
-
-    }
-
-
-    const data =
-      await response.json();
-
-    if (ticketRequest === foremanTicketRequest) {
-      renderManagementForemanTickets(data?.foreman_tickets || null, "Unable to load Foreman tickets.");
-    }
-
-
-    managementDashboardData.maintenance_mix =
-      data?.maintenance_mix || null;
-
-
-    managementDashboardData.schedule_delivery =
-      data?.schedule_delivery || null;
-
-
-    managementDashboardData.reliability =
-      data?.reliability || null;
-
-
-    managementDashboardData.backlog_health =
-      data?.backlog_health || null;
-
-
-    managementDashboardData.maintenance_effort =
-      data?.maintenance_effort || null;
-
-
-    managementDashboardData.maintenance_workload_forecast =
-      data?.maintenance_workload_forecast || null;
-
-
-    renderManagementMaintenanceMix();
-
-    renderManagementScheduleDelivery();
-
-    renderManagementReliability();
-
-    renderManagementBacklogHealth();
-
-    renderManagementMaintenanceEffort();
-
-    renderManagementWorkloadForecast();
-
-
-  } catch (err) {
-
-    if (ticketRequest === foremanTicketRequest) renderManagementForemanTickets(null, "Unable to load Foreman tickets.");
-
-    console.error(
-      "MANAGEMENT DASHBOARD LOAD ERROR:",
-      err
-    );
-
-
-    if (maintenanceMixBody) {
-
-      maintenanceMixBody.innerHTML = `
-        <div class="management-widget-error">
-          Unable to load maintenance data.
-        </div>
-      `;
-
-    }
-
-  }
-
+async function loadManagementDashboardData() {
+  await Promise.all(managementVisibleWidgets.map(key=>mgLoad(key,true)));
 }
 
 /* =========================================================
@@ -1444,7 +1312,7 @@ function renderManagementMaintenanceMix() {
 
 
   const mix =
-    managementDashboardData.maintenance_mix;
+    mgData('maintenance_mix');
 
 
   if (!mix) {
@@ -1838,7 +1706,7 @@ function renderManagementScheduleDelivery() {
 
 
   const delivery =
-    managementDashboardData.schedule_delivery;
+    mgData('schedule_delivery');
 
 
   if (!delivery) {
@@ -2274,7 +2142,7 @@ function renderManagementReliability() {
 
 
   const reliability =
-    managementDashboardData.reliability;
+    mgData('reliability');
 
 
   if (!reliability) {
@@ -2591,7 +2459,7 @@ function renderManagementBacklogHealth() {
 
 
   const backlog =
-    managementDashboardData.backlog_health;
+    mgData('backlog_health');
 
 
   if (!backlog) {
@@ -2868,7 +2736,7 @@ function renderManagementMaintenanceEffort() {
 
 
   const effort =
-    managementDashboardData.maintenance_effort;
+    mgData('maintenance_effort');
 
 
   if (!effort) {
@@ -3318,8 +3186,7 @@ function renderManagementWorkloadForecast() {
 
 
   const forecast =
-    managementDashboardData
-      .maintenance_workload_forecast;
+    mgData('maintenance_workload_forecast');
 
 
   if (!forecast) {
@@ -3446,7 +3313,7 @@ function renderManagementWorkloadForecast() {
     return date.toLocaleDateString(
       "en-GB",
       {
-        weekday: "short"
+        weekday: "short", day: "2-digit", month: "short"
       }
     );
 
@@ -3864,7 +3731,7 @@ const dailyBars =
 
 
         <small>
-          Not included in 7-day forecast
+          Not included in forecast totals
         </small>
 
       </div>
@@ -4000,32 +3867,11 @@ function renderBreakdownTrends() {
   const card=body.closest('.management-widget');
   card.classList.add('bt-card');card.classList.toggle('bt-expanded',breakdownTrends.expanded);
   body.className='management-widget-body bt-body';
-  const range=btRange(),assets=btAssets();
+  const own=mgPreference('breakdown_trends');
+  Object.assign(breakdownTrends,{period:own.period,scope:own.area,asset:own.asset,from:own.from,to:own.to});
+  const range=mgRange('breakdown_trends'),assets=btAssets();
   const segment=(attribute,choices,current)=>choices.map(([value,label])=>`<button type="button" ${attribute}="${value}" aria-pressed="${value===current}">${label}</button>`).join('');
-  body.innerHTML=`<div class="bt-toolbar"><div class="bt-segments" aria-label="Breakdown period">${segment('data-bt-period',[['last30','Last 30 Days'],['lastMonth','Last Month'],['year','This Year'],['custom','Custom']],breakdownTrends.period)}</div><button type="button" data-bt-expand aria-expanded="${breakdownTrends.expanded}">${breakdownTrends.expanded?'Collapse':'Expand'}</button><button type="button" data-bt-refresh ${breakdownTrends.pending?'disabled':''}>Refresh</button></div>
-    <div class="bt-scope"><div class="bt-segments" aria-label="Breakdown scope">${segment('data-bt-scope',[['all','ALL'],['crown','CROWN'],['litho','LITHO'],['assets','ASSETS']],breakdownTrends.scope)}</div>${breakdownTrends.scope==='assets'?`<select data-bt-asset aria-label="Select asset"><option value="">Select asset…</option>${assets.map(a=>`<option value="${btEscape(a.id)}" ${String(a.id)===breakdownTrends.asset?'selected':''}>${btEscape(btAssetLabel(a))}</option>`).join('')}</select>`:''}</div>
-    ${breakdownTrends.period==='custom'?`<form class="bt-custom"><label>From<input type="date" name="from" required value="${btEscape(breakdownTrends.from)}" max="${btDay()}"></label><label>To<input type="date" name="to" required value="${btEscape(breakdownTrends.to)}" max="${btDay()}"></label><button type="submit">Apply</button><small data-bt-date-error role="alert"></small></form>`:''}
-    <div class="bt-content" aria-live="polite"></div>`;
-  // The card itself is draggable; its form and chart interactions are not.
-  body.ondragstart=event=>event.preventDefault();
-  body.onclick=event=>{
-    const button=event.target.closest('button');if(!button)return;
-    if(button.hasAttribute('data-bt-period')){
-      breakdownTrends.period=button.dataset.btPeriod;
-      if(breakdownTrends.period==='custom'&&!breakdownTrends.from){const r=btRangeForDefault();breakdownTrends.from=r.from;breakdownTrends.to=r.to;}
-      renderBreakdownTrends();
-    }else if(button.hasAttribute('data-bt-scope')){breakdownTrends.scope=button.dataset.btScope;renderBreakdownTrends();}
-    else if(button.hasAttribute('data-bt-expand')){breakdownTrends.expanded=!breakdownTrends.expanded;renderBreakdownTrends();}
-    else if(button.hasAttribute('data-bt-refresh'))loadBreakdownTrends(true);
-  };
-  body.onchange=event=>{if(event.target.matches('[data-bt-asset]')){breakdownTrends.asset=event.target.value;renderBreakdownTrends();}};
-  const form=body.querySelector('.bt-custom');
-  if(form)form.onsubmit=event=>{
-    event.preventDefault();const from=form.elements.from.value,to=form.elements.to.value;
-    const valid=btValidDay(from)&&btValidDay(to)&&from<=to&&to<=btDay()&&(Date.parse(to)-Date.parse(from))/86400000<=1826;
-    if(!valid){form.querySelector('[data-bt-date-error]').textContent='Choose a valid range of up to 5 years, ending today or earlier.';return;}
-    breakdownTrends.from=from;breakdownTrends.to=to;renderBreakdownTrends();
-  };
+  body.innerHTML='<div class="bt-content" aria-live="polite"></div>';
   const content=body.querySelector('.bt-content');
   if(breakdownTrends.error){content.textContent=breakdownTrends.error;return;}
   if(!breakdownTrends.data){content.textContent='Loading breakdown trends…';return;}
@@ -4050,11 +3896,158 @@ function renderBreakdownTrends() {
 }
 function btRangeForDefault(){const today=btDay();return{from:btShift(today,-29),to:today};}
 
+/* Each widget owns its preferences, result and request generation. */
+const MG_FILTER_STORAGE='astir_management_widget_filters_v1';
+let mgSaved={};
+try { const stored=JSON.parse(localStorage.getItem(MG_FILTER_STORAGE)||'{}');if(stored&&typeof stored==='object'&&!Array.isArray(stored))mgSaved=stored; } catch {}
+const mgPreferences={},mgResults={},mgRequests={},mgMessages={},mgExpanded=new Set(),mgFetchCache=new Map();
+function mgOptions(key){
+  return key==='maintenance_workload_forecast'?[['week','This Week'],['month','This Month'],['next30','Next 30 Days'],['custom','Custom']]:[['week','This Week'],['month','This Month'],['last30','Last 30 Days'],['custom','Custom']];
+}
+function mgPreference(key){
+  if(mgPreferences[key])return mgPreferences[key];
+  const raw=mgSaved[key]||{},allowed=mgOptions(key).map(([v])=>v);
+  const pref={period:allowed.includes(raw.period)?raw.period:(key==='breakdown_trends'?'last30':'month'),area:['all','crown','litho',...(key==='breakdown_trends'?['assets']:[])].includes(raw.area)?raw.area:'all',asset:String(raw.asset||''),from:raw.from||'',to:raw.to||''};
+  if(pref.period==='custom'&&(!btValidDay(pref.from)||!btValidDay(pref.to)||pref.from>pref.to))pref.period='month';
+  mgPreferences[key]=pref;return pref;
+}
+function mgSave(){try{localStorage.setItem(MG_FILTER_STORAGE,JSON.stringify(mgPreferences));}catch{}}
+function mgDayStart(day){
+  // Midnight in Greece is unambiguous. Offset is determined from Athens itself.
+  for(const offset of ['+02:00','+03:00']){
+    const date=new Date(day+'T00:00:00'+offset);
+    const hour=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Athens',hour:'2-digit',hourCycle:'h23'}).format(date);
+    if(btDay(date)===day&&hour==='00')return date;
+  }
+  throw Error('Invalid Athens date');
+}
+function mgRange(key,today=btDay()){
+  const pref=mgPreference(key);let from,to;
+  if(pref.period==='custom'){from=pref.from;to=pref.to;}
+  else if(pref.period==='week'){
+    const dow=new Date(today+'T12:00:00Z').getUTCDay();from=btShift(today,-(dow===0?6:dow-1));
+    to=key==='maintenance_workload_forecast'?btShift(from,6):today;
+  }else if(pref.period==='last30'){from=btShift(today,-29);to=today;}
+  else if(pref.period==='next30'){from=today;to=btShift(today,29);}
+  else{from=today.slice(0,7)+'-01';if(key==='maintenance_workload_forecast'){const end=new Date(today.slice(0,7)+'-01T12:00:00Z');end.setUTCMonth(end.getUTCMonth()+1);to=btShift(end.toISOString().slice(0,10),-1);}else to=today;}
+  if(key==='maintenance_workload_forecast'&&from<today)from=today;
+  if(!btValidDay(from)||!btValidDay(to)||from>to)throw Error('Choose a valid period.');
+  return {from,to,fromISO:mgDayStart(from).toISOString(),toISO:new Date(mgDayStart(btShift(to,1)).getTime()-1).toISOString()};
+}
+function mgBody(key){return document.getElementById(key==='foreman_tickets'?'managementForemanTicketsBody':'management-widget-'+key);}
+function mgData(key){return mgResults[key]??null;}
+function mgCaption(key){
+  const p=mgPreference(key);if(key==='backlog_health')return 'Current backlog · '+p.area.toUpperCase();
+  try{const r=mgRange(key);return btDateLabel(r.from)+' – '+btDateLabel(r.to)+' · '+p.area.toUpperCase();}catch{return 'Choose a period';}
+}
+function mgPaint(key){
+  const renderers={maintenance_mix:renderManagementMaintenanceMix,schedule_delivery:renderManagementScheduleDelivery,reliability:renderManagementReliability,backlog_health:renderManagementBacklogHealth,maintenance_effort:renderManagementMaintenanceEffort,maintenance_workload_forecast:renderManagementWorkloadForecast,foreman_tickets:renderManagementForemanTickets,breakdown_trends:renderBreakdownTrends,downtime_by_line:()=>mgRenderRanking('downtime_by_line'),top_assets_downtime:()=>mgRenderRanking('top_assets_downtime')};
+  if(!mgBody(key))return;
+  if(mgMessages[key]){const body=mgBody(key);body.className='management-widget-body mg-message';body.textContent=mgMessages[key];}
+  else if(key==='schedule_delivery'&&!mgExpanded.has(key))mgCompactDelivery();
+  else renderers[key]?.();
+  const card=mgBody(key)?.closest('.management-widget');
+  const caption=card?.querySelector('.mg-card-scope');if(caption)caption.textContent=mgCaption(key);
+}
+function mgAttach(card,key){
+  if(card.querySelector('.mg-card-controls'))return;
+  card.classList.add('mg-uniform');
+  const header=card.querySelector('.management-widget-header'),title=card.querySelector('.management-widget-title');
+  const controls=document.createElement('div');controls.className='mg-card-controls';
+  const p=mgPreference(key);
+  controls.innerHTML=`${key==='backlog_health'?'<span class="mg-current">Current backlog</span>':`<label class="mg-filter-label"><span class="mg-sr">Period</span><select data-mg-period aria-label="${btEscape(title?.textContent||key)} period">${mgOptions(key).map(([v,label])=>`<option value="${v}" ${p.period===v?'selected':''}>${label}</option>`).join('')}</select></label>`}<label class="mg-filter-label"><span class="mg-sr">Area</span><select data-mg-area aria-label="${btEscape(title?.textContent||key)} area">${['all','crown','litho',...(key==='breakdown_trends'?['assets']:[])].map(v=>`<option value="${v}" ${p.area===v?'selected':''}>${v.toUpperCase()}</option>`).join('')}</select></label><span class="mg-card-scope"></span>`;
+  header.after(controls);
+  const menu=document.createElement('details');menu.className='mg-card-menu';
+  menu.innerHTML='<summary aria-label="Widget actions">⋮</summary><div><button type="button" data-mg-expand>Expand</button><button type="button" data-mg-refresh>Refresh</button><button type="button" data-mg-remove>Remove</button></div>';
+  header.querySelector('.management-widget-remove-btn')?.remove();header.appendChild(menu);
+  const custom=document.createElement('form');custom.className='mg-card-custom';custom.hidden=p.period!=='custom'||key==='backlog_health';
+  custom.innerHTML=`<label>From<input type="date" name="from" required value="${btEscape(p.from)}"></label><label>To<input type="date" name="to" required value="${btEscape(p.to)}"></label><button type="submit">Apply</button><small role="alert"></small>`;controls.after(custom);
+  const asset=document.createElement('select');asset.className='mg-card-asset';asset.setAttribute('aria-label','Select breakdown asset');asset.hidden=key!=='breakdown_trends'||p.area!=='assets';custom.after(asset);
+  controls.onchange=event=>{
+    if(event.target.matches('[data-mg-period]')){
+      const period=event.target.value;
+      if(period==='custom'){custom.hidden=false;if(!custom.elements.from.value){const r=mgRange(key);custom.elements.from.value=r.from;custom.elements.to.value=r.to;}return;}
+      p.period=period;custom.hidden=true;
+    }else if(event.target.matches('[data-mg-area]')){p.area=event.target.value;asset.hidden=key!=='breakdown_trends'||p.area!=='assets';}
+    else return;
+    mgSave();mgLoad(key);
+  };
+  custom.onsubmit=event=>{
+    event.preventDefault();const from=custom.elements.from.value,to=custom.elements.to.value,today=btDay(),forecast=key==='maintenance_workload_forecast';
+    const days=(Date.parse(to)-Date.parse(from))/86400000;
+    if(!btValidDay(from)||!btValidDay(to)||from>to||days>1826||(!forecast&&to>today)||(forecast&&(from<today||days>365))){custom.querySelector('small').textContent=forecast?'Choose today or future dates, up to 366 days.':'Choose a valid period up to 5 years, ending today or earlier.';return;}
+    custom.querySelector('small').textContent='';p.period='custom';p.from=from;p.to=to;mgSave();mgLoad(key);
+  };
+  asset.onchange=()=>{p.asset=asset.value;mgSave();mgLoad(key);};
+  const toggle=()=>{const expanded=!mgExpanded.has(key);expanded?mgExpanded.add(key):mgExpanded.delete(key);card.classList.toggle('mg-expanded',expanded);menu.querySelector('[data-mg-expand]').textContent=expanded?'Collapse':'Expand';menu.open=false;mgPaint(key);};
+  if(mgExpanded.has(key)){mgExpanded.delete(key);toggle();}
+  menu.onclick=event=>{if(event.target.closest('[data-mg-expand]'))toggle();else if(event.target.closest('[data-mg-refresh]')){menu.open=false;mgLoad(key,true);}else if(event.target.closest('[data-mg-remove]'))removeManagementWidget(key);};
+  controls.ondragstart=custom.ondragstart=asset.ondragstart=menu.ondragstart=event=>event.preventDefault();
+}
+function mgAssetOptions(){
+  const body=mgBody('breakdown_trends'),select=body?.closest('.management-widget').querySelector('.mg-card-asset');if(!select)return;
+  const p=mgPreference('breakdown_trends');select.innerHTML='<option value="">Select asset…</option>'+btAssets().map(a=>`<option value="${btEscape(a.id)}" ${String(a.id)===p.asset?'selected':''}>${btEscape(btAssetLabel(a))}</option>`).join('');
+}
+function mgMountVisible(){
+  managementVisibleWidgets.forEach(key=>{const card=mgBody(key)?.closest('.management-widget');if(card)mgAttach(card,key);mgPaint(key);mgLoad(key);});
+}
+async function mgJSON(url,force=false){
+  const cached=mgFetchCache.get(url);
+  if(cached&&(cached.pending||(!force&&cached.until>Date.now())))return cached.promise;
+  const entry={pending:true,until:Date.now()+85000};
+  entry.promise=(async()=>{const response=await fetch(url,{cache:'no-store'});if(!response.ok)throw Error('Request failed');return response.json();})().catch(error=>{mgFetchCache.delete(url);throw error;}).finally(()=>{entry.pending=false;});
+  mgFetchCache.set(url,entry);if(mgFetchCache.size>60)for(const[k,v]of mgFetchCache)if(!v.pending&&k!==url)mgFetchCache.delete(k);
+  return entry.promise;
+}
+async function mgLoadSources(force){
+  const [incidents,lines,assets]=await Promise.all(['/breakdowns','/lines','/assets'].map(url=>mgJSON(url,force)));
+  if(![incidents,lines,assets].every(Array.isArray))throw Error('Invalid breakdown data');return{incidents,lines,assets};
+}
+async function mgLoad(key,force=false){
+  if(!mgBody(key))return;
+  const request=(mgRequests[key]||0)+1;mgRequests[key]=request;
+  const p={...mgPreference(key)};
+  mgMessages[key]=force&&(mgResults[key]||key==='breakdown_trends'&&breakdownTrends.data)?'':'Loading…';mgPaint(key);
+  try{
+    const range=mgRange(key);
+    let result;
+    if(['breakdown_trends','downtime_by_line','top_assets_downtime'].includes(key))result=await mgLoadSources(force);
+    else{
+      const params=new URLSearchParams({from:range.fromISO,to:range.toISO,area:p.area,...(key==='maintenance_workload_forecast'?{forecast_range:'selected'}:{})});
+      const response=await mgJSON('/management-dashboard?'+params,force);
+      if(!response||!response[key]||typeof response[key]!=='object')throw Error('Invalid widget response');result=response[key];
+    }
+    if(mgRequests[key]!==request||!mgBody(key))return;
+    mgResults[key]=result;mgMessages[key]='';
+    if(key==='breakdown_trends'){breakdownTrends.data=result;breakdownTrends.error='';mgAssetOptions();}
+    mgPaint(key);
+  }catch(error){if(mgRequests[key]!==request||!mgBody(key))return;mgMessages[key]='Unable to load this widget. Use ⋮ → Refresh to retry.';mgPaint(key);}
+}
+function mgCompactDelivery(){
+  const body=mgBody('schedule_delivery'),data=mgData('schedule_delivery');if(!body)return;
+  body.className='management-widget-body';if(!data){body.textContent='Loading…';return;}
+  const total=data.total||{},count=key=>Math.max(0,Number(total[key])||0),rate=Math.max(0,Math.min(100,Number(total.fulfillmentRate)||0));
+  body.innerHTML=`<div class="mg-delivery-rate"><strong>${Math.round(rate)}%</strong><span>Schedule fulfilment</span><div><i style="width:${rate}%"></i></div></div><div class="mg-delivery-counts"><div><strong>${count('scheduledDue')}</strong><span>Scheduled</span></div><div><strong>${count('fulfilled')}</strong><span>Fulfilled</span></div><div><strong>${count('outstanding')}</strong><span>Outstanding</span></div></div><div class="mg-delivery-row"><span>Backlog recovered</span><strong>${count('backlogRecovered')}</strong></div><div class="mg-delivery-row"><span>Total delivered</span><strong>${count('totalDelivered')}</strong></div><div class="mg-delivery-row"><span>Preventive / Planned delivered</span><strong>${Number(data.preventive?.totalDelivered)||0} / ${Number(data.planned?.totalDelivered)||0}</strong></div><small class="mg-ranking-note">Expand for the full delivery breakdown.</small>`;
+}
+function mgRenderRanking(key){
+  const body=mgBody(key),data=mgData(key);if(!body)return;
+  body.className='management-widget-body';if(!data){body.textContent='Loading…';return;}
+  const p=mgPreference(key),r=mgRange(key),lines=new Map(data.lines.map(l=>[String(l.id),l])),assets=new Map(data.assets.map(a=>[String(a.id),a])),groups=new Map();
+  data.incidents.forEach(b=>{
+    const day=btDay(b.started_at),line=lines.get(String(b.line_id)),code=String(line?.code||'').trim().toUpperCase();
+    if(!day||day<r.from||day>r.to||b.deleted_at||(p.area==='crown'&&!/^L[1-7]$/.test(code))||(p.area==='litho'&&!/^F[1-4]$/.test(code)))return;
+    const id=key==='downtime_by_line'?String(b.line_id):String(b.asset_id);
+    const a=assets.get(String(b.asset_id));const label=key==='downtime_by_line'?(code||line?.name||'Unknown line'):[a?.description,b.asset_model,b.asset_serial?'SN '+b.asset_serial:''].filter(Boolean).join(' · ');
+    const group=groups.get(id)||{label,seconds:0,count:0};group.count++;group.seconds+=Math.max(0,Number(b.effective_down_seconds??b.recorded_down_seconds??b.down_seconds)||0);groups.set(id,group);
+  });
+  const rows=[...groups.values()].sort((a,b)=>b.seconds-a.seconds).slice(0,10),max=Math.max(1,...rows.map(row=>row.seconds));
+  body.innerHTML=rows.length?'<div class="mg-ranking">'+rows.map(row=>`<div><div><strong>${btEscape(row.label)}</strong><span>${btEscape(btDuration(row.seconds))} · ${row.count} BD</span></div><i style="width:${row.seconds/max*100}%"></i></div>`).join('')+'</div><small class="mg-ranking-note">BDs started in the selected period · Full effective incident downtime.</small>':'No breakdowns in this period and area.';
+}
+
   /* =====================
      INIT
   ===================== */
 
-    updateScopeLabel();
     renderManagementWidgets();
     loadManagementDashboardData();
     
