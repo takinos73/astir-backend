@@ -1304,7 +1304,9 @@
 /* Main row */
 #smActionBar {
   display: flex !important;
-  flex-wrap: nowrap !important;
+  flex-wrap: wrap !important;
+  min-width: 0;
+  max-width: 100%;
   align-items: center !important;
   gap: 10px !important;
 
