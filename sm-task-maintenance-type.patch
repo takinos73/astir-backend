@@ -1,0 +1,14 @@
+diff --git a/frontend/js/core/utils.js b/frontend/js/core/utils.js
+--- a/frontend/js/core/utils.js
++++ b/frontend/js/core/utils.js
+@@ -803,6 +803,10 @@ function getMaintenanceTypeLabel(task) {
+     return "Preventive (Scheduled)";
+   }
+ 
++  if (Number(task.scheduled_maintenance_id) > 0 && task.breakdown_id == null) {
++    return "Planned (Manual)";
++  }
++
+   if (isPlannedManual(task)) {
+     return "Planned (Manual)";
+   }
