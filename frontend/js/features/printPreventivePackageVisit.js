@@ -7,7 +7,8 @@ async function printPreventivePackageVisit(visitId) {
     if (!visitResponse.ok || !attachmentResponse.ok) throw new Error("Could not load all visit report data.");
     const [{ visit }, { attachments }] = await Promise.all([visitResponse.json(), attachmentResponse.json()]);
     if (!visit || !Array.isArray(visit.tasks) || !Array.isArray(attachments)) throw new Error("Invalid visit report data.");
-    openPreventiveVisitPrintFrame(buildPreventiveVisitReport(visit, attachments));
+    const reportTitle = "astir-cmms_PP" + String(visit.package_id).padStart(4, "0") + "Report";
+    openPreventiveVisitPrintFrame(buildPreventiveVisitReport(visit, attachments), reportTitle);
   } catch (error) {
     alert(error.message || "Unable to print the preventive package visit.");
   }
@@ -129,7 +130,7 @@ function buildPreventiveVisitReport(visit, attachments) {
   return style.outerHTML + report.outerHTML;
 }
 
-function openPreventiveVisitPrintFrame(html) {
+function openPreventiveVisitPrintFrame(html, reportTitle) {
   const frame = document.createElement("iframe");
   frame.setAttribute("aria-hidden", "true");
   frame.style.cssText = "position:fixed;width:0;height:0;border:0;right:0;bottom:0;";
@@ -138,7 +139,18 @@ function openPreventiveVisitPrintFrame(html) {
     const cleanup = () => { clearTimeout(fallback); frame.remove(); };
     const fallback = setTimeout(cleanup, 60000);
     win.addEventListener("afterprint", cleanup, { once: true });
-    try { win.focus(); win.print(); } catch (error) { cleanup(); alert("Unable to open the print dialog."); }
+    const previousTitle = document.title;
+    try {
+      win.document.title = reportTitle;
+      document.title = reportTitle;
+      win.focus();
+      win.print();
+    } catch (error) {
+      cleanup();
+      alert("Unable to open the print dialog.");
+    } finally {
+      document.title = previousTitle;
+    }
   }, { once: true });
   frame.srcdoc = "<!doctype html><html><head><meta charset='utf-8'><title>Preventive Package Visit Report</title></head><body>" + html + "</body></html>";
   document.body.appendChild(frame);
