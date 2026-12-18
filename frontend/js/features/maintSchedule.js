@@ -14724,6 +14724,21 @@ async function closeScheduledMaintenance() {
       await loadTasks();
     }
 
+    // Refresh execution history after the SM has been closed successfully.
+    // Rebuild the selected asset's data without resetting tab or filters.
+    await loadHistory();
+
+    if (state.currentAssetSerial) {
+      buildAssetViewData(state.currentAssetSerial);
+      updateAssetHistoryLegendCounts(state.assetHistoryTasks);
+
+      const activeTab = document.querySelector("#assetViewOverlay .asset-tab.active");
+      if (activeTab?.dataset.tab === "history") {
+        renderAssetHistoryTable(state.assetHistoryTasks);
+        highlightActiveHistoryLegend();
+      }
+    }
+
     /*
       Refresh main incident list as well.
       Existing SMs are loaded together with
