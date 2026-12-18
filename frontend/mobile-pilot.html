@@ -1,55 +1,273 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="same-origin"><meta name="color-scheme" content="dark"><title>ASTIR CMMS · Mobile pilot</title><link rel="stylesheet" href="/css/mobile-pilot.css?v=personal-qr-1"><script src="/js/vendor/qrcode.js?v=personal-qr-1" defer></script><script src="/js/features/mobilePilot.js?v=personal-qr-1" defer></script></head>
-<body><main>
-<header><div><strong>ASTIR <span>CMMS</span></strong><small id="pilotUser">Mobile pilot</small></div><button id="pilotLogout" hidden>Sign out</button></header>
-<p id="pilotStatus" role="status" aria-live="polite"></p>
-<section id="pilotLogin"><h1>Mobile pilot</h1><p>Personal mobile access</p><p class="hint">Technician / Planner: open your personal activation link. The key below is for the pilot administrator only.</p><form id="pilotLoginForm"><label for="pilotKey">Administrator access key</label><input id="pilotKey" type="password" autocomplete="off" required><label class="remember"><input id="pilotRemember" type="checkbox" checked> Keep me signed in for 30 days on this device</label><button class="primary" type="submit">Sign in</button></form><p class="hint">Use your separate pilot key. The normal CMMS password is not required here.</p><a href="/index_v2.html">Back to CMMS</a></section>
-<section id="pilotActivation" hidden>
- <h1>Activate this device</h1>
- <p>Your administrator has provided a personal, single-use activation link.</p>
- <form id="pilotActivationForm">
-  <label for="pilotDeviceName">Device name</label><input id="pilotDeviceName" maxlength="80" placeholder="e.g. My phone" autocomplete="off">
-  <p class="hint">Keep me signed in for 30 days on this personal device.</p>
-  <button type="submit" class="primary">Activate this device</button>
- </form>
- <button id="pilotActivationCancel" type="button">Cancel</button>
-</section>
-<section id="pilotAccess" hidden>
- <button id="pilotAccessBack" class="back">← My work</button>
- <h1>Mobile access</h1><p class="hint">Selected pilot users only. Activation links expire in 15 minutes and work once.</p>
- <form id="pilotInviteForm"><label for="pilotInviteUser">User</label><select id="pilotInviteUser" required></select><button type="submit" class="primary">Create activation link</button></form>
- <div id="pilotInviteResult" hidden><p class="hint">Scan with the user’s phone camera, then tap Activate this device.</p><div id="pilotInviteQR" role="img" aria-label="Personal mobile activation QR code" hidden></div><label for="pilotInviteLink">Personal activation link</label><input id="pilotInviteLink" readonly><p id="pilotInviteExpiry" class="hint"></p><button type="button" id="pilotInviteCopy">Copy link</button><p class="hint">Give this link privately to the named user. Open it on their own phone.</p></div>
- <h2>Signed-in devices</h2><button id="pilotDevicesRefresh">Refresh devices</button><div id="pilotDevices"></div>
-</section>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+    <meta name="referrer" content="same-origin">
+    <meta name="color-scheme" content="dark">
+    <title>ASTIR CMMS · Mobile pilot</title>
+    <link rel="stylesheet" href="/css/mobile-pilot.css?v=personal-qr-1">
+    <script src="/js/vendor/qrcode.js?v=personal-qr-1" defer></script>
+    <script src="/js/features/mobilePilot.js?v=personal-qr-1" defer></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <strong>ASTIR <span>CMMS</span></strong>
+          <small id="pilotUser">Mobile pilot</small>
+        </div>
+        <button id="pilotLogout" hidden>Sign out</button>
+      </header>
+      <p id="pilotStatus" role="status" aria-live="polite"></p>
 
-<section id="pilotHome" hidden><h1>What are you working on?</h1><button id="pilotManageAccess" hidden>Mobile access · Users &amp; devices</button><div class="existing-work-entry"><h2>CMMS work</h2><div class="row"><button id="pilotQueueOpen_today">Today <span id="pilotQueueCount_today">—</span></button><button id="pilotQueueOpen_overdue">Overdue <span id="pilotQueueCount_overdue">—</span></button><button id="pilotQueueOpen_in_progress">In Progress <span id="pilotQueueCount_in_progress">—</span></button></div></div><button class="primary wide" id="pilotNew">＋ New work</button><div class="section-title"><h2>My pilot work</h2><button id="pilotRefresh">Refresh</button></div><p class="hint">Work created here also appears in the full CMMS.</p><div id="pilotItems"></div></section>
-<section id="pilotCreate" hidden><button class="back" id="pilotCreateBack">← My work</button><h1>New work</h1><form id="pilotCreateForm"><fieldset id="pilotDraftFields">
-<label for="pilotAssetSearch">Find asset</label><input id="pilotAssetSearch" type="search" placeholder="Model, serial or line"><label for="pilotAsset">Asset *</label><select id="pilotAsset" required></select>
-<div class="type-choice"><label><input type="radio" name="pilotKind" value="BD" checked> 🔧 Breakdown</label><label><input type="radio" name="pilotKind" value="SM"> 📅 Scheduled maintenance</label><label><input type="radio" name="pilotKind" value="TASK"> 🔵 Planned task</label></div>
-<div id="pilotStructure" hidden><label for="pilotSection">Section *</label><select id="pilotSection" aria-describedby="pilotStructureHelp" disabled></select><label for="pilotUnit">Unit *</label><select id="pilotUnit" disabled></select><div id="pilotNewUnitGroup" hidden><label for="pilotNewUnit">New unit *</label><input id="pilotNewUnit" maxlength="500" placeholder="Enter unit name" disabled></div><p class="hint" id="pilotStructureHelp">Select Asset → Section → Unit. Choose an existing Section. Select ＋ New unit to add a Unit with this task.</p></div>
-<label for="pilotTitle">Title *</label><input id="pilotTitle" maxlength="200" required>
-<div id="pilotTiming"><label for="pilotAt" id="pilotAtLabel">Incident started *</label><input id="pilotAt" type="datetime-local" required><p class="hint">Your work start is recorded separately when you choose Start work.</p>
-</div><div id="pilotDescriptionGroup"><label for="pilotDescription">Description (optional)</label><textarea id="pilotDescription" rows="3" maxlength="4000" placeholder="Describe what you observed"></textarea>
-</div><label>Photos (optional)</label><div class="row"><button type="button" id="pilotTakePhoto">📷 Take photo</button><button type="button" id="pilotChoosePhoto">Choose photos</button></div><input id="pilotCamera" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" hidden><input id="pilotFiles" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden><small>Up to 5 photos, 8 MB total · JPG, PNG, WebP</small><div id="pilotDraftPhotos" class="photos"></div>
-</fieldset><div class="actions"><button type="submit" id="pilotSaveOnly" data-start="false">Create</button><button type="submit" class="primary" id="pilotSaveStart" data-start="true">Create &amp; start</button></div></form></section>
-<section id="pilotDetail" hidden><button class="back" id="pilotDetailBack">← My work</button><div id="pilotDetailHeading"></div><div id="pilotDetailFacts" class="facts"></div>
-<div id="pilotWorkControls"><div id="pilotBDLocation" class="facts" hidden><h2>Work Section / Unit</h2><label for="pilotBDSection">Section *</label><select id="pilotBDSection"></select><label for="pilotBDUnit">Unit *</label><select id="pilotBDUnit"></select><div id="pilotBDNewUnitGroup" hidden><label for="pilotBDNewUnit">New unit *</label><input id="pilotBDNewUnit" maxlength="500"></div><p class="hint">Asset is fixed to this BD. Choose an existing Section. New Unit is allowed.</p></div><label for="pilotNotes">Maintenance notes</label><textarea id="pilotNotes" rows="4" maxlength="8000"></textarea><button id="pilotSaveNotes">Save notes</button><label for="pilotWorkStart">Work Start</label><input id="pilotWorkStart" type="datetime-local" required><label for="pilotWorkEnd">Work End</label><input id="pilotWorkEnd" type="datetime-local" required><p class="hint">Greece time · Edit Start / End before completing.</p><div class="facts"><span>Service time</span><strong id="pilotServiceTime" style="display:block;color:#8abcf3" aria-live="polite">—</strong></div></div>
-<h2>Photos</h2><div id="pilotSavedPhotos" class="photos"></div><label for="pilotMorePhotos">Add photos</label><input id="pilotMorePhotos" type="file" accept="image/jpeg,image/png,image/webp" multiple><button id="pilotUploadPhotos">Upload selected photos</button>
-<div class="actions"><button id="pilotStart" class="primary">Start my work</button><button id="pilotComplete" class="primary">Save &amp; Complete Work</button></div><p class="hint">Completing your work does not close the BD/SM or change machine state. Use the existing CMMS details for restoration and downtime verification.</p>
-<section id="pilotRestoreSection" class="facts" hidden><h2>Restore &amp; Close BD</h2><p class="hint">Your work is complete. Leave the BD In Progress, or confirm restoration below. Closing sets verified downtime equal to this work’s service time.</p><label for="pilotRestoredAt">Restored At</label><input id="pilotRestoredAt" type="datetime-local"><p class="hint">Greece time · Defaults to your Work End.</p><label class="remember"><input id="pilotRestoredConfirm" type="checkbox"> I confirm the asset is restored.</label><p id="pilotDownPreview" class="hint"></p><button id="pilotRestore" class="primary">Restore &amp; Close BD</button></section>
-<a href="/index_v2.html" target="_blank" rel="noopener">Open full CMMS</a></section>
-<section id="pilotTaskQueue" hidden>
- <button id="pilotQueueBack" class="back">← Home</button><h1 id="pilotQueueHeading">Today’s work</h1>
- <div class="row"><button id="pilotQueueTab_today">Today</button><button id="pilotQueueTab_overdue">Overdue</button><button id="pilotQueueTab_in_progress">In Progress</button></div>
- <p class="hint">Existing Planned and individual Preventive tasks. Package, BD and SM work is excluded from this first version.</p>
- <div class="row"><button id="pilotQueueAssetsBack" hidden>← Assets</button><button id="pilotQueueRefresh">Refresh</button></div><div id="pilotQueueItems"></div>
-</section>
-<section id="pilotExistingDetail" hidden>
- <button id="pilotExistingBack" class="back">← Work list</button><h1 id="pilotExistingTitle"></h1><div id="pilotExistingFacts" class="facts"></div><p id="pilotExistingWarning" class="hint"></p>
-<button id="pilotExistingDismiss" hidden>Dismiss changed session</button>
- <div id="pilotExistingControls" hidden><label for="pilotExistingWorkStart">Work Start</label><input id="pilotExistingWorkStart" type="datetime-local"><label for="pilotExistingMinutes">Service time (minutes)</label><input id="pilotExistingMinutes" type="number" min="0" step="1"><p id="pilotExistingEstimate" class="hint"></p><p class="hint">Greece time · Finish is calculated from Start + Service time.</p><div class="facts">Service time <strong id="pilotExistingServiceTime" aria-live="polite">—</strong></div><label for="pilotExistingNotes">Maintenance notes</label><textarea id="pilotExistingNotes" rows="4" maxlength="8000"></textarea></div>
- <h2>Attachments</h2><div id="pilotExistingAttachments" class="photos"></div><label for="pilotExistingFiles">Add photos</label><input id="pilotExistingFiles" type="file" accept="image/jpeg,image/png,image/webp" multiple><button id="pilotExistingUpload">Upload photos</button>
- <div class="actions"><button id="pilotExistingComplete" class="primary" hidden>Complete Task</button></div>
-</section>
+      <!-- Administrator sign-in with a separate pilot key. -->
+      <section id="pilotLogin">
+        <h1>Mobile pilot</h1>
+        <p>Personal mobile access</p>
+        <p class="hint">Technician / Planner: open your personal activation link. The key below is for the pilot administrator only.</p>
+        <form id="pilotLoginForm">
+          <label for="pilotKey">Administrator access key</label>
+          <input id="pilotKey" type="password" autocomplete="off" required>
+          <label class="remember"><input id="pilotRemember" type="checkbox" checked> Keep me signed in for 30 days on this device</label>
+          <button class="primary" type="submit">Sign in</button>
+        </form>
+        <p class="hint">Use your separate pilot key. The normal CMMS password is not required here.</p>
+        <a href="/index_v2.html">Back to CMMS</a>
+      </section>
 
-</main></body></html>
+      <!-- Activate a personal device using a single-use link. -->
+      <section id="pilotActivation" hidden>
+        <h1>Activate this device</h1>
+        <p>Your administrator has provided a personal, single-use activation link.</p>
+        <form id="pilotActivationForm">
+          <label for="pilotDeviceName">Device name</label>
+          <input id="pilotDeviceName" maxlength="80" placeholder="e.g. My phone" autocomplete="off">
+          <p class="hint">Keep me signed in for 30 days on this personal device.</p>
+          <button type="submit" class="primary">Activate this device</button>
+        </form>
+        <button id="pilotActivationCancel" type="button">Cancel</button>
+      </section>
+
+      <!-- Manage invitations and signed-in devices. -->
+      <section id="pilotAccess" hidden>
+        <button id="pilotAccessBack" class="back">← My work</button>
+        <h1>Mobile access</h1>
+        <p class="hint">Selected pilot users only. Activation links expire in 15 minutes and work once.</p>
+        <form id="pilotInviteForm">
+          <label for="pilotInviteUser">User</label>
+          <select id="pilotInviteUser" required></select>
+          <button type="submit" class="primary">Create activation link</button>
+        </form>
+
+        <!-- Display the QR code and personal link after creation. -->
+        <div id="pilotInviteResult" hidden>
+          <p class="hint">Scan with the user’s phone camera, then tap Activate this device.</p>
+          <div id="pilotInviteQR" role="img" aria-label="Personal mobile activation QR code" hidden>
+          </div>
+          <label for="pilotInviteLink">Personal activation link</label>
+          <input id="pilotInviteLink" readonly>
+          <p id="pilotInviteExpiry" class="hint"></p>
+          <button type="button" id="pilotInviteCopy">Copy link</button>
+          <p class="hint">Give this link privately to the named user. Open it on their own phone.</p>
+        </div>
+        <h2>Signed-in devices</h2>
+        <button id="pilotDevicesRefresh">Refresh devices</button>
+        <div id="pilotDevices">
+        </div>
+      </section>
+
+      <!-- Show existing CMMS queues and work created in the pilot. -->
+      <section id="pilotHome" hidden>
+        <h1>What are you working on?</h1>
+        <button id="pilotManageAccess" hidden>Mobile access · Users &amp; devices</button>
+        <div class="existing-work-entry">
+          <h2>CMMS work</h2>
+          <div class="row">
+            <button id="pilotQueueOpen_today">Today <span id="pilotQueueCount_today">—</span></button>
+            <button id="pilotQueueOpen_overdue">Overdue <span id="pilotQueueCount_overdue">—</span></button>
+            <button id="pilotQueueOpen_in_progress">In Progress <span id="pilotQueueCount_in_progress">—</span></button>
+          </div>
+        </div>
+        <button class="primary wide" id="pilotNew">＋ New work</button>
+        <div class="section-title">
+          <h2>My pilot work</h2>
+          <button id="pilotRefresh">Refresh</button>
+        </div>
+        <p class="hint">Work created here also appears in the full CMMS.</p>
+        <div id="pilotItems">
+        </div>
+      </section>
+
+      <!-- Create a work item and optionally start it immediately. -->
+      <section id="pilotCreate" hidden>
+        <button class="back" id="pilotCreateBack">← My work</button>
+        <h1>New work</h1>
+        <form id="pilotCreateForm">
+          <fieldset id="pilotDraftFields">
+            <label for="pilotAssetSearch">Find asset</label>
+            <input id="pilotAssetSearch" type="search" placeholder="Model, serial or line">
+            <label for="pilotAsset">Asset *</label>
+            <select id="pilotAsset" required></select>
+            <div class="type-choice">
+              <label><input type="radio" name="pilotKind" value="BD" checked> 🔧 Breakdown</label>
+              <label><input type="radio" name="pilotKind" value="SM"> 📅 Scheduled maintenance</label>
+              <label><input type="radio" name="pilotKind" value="TASK"> 🔵 Planned task</label>
+            </div>
+
+            <!-- Choose an existing section and select or add a unit. -->
+            <div id="pilotStructure" hidden>
+              <label for="pilotSection">Section *</label>
+              <select id="pilotSection" aria-describedby="pilotStructureHelp" disabled></select>
+              <label for="pilotUnit">Unit *</label>
+              <select id="pilotUnit" disabled></select>
+              <div id="pilotNewUnitGroup" hidden>
+                <label for="pilotNewUnit">New unit *</label>
+                <input id="pilotNewUnit" maxlength="500" placeholder="Enter unit name" disabled>
+              </div>
+              <p class="hint" id="pilotStructureHelp">Select Asset → Section → Unit. Choose an existing Section. Select ＋ New unit to add a Unit with this task.</p>
+            </div>
+            <label for="pilotTitle">Title *</label>
+            <input id="pilotTitle" maxlength="200" required>
+
+            <!-- Incident time is separate from the start of service. -->
+            <div id="pilotTiming">
+              <label for="pilotAt" id="pilotAtLabel">Incident started *</label>
+              <input id="pilotAt" type="datetime-local" required>
+              <p class="hint">Your work start is recorded separately when you choose Start work.</p>
+            </div>
+            <div id="pilotDescriptionGroup">
+              <label for="pilotDescription">Description (optional)</label>
+              <textarea id="pilotDescription" rows="3" maxlength="4000" placeholder="Describe what you observed"></textarea>
+            </div>
+            <label>Photos (optional)</label>
+            <div class="row">
+              <button type="button" id="pilotTakePhoto">📷 Take photo</button>
+              <button type="button" id="pilotChoosePhoto">Choose photos</button>
+            </div>
+            <input id="pilotCamera" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" hidden>
+            <input id="pilotFiles" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden>
+            <small>Up to 5 photos, 8 MB total · JPG, PNG, WebP</small>
+            <div id="pilotDraftPhotos" class="photos">
+            </div>
+          </fieldset>
+          <div class="actions">
+            <button type="submit" id="pilotSaveOnly" data-start="false">Create</button>
+            <button type="submit" class="primary" id="pilotSaveStart" data-start="true">Create &amp; start</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Record work details, service time and photos. -->
+      <section id="pilotDetail" hidden>
+        <button class="back" id="pilotDetailBack">← My work</button>
+        <div id="pilotDetailHeading">
+        </div>
+        <div id="pilotDetailFacts" class="facts">
+        </div>
+        <div id="pilotWorkControls">
+
+          <!-- The breakdown determines the asset. Select the section and unit here. -->
+          <div id="pilotBDLocation" class="facts" hidden>
+            <h2>Work Section / Unit</h2>
+            <label for="pilotBDSection">Section *</label>
+            <select id="pilotBDSection"></select>
+            <label for="pilotBDUnit">Unit *</label>
+            <select id="pilotBDUnit"></select>
+            <div id="pilotBDNewUnitGroup" hidden>
+              <label for="pilotBDNewUnit">New unit *</label>
+              <input id="pilotBDNewUnit" maxlength="500">
+            </div>
+            <p class="hint">Asset is fixed to this BD. Choose an existing Section. New Unit is allowed.</p>
+          </div>
+          <label for="pilotNotes">Maintenance notes</label>
+          <textarea id="pilotNotes" rows="4" maxlength="8000"></textarea>
+          <button id="pilotSaveNotes">Save notes</button>
+          <label for="pilotWorkStart">Work Start</label>
+          <input id="pilotWorkStart" type="datetime-local" required>
+          <label for="pilotWorkEnd">Work End</label>
+          <input id="pilotWorkEnd" type="datetime-local" required>
+          <p class="hint">Greece time · Edit Start / End before completing.</p>
+          <div class="facts">
+            <span>Service time</span>
+            <strong id="pilotServiceTime" style="display:block;color:#8abcf3" aria-live="polite">—</strong>
+          </div>
+        </div>
+        <h2>Photos</h2>
+        <div id="pilotSavedPhotos" class="photos">
+        </div>
+        <label for="pilotMorePhotos">Add photos</label>
+        <input id="pilotMorePhotos" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+        <button id="pilotUploadPhotos">Upload selected photos</button>
+        <div class="actions">
+          <button id="pilotStart" class="primary">Start my work</button>
+          <button id="pilotComplete" class="primary">Save &amp; Complete Work</button>
+        </div>
+        <p class="hint">Completing your work does not close the BD/SM or change machine state. Use the existing CMMS details for restoration and downtime verification.</p>
+
+        <!-- Confirm restoration separately after completing the work. -->
+        <section id="pilotRestoreSection" class="facts" hidden>
+          <h2>Restore &amp; Close BD</h2>
+          <p class="hint">Your work is complete. Leave the BD In Progress, or confirm restoration below. Closing sets verified downtime equal to this work’s service time.</p>
+          <label for="pilotRestoredAt">Restored At</label>
+          <input id="pilotRestoredAt" type="datetime-local">
+          <p class="hint">Greece time · Defaults to your Work End.</p>
+          <label class="remember"><input id="pilotRestoredConfirm" type="checkbox"> I confirm the asset is restored.</label>
+          <p id="pilotDownPreview" class="hint"></p>
+          <button id="pilotRestore" class="primary">Restore &amp; Close BD</button>
+        </section>
+        <a href="/index_v2.html" target="_blank" rel="noopener">Open full CMMS</a>
+      </section>
+
+      <!-- Browse planned and individual preventive tasks. -->
+      <section id="pilotTaskQueue" hidden>
+        <button id="pilotQueueBack" class="back">← Home</button>
+        <h1 id="pilotQueueHeading">Today’s work</h1>
+        <div class="row">
+          <button id="pilotQueueTab_today">Today</button>
+          <button id="pilotQueueTab_overdue">Overdue</button>
+          <button id="pilotQueueTab_in_progress">In Progress</button>
+        </div>
+        <p class="hint">Existing Planned and individual Preventive tasks. Package, BD and SM work is excluded from this first version.</p>
+        <div class="row">
+          <button id="pilotQueueAssetsBack" hidden>← Assets</button>
+          <button id="pilotQueueRefresh">Refresh</button>
+        </div>
+        <div id="pilotQueueItems">
+        </div>
+      </section>
+
+      <!-- Review and complete a task from the CMMS queue. -->
+      <section id="pilotExistingDetail" hidden>
+        <button id="pilotExistingBack" class="back">← Work list</button>
+        <h1 id="pilotExistingTitle"></h1>
+        <div id="pilotExistingFacts" class="facts">
+        </div>
+        <p id="pilotExistingWarning" class="hint"></p>
+        <button id="pilotExistingDismiss" hidden>Dismiss changed session</button>
+
+        <!-- Finish time is calculated from start time and service minutes. -->
+        <div id="pilotExistingControls" hidden>
+          <label for="pilotExistingWorkStart">Work Start</label>
+          <input id="pilotExistingWorkStart" type="datetime-local">
+          <label for="pilotExistingMinutes">Service time (minutes)</label>
+          <input id="pilotExistingMinutes" type="number" min="0" step="1">
+          <p id="pilotExistingEstimate" class="hint"></p>
+          <p class="hint">Greece time · Finish is calculated from Start + Service time.</p>
+          <div class="facts">Service time <strong id="pilotExistingServiceTime" aria-live="polite">—</strong></div>
+          <label for="pilotExistingNotes">Maintenance notes</label>
+          <textarea id="pilotExistingNotes" rows="4" maxlength="8000"></textarea>
+        </div>
+        <h2>Attachments</h2>
+        <div id="pilotExistingAttachments" class="photos">
+        </div>
+        <label for="pilotExistingFiles">Add photos</label>
+        <input id="pilotExistingFiles" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+        <button id="pilotExistingUpload">Upload photos</button>
+        <div class="actions">
+          <button id="pilotExistingComplete" class="primary" hidden>Complete Task</button>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

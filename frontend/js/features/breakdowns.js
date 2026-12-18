@@ -5614,7 +5614,7 @@ const printDocument =
 
 <meta charset="UTF-8">
 
-<title>${code} - Breakdown Report</title>
+<title>astir-cmms_BD${String(b.id).padStart(4, "0")}Report</title>
 
 <style>
 
@@ -6513,7 +6513,16 @@ td {
     () => {
 
       setTimeout(
-        () => window.print(),
+        () => {
+          // Some browsers use the parent tab title for the suggested PDF name.
+          const previousTitle = parent.document.title;
+          parent.document.title = document.title;
+          try {
+            window.print();
+          } finally {
+            parent.document.title = previousTitle;
+          }
+        },
         250
       );
 
