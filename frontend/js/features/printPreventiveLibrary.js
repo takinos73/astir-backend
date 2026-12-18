@@ -180,7 +180,7 @@ async function printAssetPreventivePlan(serial) {
   try {
     const report = await buildCompletePreventivePlan(asset.model, asset);
     if (!report.count) { alert("Δεν υπάρχουν εργασίες στο πλάνο αυτού του Asset."); return; }
-    printHtmlInIsolatedFrame(renderCompletePreventivePlan(report));
+    printHtmlInIsolatedFrame(renderCompletePreventivePlan(report), asset.model, asset.serial_number);
   } catch (error) { alert(error.message || "Δεν δημιουργήθηκε το πλάνο."); }
 }
 
@@ -217,7 +217,11 @@ function calculatePreventivePlanMetrics(rules) {
 // =====================
 // IFRAME PRINT (BULLETPROOF)
 // =====================
-function printHtmlInIsolatedFrame(html) {
+function printHtmlInIsolatedFrame(html, model, serial) {
+  const filenamePart = value => String(value).trim().replace(/[<>:"/\\|?*\x00-\x1f]/g, "-");
+  const parts = [filenamePart(model)];
+  if (serial != null) parts.push(filenamePart(serial));
+  const reportTitle = "astir-cmms_" + parts.join("_") + "_prevPlan";
   const iframe = document.createElement("iframe");
   iframe.style.position = "fixed";
   iframe.style.right = "0";
@@ -314,12 +318,19 @@ function printHtmlInIsolatedFrame(html) {
   `);
   doc.close();
 
-  iframe.contentWindow.focus();
-  iframe.contentWindow.print();
-
-  setTimeout(() => {
-    document.body.removeChild(iframe);
-  }, 1000);
+  // Browsers may suggest the parent tab title or the frame title when saving a PDF.
+  const previousTitle = document.title;
+  try {
+    doc.title = reportTitle;
+    document.title = reportTitle;
+    iframe.contentWindow.focus();
+    iframe.contentWindow.print();
+  } finally {
+    document.title = previousTitle;
+    setTimeout(() => {
+      document.body.removeChild(iframe);
+    }, 1000);
+  }
 }
 
 
@@ -424,6 +435,6 @@ async function printModelPreventivePlan(model) {
   try {
     const report = await buildCompletePreventivePlan(model);
     if (!report.count) { alert("Δεν υπάρχουν εργασίες στο πλάνο αυτού του μοντέλου."); return; }
-    printHtmlInIsolatedFrame(renderCompletePreventivePlan(report));
+    printHtmlInIsolatedFrame(renderCompletePreventivePlan(report), model);
   } catch (error) { alert(error.message || "Δεν δημιουργήθηκε το πλάνο."); }
 }
