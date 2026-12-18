@@ -6513,16 +6513,7 @@ td {
     () => {
 
       setTimeout(
-        () => {
-          // Some browsers use the parent tab title for the suggested PDF name.
-          const previousTitle = parent.document.title;
-          parent.document.title = document.title;
-          try {
-            window.print();
-          } finally {
-            parent.document.title = previousTitle;
-          }
-        },
+        () => window.print(),
         250
       );
 

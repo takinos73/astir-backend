@@ -139,17 +139,13 @@ function openPreventiveVisitPrintFrame(html, reportTitle) {
     const cleanup = () => { clearTimeout(fallback); frame.remove(); };
     const fallback = setTimeout(cleanup, 60000);
     win.addEventListener("afterprint", cleanup, { once: true });
-    const previousTitle = document.title;
     try {
       win.document.title = reportTitle;
-      document.title = reportTitle;
       win.focus();
       win.print();
     } catch (error) {
       cleanup();
       alert("Unable to open the print dialog.");
-    } finally {
-      document.title = previousTitle;
     }
   }, { once: true });
   frame.srcdoc = "<!doctype html><html><head><meta charset='utf-8'><title>Preventive Package Visit Report</title></head><body>" + html + "</body></html>";
