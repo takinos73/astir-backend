@@ -13733,9 +13733,7 @@ async function printScheduledMaintenanceDetail() {
 
 <meta charset="UTF-8">
 
-<title>
-  ${escapeHtml(code)} - Scheduled Maintenance Report
-</title>
+<title>astir-cmms_SM${String(smId).padStart(4, "0")}Report</title>
 
 <style>
 
@@ -14369,7 +14367,16 @@ window.addEventListener(
   () => {
 
     setTimeout(
-      () => window.print(),
+      () => {
+        // Some browsers use the parent tab title for the suggested PDF name.
+        const previousTitle = parent.document.title;
+        parent.document.title = document.title;
+        try {
+          window.print();
+        } finally {
+          parent.document.title = previousTitle;
+        }
+      },
       250
     );
 
