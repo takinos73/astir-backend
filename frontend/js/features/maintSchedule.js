@@ -14418,7 +14418,7 @@ window.addEventListener(
 
    - Available only when SM status = IN_PROGRESS.
    - Checks all linked Tasks before closing.
-   - If open Tasks remain → informs user and stops.
+   - If open Tasks remain → asks for explicit release confirmation.
    - If all Tasks are Done → asks for confirmation.
    - Backend performs the final validation again.
 ========================================================= */
@@ -14462,6 +14462,47 @@ function refreshSmCloseButton() {
   closeBtn.disabled =
     smCloseInProgress;
 
+}
+
+/* Reuse the SM dialog styling. Task text is never inserted as HTML. */
+function confirmSmClose(smId, openTasks) {
+  const label = "SM-" + String(smId).padStart(5, "0");
+  if (!openTasks.length) {
+    return Promise.resolve(window.confirm(
+      "All Maintenance Tasks are completed.\n\nClose " + label + "?\n\nOK = Close SM\nCancel = Keep IN_PROGRESS"
+    ));
+  }
+  return new Promise(resolve => {
+    const dialog = document.createElement("dialog");
+    dialog.className = "sm-existing-task-dialog";
+    dialog.setAttribute("aria-labelledby", "smCloseReleaseTitle");
+    dialog.innerHTML = `<h3 id="smCloseReleaseTitle">Incomplete Maintenance Tasks</h3>
+      <p class="sm-link-context"></p>
+      <p>Incomplete tasks will return to the maintenance backlog with their original due dates and details. Completed tasks remain in this SM.</p>
+      <div class="sm-link-list"></div>
+      <div class="sm-link-actions">
+        <button type="button" class="sm-link-cancel">Cancel</button>
+        <button type="button" class="sm-link-save">Close SM &amp; Release Tasks</button>
+      </div>`;
+    dialog.querySelector(".sm-link-context").textContent =
+      label + " · " + openTasks.length + " incomplete task(s)";
+    const list = dialog.querySelector(".sm-link-list");
+    for (const task of openTasks) {
+      const row = document.createElement("p");
+      row.textContent = "#" + task.id + " · " + task.task +
+        " · Due: " + (task.due_date ? new Date(task.due_date).toLocaleString("en-GB", {timeZone: "Europe/Athens"}) : "—");
+      list.appendChild(row);
+    }
+    dialog.querySelector(".sm-link-cancel").onclick = () => dialog.close("cancel");
+    dialog.querySelector(".sm-link-save").onclick = () => dialog.close("release");
+    dialog.addEventListener("close", () => {
+      const confirmed = dialog.returnValue === "release";
+      dialog.remove();
+      resolve(confirmed);
+    }, { once: true });
+    document.body.appendChild(dialog);
+    dialog.showModal();
+  });
 }
 
 /* =====================
@@ -14586,42 +14627,8 @@ async function closeScheduledMaintenance() {
       });
 
 
-    /* =====================
-       3. OPEN TASKS EXIST
-    ===================== */
-
-    if (openTasks.length > 0) {
-
-      const taskWord =
-        openTasks.length === 1
-          ? "task is"
-          : "tasks are";
-
-
-      alert(
-        `Scheduled Maintenance cannot be closed.\n\n` +
-        `${openTasks.length} maintenance ${taskWord} still open.\n\n` +
-        `Complete all Maintenance Tasks first.`
-      );
-
-
-      return;
-    }
-
-
-    /* =====================
-       4. ALL TASKS COMPLETED
-       CONFIRM CLOSE
-    ===================== */
-
-    const confirmed =
-      window.confirm(
-        `All Maintenance Tasks are completed.\n\n` +
-        `Close SM-${String(smId).padStart(5, "0")}?\n\n` +
-        `OK = Close SM\n` +
-        `Cancel = Keep IN_PROGRESS`
-      );
-
+    /* Confirm close; explicit approval covers only these open task IDs. */
+    const confirmed = await confirmSmClose(smId, openTasks);
 
     if (!confirmed) {
       return;
@@ -14664,8 +14671,9 @@ async function closeScheduledMaintenance() {
           },
 
           body: JSON.stringify({
-            actual_close_at:
-              actualClose.toISOString()
+            actual_close_at: actualClose.toISOString(),
+            release_task_ids: openTasks.map(task => Number(task.id)),
+            technician_id: Number(localStorage.getItem(TECHNICIAN_ID_STORAGE_KEY))
           })
         }
       );
@@ -14685,8 +14693,7 @@ async function closeScheduledMaintenance() {
       ) {
 
         alert(
-          `Scheduled Maintenance cannot be closed.\n\n` +
-          `${result.open_tasks} maintenance task(s) are still open.`
+          result.error || "Open tasks changed. Refresh SM Details and try again."
         );
 
         return;
@@ -14713,6 +14720,9 @@ async function closeScheduledMaintenance() {
       smId
     );
 
+    if (result.released_task_ids?.length && typeof loadTasks === "function") {
+      await loadTasks();
+    }
 
     /*
       Refresh main incident list as well.

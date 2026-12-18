@@ -12487,9 +12487,9 @@ app.patch("/scheduled-maintenance/:id/start", async (req, res) => {
    CLOSE SCHEDULED MAINTENANCE
    ---------------------------------------------------------
    - Only an IN_PROGRESS SM can be closed.
-   - All linked Tasks must already be Done.
+   - Open one-off planned tasks may be released with explicit confirmation.
    - Records the user-selected actual close time.
-   - Does not modify Tasks or Breakdowns.
+   - Retains completed tasks, dates and execution history.
 ========================================================= */
 
 app.patch("/scheduled-maintenance/:id/close", async (req, res) => {
@@ -12575,11 +12575,7 @@ app.patch("/scheduled-maintenance/:id/close", async (req, res) => {
     const smResult =
       await client.query(
         `
-          SELECT
-            id,
-            status,
-            actual_started_at,
-            actual_closed_at
+          SELECT *
           FROM scheduled_maintenance
           WHERE id = $1
           FOR UPDATE
@@ -12643,43 +12639,67 @@ app.patch("/scheduled-maintenance/:id/close", async (req, res) => {
     }
 
 
-    /* =====================
-       4. CHECK LINKED TASKS
+    // Lock linked tasks; consent must match the exact unfinished task IDs.
+    const { rows: linkedTasks } = await client.query(
+      `SELECT id, status FROM maintenance_tasks
+       WHERE scheduled_maintenance_id = $1 AND deleted_at IS NULL
+       ORDER BY id FOR UPDATE`, [smId]
+    );
+    const openIds = linkedTasks.filter(
+      task => String(task.status || "").trim().toUpperCase() !== "DONE"
+    ).map(task => Number(task.id));
+    const requestedIds = req.body?.release_task_ids ?? [];
 
-       All active linked tasks
-       must already be Done.
-    ===================== */
-
-    const openTasksResult =
-      await client.query(
-        `
-          SELECT
-            COUNT(*)::int AS open_count
-          FROM maintenance_tasks
-          WHERE scheduled_maintenance_id = $1
-            AND deleted_at IS NULL
-            AND status <> 'Done'
-        `,
-        [smId]
-      );
-
-
-    const openCount =
-      Number(
-        openTasksResult.rows[0]?.open_count || 0
-      );
-
-
-    if (openCount > 0) {
-
+    if (!Array.isArray(requestedIds) ||
+        requestedIds.some(id => !Number.isSafeInteger(id) || id <= 0)) {
       await client.query("ROLLBACK");
+      return res.status(400).json({ error: "Invalid release task IDs." });
+    }
 
+    if (JSON.stringify([...requestedIds].sort((a,b) => a-b)) !==
+        JSON.stringify([...openIds].sort((a,b) => a-b))) {
+      await client.query("ROLLBACK");
       return res.status(409).json({
-        error:
-          "Scheduled Maintenance still has open Tasks.",
-        open_tasks: openCount
+        error: "Open tasks changed or release was not confirmed. Refresh SM Details and try again.",
+        open_tasks: openIds.length
       });
+    }
 
+    let releaseUser = null;
+    if (openIds.length) {
+      releaseUser = await smExistingTaskUser(client, req.body?.technician_id);
+      // Do not detach tasks with execution history or other active workflows.
+      const { rows: blocked } = await client.query(
+        `SELECT t.id FROM maintenance_tasks t WHERE t.id = ANY($1::int[]) AND (
+          t.is_planned IS DISTINCT FROM true OR t.breakdown_id IS NOT NULL
+          OR COALESCE(t.frequency_hours, 0) <> 0
+          OR t.status IS NULL OR t.status NOT IN ('Planned', 'Overdue')
+          OR EXISTS (SELECT 1 FROM task_executions e WHERE e.task_id = t.id)
+          OR EXISTS (SELECT 1 FROM preventive_package_visit_tasks p WHERE p.task_id = t.id)
+          OR EXISTS (SELECT 1 FROM mobile_pilot_work w WHERE w.task_id = t.id AND w.completed_at IS NULL)
+          OR EXISTS (SELECT 1 FROM mobile_pilot_existing_work w WHERE w.task_id = t.id AND w.completed_at IS NULL AND w.invalidated_at IS NULL)
+        )`, [openIds]
+      );
+      if (blocked.length) {
+        await client.query("ROLLBACK");
+        return res.status(409).json({
+          error: "Cannot release tasks with active mobile work, execution history, or incompatible links: " +
+            blocked.map(task => "#" + task.id).join(", ") + ". Resolve these tasks first."
+        });
+      }
+
+      // Keep task ID, status, due date, impact, notes and all other task data.
+      const released = await client.query(
+        `UPDATE maintenance_tasks
+         SET scheduled_maintenance_id = NULL, updated_at = NOW()
+         WHERE scheduled_maintenance_id = $1 AND id = ANY($2::int[])
+           AND deleted_at IS NULL AND status IN ('Planned', 'Overdue')
+         RETURNING id`, [smId, openIds]
+      );
+      if (released.rowCount !== openIds.length) {
+        await client.query("ROLLBACK");
+        return res.status(409).json({ error: "Tasks changed during release. Refresh and retry." });
+      }
     }
 
 
@@ -12705,11 +12725,30 @@ app.patch("/scheduled-maintenance/:id/close", async (req, res) => {
       );
 
 
+    // Record the release in the existing SM audit history before commit.
+    if (openIds.length) {
+      await client.query(
+        `INSERT INTO public.scheduled_maintenance_edit_audit
+         (scheduled_maintenance_id, edited_by_id, edited_by_name, correction_reason,
+          changed_fields, before_row, after_row, warnings)
+         VALUES ($1,$2,$3,$4,$5::jsonb,$6::jsonb,$7::jsonb,$8::jsonb)`,
+        [
+          smId, releaseUser.id, releaseUser.name,
+          "SM closed with " + openIds.length + " incomplete task(s) released to maintenance backlog. Task IDs: " + openIds.join(", "),
+          JSON.stringify(["status", "actual_closed_at"]),
+          JSON.stringify(sm),
+          JSON.stringify(closeResult.rows[0]),
+          JSON.stringify([])
+        ]
+      );
+    }
+
     await client.query("COMMIT");
 
 
     return res.json({
       success: true,
+      released_task_ids: openIds,
       scheduled_maintenance:
         closeResult.rows[0]
     });
@@ -12728,9 +12767,8 @@ app.patch("/scheduled-maintenance/:id/close", async (req, res) => {
     );
 
 
-    return res.status(500).json({
-      error:
-        "Could not close Scheduled Maintenance."
+    return res.status(err.status || 500).json({
+      error: err.status ? err.message : "Could not close Scheduled Maintenance."
     });
 
 
