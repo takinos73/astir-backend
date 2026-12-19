@@ -1683,6 +1683,9 @@ body.cmms-authenticated[data-role="admin"] .app-shell {
     display: grid;
     grid-template-columns: 145px 145px minmax(0, 1fr) minmax(170px, .65fr) 224px auto;
     & .history-filter-group, & .history-print-actions { display: contents; }
+    & .history-date-filter { display: flex; width: 100%; }
+    & #historyResetDate { background: #edf4ff; color: #214e82; }
+    & #historyResetDate:hover { background: #d6e7ff; }
     & :is(input, select, #historyDateRange, #printHistoryTableBtn) {
       width: 100%;
       height: 38px;
@@ -1707,7 +1710,7 @@ body.cmms-authenticated[data-role="admin"] .app-shell {
     }
     @media (max-width: 800px) {
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      & #historyDateRange { grid-column: 1 / -1; }
+      & .history-date-filter { grid-column: 1 / -1; }
       & #printHistoryTableBtn { grid-column: 1 / -1; }
     }
   }

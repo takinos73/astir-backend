@@ -3949,14 +3949,36 @@ body.cmms-authenticated[data-role="shift_foreman"]
   line-height: 1;
 }
 #historyOverlay .history-date-filter {
+  position: relative;
+  width: 224px;
   min-width: 0;
   max-width: 100%;
 }
 #historyOverlay #historyDateRange {
+  width: 100%;
+  padding-right: 36px;
   min-width: 0;
   max-width: 100%;
   box-sizing: border-box;
 }
+#historyOverlay #historyResetDate {
+  position: absolute;
+  right: 5px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 6px;
+  background: #29394e;
+  color: #e0edff;
+  font: 20px/26px system-ui;
+  cursor: pointer;
+}
+#historyOverlay #historyResetDate:hover { background: #405777; }
+#historyOverlay #historyDateRange:placeholder-shown + #historyResetDate { display: none; }
 @media(max-width: 640px) {
   #historyOverlay .history-filter-group { flex-wrap: wrap; max-width: 100%; }
   #historyOverlay .history-filter-group input,
