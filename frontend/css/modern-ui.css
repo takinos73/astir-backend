@@ -2175,13 +2175,18 @@ body.cmms-authenticated[data-role="admin"] .app-shell {
     grid-template-columns: repeat(auto-fill,minmax(min(100%,328px),1fr));
     & .empty { color: var(--register-muted); grid-column: 1/-1; }
     & .asset-card {
-      background: linear-gradient(110deg,white 32%,#eef5fd) top / 100% 124px no-repeat white;
+      --card-surface: linear-gradient(110deg,white 32%,#eef5fd) top / 100% 124px no-repeat white;
+      background: var(--card-surface);
       border: 1px solid #d3e0ef;
       border-radius: 14px;
       color: #162d49;
       box-shadow: 0 3px 7px #172f5006;
       cursor: pointer;
-      &:hover, &:focus-within { border-color: #9bbce7; box-shadow: 0 6px 16px #17345b12; }
+      &:hover, &:focus-within {
+        background: var(--card-surface);
+        border-color: #abc6e8;
+        box-shadow: 0 4px 12px #17345b0f;
+      }
     }
     & .asset-register-line, & .register-view { display: inline-flex; gap: 6px; align-items: center; }
     & .asset-register-line, & .asset-register-line strong { color: #476381; font-size: 11px; font-weight: 700; }
