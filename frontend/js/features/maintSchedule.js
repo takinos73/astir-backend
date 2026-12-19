@@ -13733,7 +13733,6 @@ async function printScheduledMaintenanceDetail() {
 
 <meta charset="UTF-8">
 
-<title>astir-cmms_SM${String(smId).padStart(4, "0")}Report</title>
 
 <style>
 
@@ -14360,23 +14359,6 @@ td {
 </div>
 
 
-<script>
-
-window.addEventListener(
-  "load",
-  () => {
-
-    setTimeout(
-      () => window.print(),
-      250
-    );
-
-  }
-);
-
-<\/script>
-
-
 </body>
 
 </html>
@@ -14384,15 +14366,7 @@ window.addEventListener(
     `);
 
 
-    printDocument.close();
-
-
-    printFrame.contentWindow.onafterprint =
-      () => {
-
-        printFrame.remove();
-
-      };
+    printIncidentReport(printFrame, printDocument, "SM", smId);
 
 
   } catch (err) {

@@ -5266,6 +5266,31 @@ async function closeBreakdownDetailModal() {
    PRINT BREAKDOWN DETAIL
 ========================================================= */
 
+// Both incident types use the same PDF naming convention.
+function printIncidentReport(frame, doc, type, id) {
+  const title = `astir-cmms_${type}${String(id).padStart(4, "0")}Report`;
+  const win = frame.contentWindow;
+
+  win.addEventListener("load", () => {
+    setTimeout(() => {
+      // Save as PDF may use either the tab title or the frame title.
+      const previousTitle = document.title;
+      try {
+        doc.title = title;
+        document.title = title;
+        win.focus();
+        win.print();
+      } finally {
+        document.title = previousTitle;
+        setTimeout(() => frame.remove(), 1000);
+      }
+    }, 250);
+  }, { once: true });
+
+  doc.close();
+}
+
+
 function printBreakdownDetail() {
 
   if (!currentBreakdown) {
@@ -5614,7 +5639,6 @@ const printDocument =
 
 <meta charset="UTF-8">
 
-<title>astir-cmms_BD${String(b.id).padStart(4, "0")}Report</title>
 
 <style>
 
@@ -6506,37 +6530,13 @@ td {
 </div>
 
 
-<script>
-
-  window.addEventListener(
-    "load",
-    () => {
-
-      setTimeout(
-        () => window.print(),
-        250
-      );
-
-    }
-  );
-
-<\/script>
-
 </body>
 
 </html>
   `);
 
 
-  printDocument.close();
-
-
-  printFrame.contentWindow.onafterprint =
-    () => {
-
-      printFrame.remove();
-
-    };
+  printIncidentReport(printFrame, printDocument, "BD", b.id);
 
 }
 
