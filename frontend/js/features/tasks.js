@@ -1581,7 +1581,7 @@ function viewTask(taskId) {
     : Number(task.scheduled_maintenance_id) > 0 ? "sm"
     : isPreventive(task) ? "preventive"
     : isPlannedManual(task) ? "planned" : "other";
-  el.dataset.completed = String(task.status === "Done");
+  el.dataset.taskStatus = task.status || "";
 
 
   // =====================

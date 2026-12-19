@@ -1397,7 +1397,8 @@ body.cmms-authenticated[data-role="admin"] .app-shell {
     border-color: #f4baca;
   }
   & :is(.status-today, .status-soon, .status-planned, .task-sm-parent,
-        [data-work-type=sm] .badge-type, [data-work-type=planned] .badge-type) {
+        [data-work-type=sm] .badge-type, [data-work-type=planned] .badge-type,
+        [data-task-status="Planned"] .badge-status) {
     background: var(--modern-sm-tint);
     color: var(--modern-sm-ink);
   }
@@ -1405,7 +1406,7 @@ body.cmms-authenticated[data-role="admin"] .app-shell {
     background: var(--task-blue-bg);
     color: var(--task-blue);
   }
-  & :is(.status-done, .btn-done, #taskViewDoneBtn, [data-completed=true] .badge-status) {
+  & :is(.status-done, .btn-done, #taskViewDoneBtn, [data-task-status="Done"] .badge-status) {
     background: var(--task-green-bg);
     color: var(--task-green);
     border-color: #98dec9;
@@ -1580,3 +1581,43 @@ body.cmms-authenticated[data-role="admin"] .app-shell {
     & .task-view-actions button { flex: 1 1 auto; }
   }
 }
+
+/* History uses execution types, independently of the current task status. */
+:is(#historyTable, #assetHistoryTable) tbody {
+  & tr.history-restoration {
+    --history-stripe: #ed5365;
+    --history-ink: var(--modern-bd-ink);
+    --history-tint: var(--modern-bd-tint);
+  }
+  & tr.history-planned {
+    --history-stripe: #ed9d1c;
+    --history-ink: var(--modern-sm-ink);
+    --history-tint: var(--modern-sm-tint);
+  }
+  & tr.history-preventive {
+    --history-stripe: #4285ed;
+    --history-ink: #1556ac;
+    --history-tint: #e5efff;
+  }
+  & tr:is(.history-restoration, .history-planned, .history-preventive) {
+    border-left: none;
+    & > td:first-child { border-left: 5px solid var(--history-stripe) !important; }
+    & :is(.history-breakdown-reference, .history-sm-reference, .preventive-pack-badge,
+          .asset-history-breakdown-ref, .asset-history-sm-ref, .asset-history-type-label) {
+      display: inline-block;
+      padding: 3px 7px;
+      border-radius: 6px;
+      background: var(--history-tint);
+      color: var(--history-ink);
+      border-color: var(--history-stripe);
+      font-weight: 700;
+    }
+    & .clickable-incident-reference:hover { text-decoration: underline; }
+  }
+}
+
+#historyViewOverlay #historyViewContent > .history-asset-header.history-type-preventive {
+  border-left-color: #4285ed;
+  background: linear-gradient(#4285ed20, #4285ed20), var(--bg-card, #181b22);
+}
+#historyViewOverlay .execution-view-record.history-type-preventive { --execution-accent: #86baff; }
