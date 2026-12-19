@@ -4789,7 +4789,9 @@ function renderMachineStateHistoryRow(item) {
 
 
   return `
-    <div class="machine-state-history-row">
+    <div class="machine-state-history-row"
+         data-state="${escapeBreakdownHtml(String(item.state || ""))}"
+         data-seconds="${Number(item.duration_seconds) || 0}">
 
       <div class="machine-state-history-state">
         ${formatMachineStateLabel(item.state)}

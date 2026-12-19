@@ -544,3 +544,249 @@ body.cmms-authenticated[data-role="admin"] .app-shell {
 #tab-breakdowns #breakdownsTableBody :is(.breakdown-delete-btn, .sm-delete-btn):hover {
   background: #ffdce2 !important;
 }
+
+/* Breakdown details. Type is red; lifecycle and machine state have their own colours. */
+#breakdownDetailOverlay {
+  background: #0b1c34ac;
+  padding: 0;
+  align-items: center;
+}
+
+#breakdownDetailModal[data-compact] {
+  --bd-text: #142941;
+  --bd-text-soft: #344e68;
+  --bd-muted: #516782;
+  --bd-border: #dbe4ef;
+  --bd-success: #066447;
+  --text-main: var(--bd-text);
+  --text-muted: var(--bd-muted);
+  --bg-card: #f3f7fc;
+  --bg-card-alt: white;
+  --border-subtle: var(--bd-border);
+  --accent: #165ccc;
+  color-scheme: light;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  align-items: start;
+  gap: 12px;
+  width: min(1040px, 96vw);
+  max-width: 96vw;
+  max-height: 94vh;
+  max-height: 94dvh;
+  box-sizing: border-box;
+  padding: 0 18px;
+  border: none;
+  border-radius: 17px;
+  background: #f1f5fa;
+  color: var(--bd-text);
+  font: 14px/1.45 "Segoe UI", Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  scrollbar-color: #adbed0 transparent;
+  scroll-padding-block: 125px 90px;
+}
+
+#breakdownDetailModal[data-compact] > * {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+#breakdownDetailModal .modal-header {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  margin: 0 -18px;
+  padding: 16px 22px;
+  align-items: center;
+  background: #10233c;
+  box-shadow: inset 5px 0 #ef5366;
+}
+
+#breakdownDetailModal .modal-header > div::before {
+  content: "ASTIR CMMS / BREAKDOWN";
+  display: block;
+  color: #ffabb6;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  margin-bottom: 6px;
+}
+
+#breakdownDetailModal #bd-detail-code,
+#breakdownDetailModal .status-open {
+  color: #a21830;
+  background: #ffe5ea;
+  border: none;
+}
+
+#breakdownDetailModal #bd-detail-code {
+  border-radius: 7px;
+  font-size: 19px;
+  padding: 4px 10px;
+  line-height: 1.3;
+  margin: 0;
+}
+
+#breakdownDetailModal .status-in-progress { color: #844c00; background: #fff0ca; }
+#breakdownDetailModal .status-closed { color: #066447; background: #dff7ed; }
+#breakdownDetailModal #bd-detail-asset { color: #e4efff; margin-top: 5px; }
+#breakdownDetailModal .modal-close { background: #203a59; color: white; border-color: #415d7e; flex: none; }
+#breakdownDetailModal .modal-close:hover { background: #365677; }
+
+#breakdownDetailModal > #bd-detail-title {
+  font-size: 19px;
+  margin: 0;
+}
+
+#breakdownDetailModal > #bd-detail-title::before {
+  content: "Fault";
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--bd-muted);
+}
+
+/* The expanded timing section already includes both compact values. */
+#breakdownDetailModal:has(> details[open] #bd-downtime-summary) #bd-compact-timing {
+  display: none;
+}
+
+#breakdownDetailModal > :is(.bd-fold, .machine-state-panel, .breakdown-restoration-section, .incident-media) {
+  margin: 0;
+  background: white;
+  border: 1px solid var(--bd-border);
+  border-radius: 12px;
+  padding: 13px 16px;
+  box-shadow: 0 2px 4px #172f5105;
+}
+
+#breakdownDetailModal > .bd-fold:has(#bd-downtime-summary) { order: 1; }
+#breakdownDetailModal > .incident-media { order: 2; }
+#breakdownDetailModal[data-compact] > .machine-state-panel { order: 3; grid-column: 1; }
+#breakdownDetailModal[data-compact] > .breakdown-restoration-section { order: 3; grid-column: 2; }
+#breakdownDetailModal > .bd-fold:has(#bd-closure-summary) { order: 4; }
+#breakdownDetailModal .breakdown-detail-section { padding: 8px 0 0; border: 0; }
+#breakdownDetailModal .breakdown-detail-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+#breakdownDetailModal .breakdown-detail-grid > div { padding: 0; border: 0; }
+#breakdownDetailModal .breakdown-detail-grid .breakdown-detail-value { font-weight: 600; }
+#breakdownDetailModal .breakdown-detail-label,
+#breakdownDetailModal .restoration-service-summary-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--bd-muted);
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+#breakdownDetailModal .breakdown-downtime-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(185px, 100%), 1fr));
+  gap: 10px;
+}
+
+#breakdownDetailModal .breakdown-downtime-grid > div {
+  padding: 12px;
+  border-radius: 8px;
+  background: #f2f6fb;
+}
+
+#breakdownDetailModal .breakdown-downtime-grid :is(.breakdown-detail-value, .restoration-service-summary-value) {
+  color: var(--bd-text);
+  font-weight: 650;
+  font-size: 21px;
+  margin: 0;
+}
+
+#breakdownDetailModal .breakdown-downtime-grid > div:has(#bd-detail-effective-down) { background: #e8f2ff; }
+#breakdownDetailModal .breakdown-downtime-grid #bd-detail-effective-down { color: #134e9a; }
+#breakdownDetailModal .breakdown-downtime-effective-row { flex-wrap: wrap; }
+#breakdownDetailModal .breakdown-downtime-mode { color: #08634b; opacity: 1; }
+#breakdownDetailModal .breakdown-downtime-verification { border-color: var(--bd-border); }
+#breakdownDetailModal:has(details[open] .bd-service-metric) .restoration-service-summary { display: none; }
+#breakdownDetailModal .restoration-service-summary-value { color: var(--bd-text); }
+
+#breakdownDetailModal :is(h3, .machine-state-title) {
+  color: var(--bd-text);
+  font-size: 16px;
+  font-weight: 650;
+  text-transform: none;
+  letter-spacing: normal;
+  margin: 0;
+}
+
+#breakdownDetailModal summary { color: #235e9c; padding: 3px 0; font-weight: 600; }
+#breakdownDetailModal .machine-state-panel .bd-fold { border-color: var(--bd-border); }
+#breakdownDetailModal .machine-state-totals { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 10px; }
+#breakdownDetailModal .machine-state-total { padding: 8px; }
+#breakdownDetailModal .machine-state-current { font-size: 13px; }
+#breakdownDetailModal .machine-state-history-row { grid-template-columns: auto 1fr auto; gap: 7px; font-size: 12px; }
+#breakdownDetailModal .machine-state-history-time { font-size: 12px; }
+#breakdownDetailModal .machine-state-buttons { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#breakdownDetailModal .machine-state-btn.active { color: #134e9a; border-color: #165ccc; background: #e8f2ff; }
+#breakdownDetailModal .machine-state-btn.active:disabled { opacity: 1; }
+#breakdownDetailModal .bd-state-rail { display: flex; height: 8px; border-radius: 5px; overflow: hidden; margin: 12px 0; }
+#breakdownDetailModal .bd-state-rail span { background: #94a3b8; flex-basis: 0; }
+#breakdownDetailModal .bd-state-rail [data-state="DOWN"] { background: #df5366; }
+#breakdownDetailModal .bd-state-rail [data-state="TRIAL"] { background: #e48927; }
+#breakdownDetailModal .bd-state-rail [data-state="DEGRADED"] { background: #ecc438; }
+#breakdownDetailModal .bd-state-rail [data-state="RUNNING"] { background: #20a37b; }
+
+#breakdownDetailModal .breakdown-restoration-header { flex-wrap: wrap; gap: 8px; }
+#breakdownDetailModal .restoration-task-item { background: #f6f9fd; }
+#breakdownDetailModal .restoration-task-item:hover { background: #eef5fe; }
+#breakdownDetailModal .restoration-task-main > div { min-width: 0; }
+#breakdownDetailModal .restoration-task-open-btn { color: #154e93; }
+#breakdownDetailModal .restoration-task-notes { color: #344e68; }
+#breakdownDetailModal .restoration-task-done { color: #066447; background: #dff7ed; }
+#breakdownDetailModal .breakdown-status { font-size: 11px; font-weight: 700; }
+#breakdownDetailModal :is(.task-meta, .incident-media-count, .incident-media-thumb span) { color: var(--bd-muted); }
+#breakdownDetailModal .incident-media-thumb { background: var(--bg-card); border-color: var(--bd-border); }
+#breakdownDetailModal .incident-media-head { flex-wrap: wrap; }
+#breakdownDetailModal #bd-work-status { color: #804900; background: #fff1ce; }
+
+#breakdownDetailModal .breakdown-detail-actions {
+  order: 5;
+  top: auto;
+  bottom: 0;
+  margin: 0 -18px;
+  padding: 10px 18px;
+  background: white;
+  border-top: 1px solid var(--bd-border);
+}
+
+#breakdownDetailModal .bd-detail-toolbar { flex-wrap: wrap; padding: 0; }
+#breakdownDetailModal .bd-detail-toolbar > #printBreakdownBtn,
+#breakdownDetailModal .bd-detail-toolbar > #verifyDowntimeBtn,
+#breakdownDetailModal #addRestorationTaskBtn,
+#breakdownDetailModal .incident-media-button,
+#breakdownDetailModal .restoration-task-actions > button.btn-table {
+  background: white;
+  color: #194573;
+  border: 1px solid #c8d7e8;
+  border-radius: 8px;
+  white-space: normal;
+}
+
+#breakdownDetailModal .bd-detail-toolbar > #editBreakdownBtn,
+#breakdownDetailModal #startBreakdownBtn { background: #165ccc; border-color: #165ccc; color: white; }
+#breakdownDetailModal #closeBreakdownBtn,
+#breakdownDetailModal .restoration-task-actions > button.restoration-complete-btn { background: #dff7ed; color: #066447; border: 1px solid #9edac4; }
+#breakdownDetailModal :is(#startBreakdownBtn, #closeBreakdownBtn) { min-height: 36px; box-shadow: none; }
+#breakdownDetailModal .restoration-task-actions > button.restoration-delete-btn { background: #ffe5ea; color: #a21830; border-color: #efbdc4; }
+#breakdownDetailModal button:enabled:hover { filter: brightness(.94); }
+#breakdownDetailModal :focus-visible { outline: 2px solid #3884dc; outline-offset: 2px; }
+
+@media (max-width: 850px) {
+  #breakdownDetailModal[data-compact] { grid-template-columns: minmax(0, 1fr); }
+  #breakdownDetailModal[data-compact] > .breakdown-restoration-section { grid-column: 1; }
+  #breakdownDetailModal .breakdown-detail-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #breakdownDetailModal .breakdown-detail-actions { gap: 6px; }
+  #breakdownDetailModal .bd-detail-toolbar { margin-left: 0; }
+}
+
+@media (max-width: 600px), (max-height: 620px) {
+  #breakdownDetailModal[data-compact] { padding: 0 10px; scroll-padding-block: 10px; }
+  #breakdownDetailModal .modal-header,
+  #breakdownDetailModal .breakdown-detail-actions { position: static; margin: 0 -10px; padding: 12px; }
+  #breakdownDetailModal .machine-state-history-row { grid-template-columns: 1fr auto; }
+  #breakdownDetailModal .machine-state-history-time { grid-column: 1/-1; grid-row: 2; }
+}
