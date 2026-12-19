@@ -1576,6 +1576,13 @@ function viewTask(taskId) {
       "taskViewContent"
     );
 
+  // Presentation only. Reset on each view because the dialog is reused.
+  el.dataset.workType = Number(task.breakdown_id) > 0 ? "bd"
+    : Number(task.scheduled_maintenance_id) > 0 ? "sm"
+    : isPreventive(task) ? "preventive"
+    : isPlannedManual(task) ? "planned" : "other";
+  el.dataset.completed = String(task.status === "Done");
+
 
   // =====================
   // PRINT BUTTON
