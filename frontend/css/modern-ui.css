@@ -444,17 +444,25 @@ body.cmms-authenticated[data-role="admin"] .app-shell {
   color: var(--incident-ink);
 }
 
+/* Work type colours are independent of lifecycle status. */
+:root {
+  --modern-bd-ink: #a21830;
+  --modern-bd-tint: #ffe5ea;
+  --modern-sm-ink: #854400;
+  --modern-sm-tint: #ffedc5;
+}
+
 #tab-breakdowns #breakdownsTable .breakdown-id {
-  color: #124fae;
-  background: #eaf2ff;
+  color: var(--modern-bd-ink);
+  background: var(--modern-bd-tint);
   border: 0;
   white-space: nowrap;
 }
 
 /* The existing SM identifier rules use important declarations. */
 #tab-breakdowns #breakdownsTable .sm-incident-row .breakdown-id {
-  color: #70409a !important;
-  background: #f4edff !important;
+  color: var(--modern-sm-ink) !important;
+  background: var(--modern-sm-tint) !important;
   border: 0 !important;
 }
 
