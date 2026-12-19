@@ -1,4 +1,142 @@
-/* Screen-only incident list. Keep visibility, permissions and scrolling in the base styles. */
+/* uiTheme.js enables this screen stylesheet only for admins who opt in. */
+body.cmms-authenticated[data-role="admin"] .app-shell {
+  width: 100%;
+  max-width: 1700px;
+}
+
+.app-shell > .main-tabs {
+  margin: 14px 0;
+  padding: 12px 10px;
+  gap: 4px;
+  border: 1px solid #243b55;
+  border-radius: 14px;
+  background: #10233c;
+  box-sizing: border-box;
+}
+
+/* Preserve the inline visibility rules applied by auth.js. */
+.main-tabs .main-tab {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 13px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #c6d5e8;
+  font: 500 14px/1.3 "Segoe UI", sans-serif;
+  text-align: left;
+}
+
+.main-tabs .main-tab .menu-icon {
+  display: block;
+  flex: none;
+  color: #94b1d1;
+  pointer-events: none;
+}
+
+.main-tabs .classic-technician-icon {
+  display: none;
+}
+
+.main-tabs .main-tab:hover {
+  background: #1b3656;
+  color: white;
+}
+
+.main-tabs .main-tab.active {
+  background: #23496f;
+  color: white;
+  box-shadow: inset 3px 0 #5cdbeb;
+  font-weight: 650;
+}
+
+.main-tabs .main-tab.active .menu-icon {
+  color: #83e5f4;
+}
+
+.main-tabs .main-tab:focus-visible {
+  outline: 2px solid #83e5f4;
+}
+
+@media (min-width: 1051px) {
+  body.cmms-authenticated[data-role="admin"] .app-shell {
+    display: grid;
+    grid-template-columns: 210px minmax(0, 1fr);
+    column-gap: 16px;
+  }
+
+  .app-shell > .app-header {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    margin-bottom: 14px;
+  }
+
+  .app-shell > .main-tabs {
+    grid-column: 1;
+    grid-row: 2;
+    flex-direction: column;
+    align-items: stretch;
+    align-self: start;
+    position: sticky;
+    top: 12px;
+    margin: 0;
+    max-height: calc(100vh - 60px);
+    overflow-y: auto;
+  }
+
+  /* Some existing pages have a tab ID but no tab-panel class. */
+  .app-shell > [id^="tab-"] {
+    grid-column: 2;
+    min-width: 0;
+    align-self: start;
+  }
+
+  .main-tabs #maintenanceReportsTabBtn {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 1050px) {
+  .app-shell > .main-tabs {
+    position: static;
+    flex-wrap: wrap;
+  }
+
+  .main-tabs .main-tab {
+    padding: 9px;
+    font-size: 13px;
+    gap: 6px;
+  }
+
+  .app-shell > .app-header {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .app-header .logged-user-info {
+    flex-wrap: wrap;
+    white-space: normal;
+  }
+
+  .app-header #logoutBtn {
+    width: fit-content;
+  }
+}
+
+@media (max-width: 650px) {
+  .app-shell > .main-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+
+  .main-tabs .main-tab {
+    white-space: nowrap;
+    flex: none;
+  }
+}
+
+/* Incidents */
 #tab-breakdowns {
   --incident-ink: #14263e;
   --incident-muted: #50647e;
