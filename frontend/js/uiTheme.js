@@ -217,6 +217,63 @@
 
   const setScheduledMaintenanceTheme = scheduledMaintenancePresentation();
 
+  // Both single and bulk completion reuse this dialog. Observe its opening
+  // without replacing any inputs or changing the completion handlers.
+  function completionPresentation() {
+    const overlay = document.getElementById("modalOverlay");
+    const title = overlay?.querySelector(".modal-box > h3");
+    if (!title) return () => {};
+
+    const summary = document.createElement("section");
+    summary.className = "completion-summary";
+    const badge = document.createElement("span");
+    const name = document.createElement("strong");
+    const context = document.createElement("small");
+    summary.append(badge, name, context);
+
+    function render() {
+      summary.remove();
+      if (overlay.style.display !== "flex") return;
+      if (state.bulkDoneMode) {
+        summary.dataset.kind = "bulk";
+        badge.textContent = "Bulk";
+        name.textContent = "Επιλεγμένες εργασίες · " + state.assetSelectedTaskIds.size;
+        context.textContent = "Κάθε εργασία διατηρεί τη δική της εκτιμώμενη διάρκεια.";
+      } else {
+        const matches = t => Number(t.id) === Number(state.pendingTaskId);
+        const task = state.tasksData.find(matches) || currentBreakdownTasks.find(matches);
+        if (!task) return;
+        const bd = Number(task.breakdown_id);
+        const sm = Number(task.scheduled_maintenance_id);
+        const parent = bd > 0 && bd === Number(currentBreakdown?.id) ? currentBreakdown
+          : sm > 0 && sm === Number(currentScheduledMaintenance?.id) ? currentScheduledMaintenance : null;
+        const kind = bd > 0 ? "bd" : sm > 0 ? "sm" : isPreventive(task) ? "pp"
+          : isPlannedManual(task) ? "planned" : "other";
+        summary.dataset.kind = kind;
+        badge.textContent = bd > 0 ? "BD-" + String(bd).padStart(5, "0")
+          : sm > 0 ? "SM-" + String(sm).padStart(5, "0")
+          : kind === "pp" ? "Preventive" : kind === "planned" ? "Planned" : "Task";
+        name.textContent = task.task || "Task #" + task.id;
+        const serial = task.serial_number || parent?.asset_serial;
+        context.textContent = [
+          task.machine_name || parent?.asset_model, serial && "SN: " + serial,
+          task.section, task.unit
+        ].filter(Boolean).join(" · ");
+      }
+      title.after(summary);
+    }
+
+    const observer = new MutationObserver(render);
+    return enabled => {
+      observer.disconnect();
+      if (!enabled) return summary.remove();
+      observer.observe(overlay, { attributes: true, attributeFilter: ["style"] });
+      render();
+    };
+  }
+
+  const setCompletionTheme = completionPresentation();
+
   function syncTheme() {
     let modern = false;
     try {
@@ -231,6 +288,7 @@
     theme.disabled = !modern;
     setBreakdownTheme(modern);
     setScheduledMaintenanceTheme(modern);
+    setCompletionTheme(modern);
     if (initials) initials.textContent = modern ? userInitials() : "";
     badges.disconnect();
     if (modern) {

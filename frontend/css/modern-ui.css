@@ -1958,3 +1958,125 @@ body.cmms-authenticated[data-role="admin"] .app-shell {
     & .addtask-header, & .modal-actions { position: static; }
   }
 }
+
+/* Phase 10 — Task completion. Keep the existing field order and visibility. */
+#modalOverlay .modal-box {
+  --finish-accent: #6484a6;
+  --finish-pad: clamp(14px, 3vw, 22px);
+  --finish-line: #d5e0ef;
+  &:has([data-kind=bd]) { --finish-accent: #ed5365; }
+  &:has([data-kind=sm], [data-kind=planned]) { --finish-accent: #ed9d1c; }
+  &:has([data-kind=pp]) { --finish-accent: #4285ed; }
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  column-gap: 14px;
+  width: min(670px, 94vw);
+  max-height: 94dvh;
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 0 var(--finish-pad);
+  background: white;
+  color: #142942;
+  color-scheme: light;
+  border: 1px solid var(--finish-line);
+  border-radius: 16px;
+  box-shadow: 0 24px 70px #081c3940;
+  scrollbar-color: #adbed3 #edf3fa;
+  scroll-padding-bottom: 82px;
+  & > * { grid-column: 1 / -1; min-width: 0; }
+  & > h3, & > .modal-actions {
+    margin: 0 calc(-1 * var(--finish-pad));
+    padding: 16px var(--finish-pad);
+  }
+  & > h3 {
+    color: white;
+    background: #10233c;
+    border-left: 5px solid var(--finish-accent);
+    font-size: 21px;
+  }
+  & .completion-summary {
+    background: #f5f8fc;
+    border: 1px solid var(--finish-line);
+    border-left: 4px solid var(--finish-accent);
+    border-radius: 10px;
+    margin-top: 16px;
+    padding: 14px;
+    overflow-wrap: anywhere;
+    & span {
+      display: inline-block;
+      background: #e6edf6;
+      color: #34516e;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 6px;
+    }
+    &[data-kind=bd] span { color: var(--modern-bd-ink); background: var(--modern-bd-tint); }
+    &:is([data-kind=sm], [data-kind=planned]) span { color: var(--modern-sm-ink); background: var(--modern-sm-tint); }
+    &[data-kind=pp] span { color: #1556ac; background: #e5efff; }
+    & strong { display: block; font-size: 17px; margin-top: 8px; }
+    & small { display: block; color: #506782; margin-top: 4px; }
+  }
+  & p { margin: 14px 0 6px !important; color: #344e69; font: 600 13px/1.4 "Segoe UI", sans-serif; }
+  & :is(select, input:not([type=checkbox]), textarea) {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    min-height: 41px;
+    margin: 0;
+    padding: 10px;
+    color: #142942;
+    color-scheme: light;
+    background: white;
+    border: 1px solid #bfcee0;
+    border-radius: 8px;
+    font: 14px "Segoe UI", sans-serif;
+    &::placeholder { color: #61758f; }
+  }
+  & select option { background: white; color: #142942; }
+  & :is(input, select, textarea, button):focus-visible {
+    outline: 2px solid #347be6;
+    outline-offset: 2px;
+  }
+  @media (min-width: 601px) {
+    &:has(.completion-summary:not([data-kind=bulk])) {
+      & p:has(+ #completedDateInput), & #completedDateInput { grid-column: 1; }
+      & #actualDurationGroup { grid-column: 2; grid-row: 5 / span 2; }
+    }
+  }
+  & .bd-restore-confirm {
+    padding: 12px;
+    margin: 14px 0 0;
+    color: var(--modern-bd-ink);
+    background: #fff1f3;
+    border: 1px solid #f4baca;
+    border-radius: 8px;
+    & input { accent-color: #b31e38; }
+  }
+  /* Bulk may reuse the dialog immediately after cancelling a BD completion. */
+  &:has(.completion-summary[data-kind=bulk]) .bd-restore-confirm { display: none; }
+  & > .modal-actions {
+    position: sticky;
+    bottom: 0;
+    background: white;
+    margin-top: 16px;
+    border-top: 1px solid var(--finish-line);
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    & button {
+      background: #f5f8fd;
+      color: #214e82;
+      border: 1px solid #c8d8ec;
+      border-radius: 8px;
+      padding: 10px 15px;
+      font-size: 14px;
+      &:enabled:hover { filter: brightness(.94); }
+      &:disabled { opacity: .55; cursor: not-allowed; }
+    }
+    & #confirmDone { background: #165ccc; color: white; border-color: #165ccc; }
+  }
+  @media (max-height: 560px) {
+    & > .modal-actions { position: static; }
+  }
+}
