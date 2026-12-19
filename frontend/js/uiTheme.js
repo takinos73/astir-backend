@@ -289,6 +289,7 @@
     setBreakdownTheme(modern);
     setScheduledMaintenanceTheme(modern);
     setCompletionTheme(modern);
+    if (typeof assetRegister !== "undefined") assetRegister?.setTheme(modern);
     if (initials) initials.textContent = modern ? userInitials() : "";
     badges.disconnect();
     if (modern) {

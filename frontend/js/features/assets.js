@@ -2,8 +2,149 @@
    ASSETS INDEX / ASSET MANAGEMENT
 ===================================================== */
 
-/* 🔹 LOAD ASSETS DATA */
+// Keep the register controls separate from the shared Asset View and its actions.
+const assetRegister = (() => {
+  const panel = document.getElementById("tab-assets");
+  const grid = document.getElementById("assetsCardsView");
+  const toolbar = panel?.querySelector(".filter-group");
+  const line = document.getElementById("assetLineFilter");
+  if (!toolbar || !line || !grid) return null;
 
+  const paths = {
+    all:'M3 8l9-5 9 5v9l-9 5-9-5z M3 8l9 5 9-5M12 13v9M8 5l9 5',
+    active:'M2 12h5l3-9 4 18 3-9h5',idle:'M8 5v14M16 5v14',
+    late:'M12 3L2 21h20L12 3z M12 9v5M12 17v.2',
+    search:'M20 20l-5-5M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0',
+    line:'M3 20V9l6 4V9l6 4V4h5v16zM7 17h1m4 0h1m4 0h1',
+    arrow:'M4 12h16m-6-6 6 6-6 6'
+  };
+  const icon = (k, n = 16) => `<svg width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[k]}"/></svg>`
+  const doors = Array.from({ length: 5 }, (_, j) => `<rect x="${19+17*j}" y="29" width="14" height="22" rx="1"/><path d="M${22+17*j} 34h8m-8 4h8m-8 4h8"/>`).join('')
+  const models = [
+  `<path d="M15 25h92v30H15zM36 25V15h35v10M48 15V4h8v11M8 49H2v-7h13m92 0h11v7h-11"/>${doors}`,
+    '<path d="M15 53V26h14v-9h57v36M24 28h55v21H24zM51 28v21M39 17V6h26v11M47 6V3h10v3M86 34h29v9H86M92 44v11m17-11v11M8 40h16M8 45h16"/><rect x="89" y="12" width="17" height="18" rx="2"/><path d="M92 15h11v7H92zM92 26h3m4 0h3m-17 1h4M30 33h14v11H30zm28 0h14v11H58z"/>',
+    '<path d="M9 34h98v18H9zM3 52h113v5H3zM28 34V17h46v17M35 17V8h32v9m-29 5h24m-24 5h24M85 34V12h18v22m-14-17h10v6H89z"/><circle cx="23" cy="43" r="6"/><circle cx="49" cy="43" r="6"/><circle cx="75" cy="43" r="6"/><path d="M86 40h16m-16 5h16"/>']
+
+  function drawing(model) {
+    // Illustrative equipment families, not model-specific engineering drawings.
+    const text = String(model || "").toUpperCase();
+    const i = /\bOVEN\b/.test(text) ? 0 : /\bPMC[ -]?\d/.test(text) ? 1
+      : /\bPTC[ -]?\d|\bVARNISH\b/.test(text) ? 2 : 3;
+    return `<svg class="drawing" viewBox="0 0 120 68" aria-hidden="true"><g fill="#e1edfa" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">${models[i] || '<path d="M15 54V26l27 12V24l26 14V25l18 9V10h14v44zM25 46h10m9 0h10m9 0h10M86 17h14"/>'}<path d="M20 55v6m76-6v6M6 62h108"/></g></svg>`
+  }
+
+  const modes = [
+    ["All assets", "all", () => true],
+    ["Active", "active", row => !row.idle],
+    ["Idle", "idle", row => row.idle],
+    ["With overdue", "late", row => row.overdue > 0]
+  ];
+  const metrics = document.createElement("div");
+  metrics.className = "register-metrics";
+  metrics.innerHTML = modes.map(([label, key]) =>
+    `<button type="button" class="metric-${key}">${icon(key, 21)} ${label}<strong></strong></button>`
+  ).join("");
+  const tools = document.createElement("div");
+  tools.className = "register-tools";
+  tools.innerHTML = `<label>${icon("search")}<input type="search" aria-label="Search assets"
+    placeholder="Search model, serial number, line…"></label>
+    <select aria-label="Sort assets"><option>Line / Model</option><option>Overdue first</option>
+    <option>Next 30 days · Hours ↓</option></select>`;
+  const search = tools.querySelector("input");
+  const sort = tools.querySelector("select");
+  const caption = document.createElement("div");
+  caption.className = "register-caption";
+  caption.innerHTML = '<span aria-live="polite"></span><button type="button">Clear filters</button>';
+  const empty = document.createElement("div");
+  empty.className = "empty";
+  empty.textContent = "No matching assets";
+  let mode = 0;
+  let rows = [];
+  let enabled = false;
+
+  function update() {
+    if (!enabled) return;
+    const query = search.value.trim().toLowerCase();
+    const base = rows.filter(row => row.text.includes(query));
+    modes.forEach(([, , test], i) => {
+      const button = metrics.children[i];
+      button.setAttribute("aria-pressed", String(mode === i));
+      button.querySelector("strong").textContent = base.filter(test).length;
+    });
+    const visible = base.filter(modes[mode][2]);
+    const peak = rows.reduce((max, row) => Math.max(max, row.hours), 0);
+    visible.sort((a, b) => {
+      if (sort.selectedIndex === 1) return b.overdue - a.overdue;
+      if (sort.selectedIndex === 2) return b.hours - a.hours;
+      return a.key.localeCompare(b.key, undefined, { numeric: true });
+    });
+    for (const { card, hours } of visible) {
+      card.style.setProperty("--load", (peak ? hours / peak * 100 : 0) + "%");
+      card.querySelector(".asset-card-menu").style.display = "none";
+    }
+    grid.replaceChildren(...(visible.length ? visible.map(row => row.card) : [empty]));
+    caption.firstElementChild.textContent = visible.length + " / " + rows.length +
+      " assets · " + (line.value === "all" ? "All Lines" : "Line " + line.value);
+  }
+
+  function reset() {
+    mode = 0;
+    search.value = "";
+    sort.selectedIndex = 0;
+  }
+  Array.from(metrics.children).forEach((button, i) => {
+    button.onclick = () => { mode = i; update(); };
+  });
+  search.oninput = sort.onchange = update;
+  caption.querySelector("button").onclick = () => {
+    reset();
+    line.value = "all";
+    renderAssetsCards();
+  };
+
+  function setTheme(modern) {
+    if (enabled === modern) return;
+    enabled = modern;
+    reset();
+    rows = [];
+    if (enabled) {
+      toolbar.before(metrics);
+      line.after(tools);
+      grid.before(caption);
+    } else {
+      metrics.remove();
+      tools.remove();
+      caption.remove();
+    }
+    if (grid.childElementCount) renderAssetsCards();
+  }
+
+  function add(card, asset, stats, activity) {
+    if (!enabled) return;
+    card.dataset.assetId = asset.id;
+    card.querySelector(".asset-register-line").insertAdjacentHTML("afterbegin", icon("line"));
+    card.querySelector(".asset-card-header").insertAdjacentHTML("beforeend", drawing(asset.model));
+    card.querySelector(".asset-card-actions").insertAdjacentHTML("afterbegin",
+      `<button type="button" class="register-view">Asset View ${icon("arrow")}</button>`);
+    card.querySelector(".asset-card-preventive").title = "Hours relative to the busiest asset in the selected line filter";
+    if (activity) card.querySelector(".activity").dataset.kind = activity.kind;
+    rows.push({
+      card, idle: !!asset.idle_since, overdue: stats.overdue,
+      hours: Math.max(0, Number(stats.workloadHours30d) || 0),
+      text: [asset.model, asset.serial_number, asset.line].join(" ").toLowerCase(),
+      key: [asset.line, asset.model, asset.serial_number].join(" ")
+    });
+  }
+
+  return { setTheme, add, update, begin: () => { rows = []; },
+    visibleIds: () => enabled ? new Set(Array.from(grid.querySelectorAll(".asset-card"), card => card.dataset.assetId)) : null
+  };
+})();
+
+assetRegister?.setTheme(window.currentUserRole === "admin" &&
+  document.getElementById("incidentTheme")?.disabled === false);
+
+/* Load assets data */
 async function loadAssets() {
   try {
     const res = await fetch(`${API}/assets`);
@@ -44,9 +185,11 @@ function renderAssetsCards() {
     document.getElementById("assetLineFilter")?.value || "all";
 
   wrap.innerHTML = "";
+  assetRegister?.begin();
 
   if (!Array.isArray(state.assetsData) || state.assetsData.length === 0) {
     wrap.innerHTML = `<div class="empty">No assets</div>`;
+    assetRegister?.update();
     return;
   }
 
@@ -56,6 +199,7 @@ function renderAssetsCards() {
 
   if (filteredAssets.length === 0) {
     wrap.innerHTML = `<div class="empty">No assets for this line</div>`;
+    assetRegister?.update();
     return;
   }
 
@@ -235,6 +379,7 @@ function renderAssetsCards() {
         await refreshAssetView();
       }
     });
+      assetRegister?.add(card, a, stats, activity);
       wrap.appendChild(card);
     });
 
@@ -246,6 +391,7 @@ function renderAssetsCards() {
   if (typeof applyRolePermissions === "function") {
     applyRolePermissions();
   }
+  assetRegister?.update();
 }
 
 /* =====================
@@ -270,6 +416,7 @@ function getLastActivityForAsset(serial) {
   const execType = getExecutionType(last);
 
   return {
+    kind: execType,
     is_breakdown:
       execType === "restoration" ||
       execType === "unplanned",
@@ -1851,11 +1998,13 @@ async function setAllAssetsIdle() {
   );
 
   // Από αυτά, μόνο όσα δεν είναι ήδη idle
+  const idleScope = assetRegister?.visibleIds();
   const assetsToIdle = visibleAssets.filter(
-    asset => !asset.idle_since
+    asset => !asset.idle_since && (!idleScope || idleScope.has(String(asset.id)))
   );
 
   if (assetsToIdle.length === 0) {
+    if (idleScope) return alert("No visible active assets to set idle.");
     alert(
       selectedLine === "all"
         ? "All assets are already idle."
@@ -1867,7 +2016,7 @@ async function setAllAssetsIdle() {
   const scopeLabel =
     selectedLine === "all"
       ? "ALL visible assets"
-      : `assets in Line ${selectedLine}`;
+      : `${idleScope ? "visible " : ""}assets in Line ${selectedLine}`;
 
   const ok = confirm(
     `Set ${scopeLabel} to IDLE?\n\n` +
@@ -1980,11 +2129,13 @@ async function resumeAllAssets() {
   );
 
   // Μόνο όσα είναι πραγματικά IDLE
+  const resumeScope = assetRegister?.visibleIds();
   const assetsToResume = visibleAssets.filter(
-    asset => !!asset.idle_since
+    asset => !!asset.idle_since && (!resumeScope || resumeScope.has(String(asset.id)))
   );
 
   if (assetsToResume.length === 0) {
+    if (resumeScope) return alert("No visible idle assets to resume.");
     alert(
       selectedLine === "all"
         ? "No idle assets to resume."
@@ -1997,7 +2148,7 @@ async function resumeAllAssets() {
   const scopeLabel =
     selectedLine === "all"
       ? "ALL visible idle assets"
-      : `idle assets in Line ${selectedLine}`;
+      : `${resumeScope ? "visible " : ""}idle assets in Line ${selectedLine}`;
 
   /* =====================
     CONFIRM RESUME
