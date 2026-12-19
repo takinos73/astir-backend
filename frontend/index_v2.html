@@ -18,7 +18,7 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
   <link id="incidentTheme" rel="stylesheet" href="./css/modern-ui.css" media="screen" disabled>
   <style>
-    .main-tab .menu-icon { display: none; }
+    .main-tab .menu-icon, .modern-header-only { display: none; }
     #incidentAppearance[hidden] { display: none; }
     #incidentAppearance select {
       width: auto;
@@ -1344,9 +1344,13 @@
 
   <div class="app-header-main">
 
+    <svg class="modern-header-only brand-mark" viewBox="0 0 42 42" aria-hidden="true">
+      <path d="M1 37 19 4h8L9 37Z" fill="#57d8ec"/>
+      <path d="m16 37 12-23 13 23h-9l-4-9-4 9Z" fill="#f3f8ff"/>
+    </svg>
     <div class="app-title">
       <span class="logo-dot"></span>
-      ASTIR CMMS
+      <span>ASTIR <span class="brand-product">CMMS</span></span>
     </div>
 
     <div class="app-subtitle">
@@ -1362,6 +1366,7 @@
       Logged in:
     </span>
 
+    <span id="userInitials" class="modern-header-only" aria-hidden="true"></span>
     <strong id="loggedTechnicianName">
       -
     </strong>
@@ -1371,7 +1376,7 @@
     </span>
 
     <span id="loggedRoleBadge">
-      Role:
+      <span class="classic-header-only">Role:</span>
       <strong id="loggedRoleText">
         -
       </strong>
@@ -1393,7 +1398,13 @@
     class="btn-secondary"
     style="display:none;"
   >
-    🚪 Logout
+    <span class="classic-header-only">🚪</span>
+    <svg class="modern-header-only" width="17" height="17" viewBox="0 0 24 24"
+         fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+         stroke-linejoin="round" aria-hidden="true">
+      <path d="M10 4H4v16h6M10 12h11m-5-5 5 5-5 5"/>
+    </svg>
+    Logout
   </button>
 
 </header>

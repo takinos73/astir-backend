@@ -4,6 +4,7 @@
   const choice = document.getElementById("incidentThemeChoice");
   const theme = document.getElementById("incidentTheme");
   const rows = document.getElementById("breakdownsTableBody");
+  const initials = document.getElementById("userInitials");
   if (!control || !choice || !theme || !rows) return;
 
   function adminPreferenceKey() {
@@ -13,6 +14,14 @@
     const id = localStorage.getItem("cmmsTechnicianId");
     if (!id || localStorage.getItem("cmmsRole") !== "admin") return null;
     return "astir.incidents.theme." + id;
+  }
+
+  function userInitials() {
+    const name = document.getElementById("loggedTechnicianName")?.textContent || "";
+    const parts = name.match(/\p{L}+/gu) || [];
+    if (!parts.length) return "A";
+    const last = parts.length > 1 ? parts[parts.length - 1][0] : "";
+    return (parts[0][0] + last).toUpperCase();
   }
 
   // Scheduled maintenance rows render a text label without a status class.
@@ -37,6 +46,7 @@
     control.hidden = !activeKey;
     choice.value = modern ? "modern" : "classic";
     theme.disabled = !modern;
+    if (initials) initials.textContent = modern ? userInitials() : "";
     badges.disconnect();
     if (modern) {
       styleScheduledBadges();
