@@ -1,0 +1,114 @@
+<meta charset="utf-8">
+<style>
+#astir{--paper:light-dark(#fff,#192434);--bg:light-dark(#f2f5f9,#101a27);--ink:light-dark(#14263e,#eff5fe);--soft:light-dark(#566980,#a9bad0);--line:light-dark(#dce4ed,#314055);--link:light-dark(#1257b8,#85b9ff);display:grid;grid-template-columns:176px minmax(0,1fr);background:var(--bg);color:var(--ink);font:13px/1.45 'Segoe UI',sans-serif;border-radius:14px;overflow:hidden;font-variant-numeric:tabular-nums;container-type:inline-size}
+#astir *{box-sizing:border-box}
+#astir aside{background:#10233c;color:#c2d0e3;padding:22px 12px}
+#astir aside div,#astir header,#astir .bar,#astir .tools,#astir label{display:flex;align-items:center;gap:10px}
+#astir aside div{padding:10px;border-radius:7px}
+#astir aside .brand{font-size:18px;font-weight:750;color:white;letter-spacing:1px;padding:0 6px 12px;gap:6px}
+#astir .brand span{color:#8ed8eb;font-size:12px}
+#astir aside small{display:block;color:#93a9c5;letter-spacing:1.6px;font-size:10px;margin:26px 10px 6px}
+#astir aside .active{background:#25486e;color:white;box-shadow:inset 3px 0 #5cdbeb;font-weight:600}
+#astir header{background:var(--paper);padding:14px 22px;border-bottom:1px solid var(--line);color:var(--soft);font-size:12px}
+#astir header b{margin-left:auto;background:var(--bg);padding:7px;border-radius:50%;color:var(--link)}
+#astir article{padding:22px}
+#astir .bar,#astir .tools{justify-content:space-between;flex-wrap:wrap}
+#astir h1{font-size:25px;letter-spacing:-.7px;margin:0;color:inherit;font-weight:650}
+#astir button,#astir input,#astir select{font:inherit;color:inherit;background:var(--paper);border:1px solid var(--line);border-radius:7px;padding:8px 11px;min-width:0}
+#astir button{cursor:pointer}
+#astir .new{background:var(--action,#165ccc);border:none;color:white;font-weight:600;padding:10px 14px}
+#astir .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:19px 0}
+#astir .stats button{text-align:left;color:var(--soft);padding:12px 14px;font-size:12px}
+#astir .stats strong{font-size:24px;color:var(--ink);display:block;margin-top:3px}
+#astir .stats button[aria-pressed=true]{border-color:var(--link);box-shadow:inset 0 -2px var(--link)}
+#astir .dot{display:inline-block;width:7px;height:7px;background:var(--tone);border-radius:50%;margin-right:6px}
+#astir .sheet,#astir .panel{border-radius:10px;border:1px solid var(--line);background:var(--paper);overflow:hidden}
+#astir .tools,#astir .panel{padding:14px}
+#astir label{flex:1;min-width:140px;border:1px solid var(--line);border-radius:7px;padding-left:10px;color:var(--soft)}
+#astir input{width:100%;border:0;padding-left:0;color:var(--ink)}
+#astir .row{width:100%;display:grid;grid-template-columns:1fr 2.45fr 1.35fr 1.15fr .85fr 12px;gap:8px;align-items:center;text-align:left;border:0;border-top:1px solid var(--line);border-radius:0;padding:var(--space,13px) 14px;font-size:12px}
+#astir .head{padding-block:9px;background:var(--bg);color:var(--soft);font-weight:600}
+#astir .row b{color:var(--link)}
+#astir .row small,#astir footer{display:block;color:var(--soft);font-size:12px}
+#astir .row strong{font-size:13px;font-weight:600}
+#astir .pill{justify-self:start;padding:4px 8px;border-radius:6px;background:color-mix(in srgb,var(--tone) 11%,var(--paper));font-weight:600;font-size:11px}
+#astir button.row:hover,#astir .stats button:hover{background:var(--bg)}
+#astir footer{padding:12px 14px;border-top:1px solid var(--line)}
+#astir .panel{margin-bottom:14px;border-left:3px solid var(--link)}
+#astir .panel p{margin:8px 0 0}
+@media(max-width:890px){#astir{grid-template-columns:1fr}#astir aside{padding:12px}#astir aside>:not(.brand){display:none}#astir aside .brand{padding:0}}
+@media(max-width:650px){#astir article{padding:12px}#astir .stats{grid-template-columns:1fr 1fr}#astir .row{grid-template-columns:1fr 1fr}#astir .head,#astir .row>span:last-child{display:none}#astir .row>span:nth-child(2){grid-column:1/-1;grid-row:2}#astir .pill{grid-area:1/2;justify-self:end}#astir .row>span:nth-child(5):before{content:'Downtime · '}#astir label{flex-basis:100%}#astir header{padding:10px;flex-wrap:wrap}#astir input{font-size:16px}}
+</style>
+<div id="astir" aria-label="ASTIR CMMS">
+<aside>
+<div class="brand"><svg width="26" height="25" viewBox="0 0 26 25"><path fill="#56d5ed" d="M0 23 12 1h5L5 23z"/><path fill="white" d="M10 23 18 8l8 15h-6l-2-5-3 5z"/></svg>ASTIR <span>CMMS</span></div>
+<small>OPERATIONS</small>
+<div><i data-lucide="layout-dashboard"></i>Dashboard</div>
+<div><i data-lucide="boxes"></i>Assets</div>
+<div><i data-lucide="list-checks"></i>Tasks</div>
+<div class="active"><i data-lucide="activity"></i>Incidents</div>
+<div><i data-lucide="users"></i>Technicians</div>
+<small>REPORTING</small>
+<div><i data-lucide="chart-column"></i>Management</div>
+<div><i data-lucide="factory"></i>Production</div>
+<div><i data-lucide="clipboard-list"></i>Maintenance</div>
+<div><i data-lucide="files"></i>Audit reports</div>
+<small>RESOURCES</small>
+<div><i data-lucide="library"></i>Library</div>
+<div><i data-lucide="book-open"></i>Docs</div>
+</aside>
+<section>
+<header>Operations　/　Incidents <b>PP</b> Planner</header>
+<article>
+<div class="bar"><h1>Maintenance incidents</h1><button class="new">＋ New incident</button></div>
+<div class="stats"></div>
+<div class="panel" hidden aria-live="polite"></div>
+<div class="sheet">
+<div class="tools"><label><i data-lucide="search"></i><input type="search" aria-label="Search incidents" placeholder="Search ID, asset or fault"></label><select aria-label="Type"><option value="">All types</option><option value="BD">Breakdown</option><option value="SM">Scheduled maintenance</option></select></div>
+<div class="row head"><span>Incident</span><span>Fault / Asset</span><span>Status</span><span>Start / Plan</span><span>Downtime</span><span></span></div>
+<div class="list"></div><footer aria-live="polite"></footer>
+</div>
+</article></section></div>
+<script>
+(()=>{
+const root=document.getElementById('astir'), q=s=>root.querySelector(s);
+const rows=[
+['BD-00128','Drive motor overload','PMC500 · Line 2','Open','19 Dec','09:12','—','Motor stopped during start-up. Check the drive and motor current.'],
+['BD-00127','Air pressure loss','Filler 04 · Line 1','In progress','19 Dec','08:45','—','Inspect the pneumatic circuit and isolate the leak.'],
+['BD-00126','Label sensor fault','Labeler · Line 3','In progress','19 Dec','07:20','—','Sensor alignment under inspection.'],
+['SM-00054','Conveyor inspection','PMC400 · Line 1','Planned','20 Dec','08:00','—','Check belt tension and roller alignment.'],
+['SM-00053','Filter replacement','Compressor 01 · Utilities','Planned','21 Dec','10:00','—','Replace intake filter and inspect seals.'],
+['BD-00125','Bearing vibration','PMC500 · Line 2','Closed','18 Dec','15:30','42 min','Bearing replaced. Test run completed.'],
+['SM-00052','Weekly lubrication','Packer 02 · Line 3','Closed','18 Dec','09:00','25 min','Lubrication completed and guards checked.']];
+const states={'Open':'#e04d50','In progress':'#e79914','Planned':'#4787ed','Closed':'#17a57d'};
+let status='';
+const panel=q('.panel');
+function show(title,description){
+ panel.hidden=false;
+ panel.innerHTML='<div class="bar"><strong>'+title+'</strong><button aria-label="Close">✕</button></div><p>'+description+'</p>';
+ panel.querySelector('button').onclick=()=>panel.hidden=true;
+}
+q('.new').onclick=()=>{
+ show('New incident','<button>Breakdown</button> <button>Scheduled maintenance</button>');
+ panel.querySelectorAll('p button').forEach(b=>b.onclick=()=>show(b.textContent,'Asset · Start time · Description · Photos <br> Preview only — saving disabled.'));
+};
+function render(){
+ const term=q('input').value.trim().toLowerCase();
+ const base=rows.filter(r=>r[0].startsWith(q('select').value)&&r.slice(0,3).join(' ').toLowerCase().includes(term));
+ const visible=base.filter(r=>!status||r[3]===status);
+ q('.stats').innerHTML=Object.entries(states).map(([s,c])=>'<button aria-pressed="'+(s===status)+'" style="--tone:'+c+'"><span class="dot"></span>'+s+'<strong>'+base.filter(r=>r[3]===s).length+'</strong></button>').join('');
+ q('.stats').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{status=status===Object.keys(states)[i]?'':Object.keys(states)[i];render();q('.stats').children[i].focus()});
+ q('.list').innerHTML=visible.map(([id,f,a,s,d,t,m])=>'<button class="row"><b>'+id+'</b><span><strong>'+f+'</strong><small>'+a+'</small></span><span class="pill" style="--tone:'+states[s]+'"><span class="dot"></span>'+s+'</span><span>'+d+'<small>'+t+'</small></span><span>'+m+'</span><span>›</span></button>').join('');
+ q('.list').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{const r=visible[i];show(r[0]+' · '+r[1],r[2]+' · '+r[3]+'<br>'+r[7])});
+ q('footer').textContent=visible.length+' of '+rows.length+' incidents · Demo data';
+ panel.hidden=true;
+}
+q('input').oninput=q('select').onchange=render;render();
+const prefs={spacing:13,action:'#165ccc'};
+if(typeof Tweak!=='undefined'){
+ const t=new Tweak(root,{onChange:()=>{root.style.setProperty('--space',prefs.spacing+'px');root.style.setProperty('--action',prefs.action)}});
+ t.addSlider(prefs,'spacing',{min:7,max:18,label:'Row spacing'});
+ t.addColorPicker(prefs,'action',{label:'Primary action'});
+}
+})();
+</script>

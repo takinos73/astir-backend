@@ -1,0 +1,226 @@
+/* Screen-only incident list. Keep visibility, permissions and scrolling in the base styles. */
+#tab-breakdowns {
+  --incident-ink: #14263e;
+  --incident-muted: #50647e;
+  --incident-line: #d7e1ed;
+  --incident-blue: #165ccc;
+  color-scheme: light;
+  color: var(--incident-ink);
+  background: #f2f5f9;
+  font: 14px/1.45 "Segoe UI", Arial, sans-serif;
+  border-radius: 14px;
+  padding: clamp(10px, 1.5vw, 22px);
+  box-sizing: border-box;
+}
+
+#tab-breakdowns > .table-header {
+  background: transparent;
+  border: 0;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+#tab-breakdowns > .table-header h2 {
+  color: var(--incident-ink);
+  font-size: clamp(21px, 2vw, 26px);
+  letter-spacing: -0.5px;
+  margin: 0;
+}
+
+#tab-breakdowns :is(.docs-subtitle, .breakdown-pagination-info, .task-meta) {
+  color: var(--incident-muted);
+  opacity: 1;
+}
+
+#tab-breakdowns #newBreakdownBtn {
+  background: var(--incident-blue);
+  color: white;
+  border: 0;
+  border-radius: 8px;
+  padding: 10px 16px;
+  font: 600 14px "Segoe UI", Arial, sans-serif;
+  box-shadow: 0 2px 4px #16396620;
+}
+
+#tab-breakdowns #newBreakdownBtn:hover {
+  background: #1049a6;
+}
+
+#tab-breakdowns :is(.breakdown-filters, .breakdowns-table-scroll, .breakdown-pagination) {
+  background: white;
+  border: 1px solid var(--incident-line);
+  border-radius: 10px;
+  box-shadow: 0 2px 5px #14263e08;
+}
+
+#tab-breakdowns .breakdown-filters {
+  padding: 14px;
+  gap: 12px;
+  margin: 16px 0;
+}
+
+#tab-breakdowns .breakdown-filter-item {
+  min-width: min(155px, 100%);
+  max-width: 100%;
+}
+
+#tab-breakdowns .breakdown-filter-search {
+  flex-basis: 210px;
+}
+
+#tab-breakdowns .breakdown-filter-item label {
+  color: var(--incident-muted);
+}
+
+#tab-breakdowns .breakdown-filter-item :is(input, select) {
+  box-sizing: border-box;
+  height: 38px;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  font-family: inherit;
+  background: white;
+  color: var(--incident-ink);
+  border: 1px solid #becddd;
+  border-radius: 7px;
+}
+
+#tab-breakdowns input::placeholder {
+  color: #60728a;
+}
+
+#tab-breakdowns :is(button, input, select):focus-visible {
+  outline: 2px solid var(--incident-blue);
+  outline-offset: 2px;
+}
+
+#tab-breakdowns .breakdowns-table-scroll {
+  max-height: max(240px, calc(100vh - 410px));
+}
+
+#tab-breakdowns #breakdownsTable {
+  width: 100%;
+  margin: 0;
+  background: white;
+  border-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+#tab-breakdowns #breakdownsTable :is(th, td) {
+  padding: 12px;
+  border: 0;
+  border-bottom: 1px solid #e3eaf2;
+  vertical-align: middle;
+}
+
+#tab-breakdowns #breakdownsTable thead th {
+  background: #e9eff7;
+  color: #40546e;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+#tab-breakdowns #breakdownsTable tbody td {
+  background: white;
+  color: var(--incident-ink);
+  font-size: 13px;
+}
+
+#tab-breakdowns #breakdownsTable tbody tr:hover td {
+  background: #f0f6ff;
+}
+
+#tab-breakdowns #breakdownsTable td strong {
+  color: var(--incident-ink);
+}
+
+#tab-breakdowns #breakdownsTable .breakdown-id {
+  color: #124fae;
+  background: #eaf2ff;
+  border: 0;
+  white-space: nowrap;
+}
+
+/* The existing SM identifier rules use important declarations. */
+#tab-breakdowns #breakdownsTable .sm-incident-row .breakdown-id {
+  color: #70409a !important;
+  background: #f4edff !important;
+  border: 0 !important;
+}
+
+#tab-breakdowns .breakdown-status {
+  display: inline-flex;
+  justify-content: center;
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 5px 9px;
+  border: 0;
+  border-radius: 6px;
+  color: #425570;
+  background: #edf1f7;
+}
+
+#tab-breakdowns :is(.breakdown-status-open, [data-ui-status="OPEN"]) {
+  color: #a42131;
+  background: #ffe8ec;
+}
+
+#tab-breakdowns :is(.breakdown-status-progress, [data-ui-status="IN_PROGRESS"]) {
+  color: #855000;
+  background: #fff1ce;
+}
+
+#tab-breakdowns [data-ui-status="PLANNED"] {
+  color: #134fa4;
+  background: #e4efff;
+}
+
+#tab-breakdowns :is(.breakdown-status-closed, [data-ui-status="CLOSED"]) {
+  color: #066447;
+  background: #dff6ed;
+}
+
+#tab-breakdowns #breakdownsTable .bd-no-work {
+  background: #fff1ce;
+  color: #804900;
+}
+
+#tab-breakdowns #breakdownsTableBody :is(.breakdown-view-btn, .sm-view-btn),
+#tab-breakdowns #breakdownPagination :is(button, .breakdown-page-indicator) {
+  color: #184576;
+  background: #f4f8fd;
+  border: 1px solid #c9d8e9;
+  border-radius: 7px;
+}
+
+#tab-breakdowns #breakdownsTableBody :is(.breakdown-view-btn, .sm-view-btn):hover,
+#tab-breakdowns #breakdownPagination button:enabled:hover {
+  background: #dceaff;
+  border-color: #93b3df;
+}
+
+#tab-breakdowns .breakdown-pagination-controls {
+  flex-wrap: wrap;
+}
+
+#tab-breakdowns #breakdownsTableBody .breakdown-reopen-btn {
+  background: #fff5df;
+  color: #804900;
+  border-color: #e9c688;
+}
+
+#tab-breakdowns #breakdownsTableBody .breakdown-reopen-btn:hover {
+  background: #ffe6aa;
+}
+
+/* Preserve the destructive action's contrast against light rows. */
+#tab-breakdowns #breakdownsTableBody :is(.breakdown-delete-btn, .sm-delete-btn) {
+  color: #a42131 !important;
+  background: #fff1f3 !important;
+  border-color: #efbdc4 !important;
+}
+
+#tab-breakdowns #breakdownsTableBody :is(.breakdown-delete-btn, .sm-delete-btn):hover {
+  background: #ffdce2 !important;
+}

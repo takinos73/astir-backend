@@ -16,6 +16,21 @@
   <link rel="stylesheet" href="/css/managementDash.css">
   <link rel="stylesheet" href="/css/maintenanceReports.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+  <link id="incidentTheme" rel="stylesheet" href="./css/modern-ui.css" media="screen" disabled>
+  <style>
+    #incidentAppearance[hidden] { display: none; }
+    #incidentAppearance select {
+      width: auto;
+      margin-left: 4px;
+      padding: 5px 8px;
+      color: #eef4fc;
+      background: #192638;
+      border: 1px solid #476180;
+      border-radius: 6px;
+      font: inherit;
+    }
+    @media print { #incidentAppearance { display: none; } }
+  </style>
   <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
 </head>
 
@@ -1360,6 +1375,14 @@
         -
       </strong>
     </span>
+
+    <label id="incidentAppearance" hidden>
+      Appearance
+      <select id="incidentThemeChoice" aria-label="Incidents appearance">
+        <option value="classic">Classic</option>
+        <option value="modern">Modern</option>
+      </select>
+    </label>
 
   </div>
 
@@ -9582,6 +9605,7 @@
 
   <!-- FEATURES -->
   <script src="./js/features/auth.js" defer></script>
+  <script src="./js/uiTheme.js" defer></script>
   <script src="./js/features/analytics.js" defer></script>
   <script src="./js/features/printPreventiveLibrary.js" defer></script>
   <script src="js/features/technicians.js" defer></script>
