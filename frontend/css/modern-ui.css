@@ -798,3 +798,295 @@ body.cmms-authenticated[data-role="admin"] .app-shell {
   #breakdownDetailModal .machine-state-history-row { grid-template-columns: 1fr auto; }
   #breakdownDetailModal .machine-state-history-time { grid-column: 1/-1; grid-row: 2; }
 }
+
+/* Scheduled Maintenance details. The legacy SM stylesheet sets important
+   modal dimensions and inline colours on some dynamically created controls. */
+#scheduledMaintenanceDetailOverlay {
+  background: #0b1c34ac;
+  padding: 0;
+}
+
+#scheduledMaintenanceDetailOverlay #scheduledMaintenanceDetailModal {
+  --sm-ink: #142941;
+  --sm-muted: #516782;
+  --sm-line: #dbe4ef;
+  --sm-inset: 18px;
+  color-scheme: light;
+  background: #f1f5fa !important;
+  color: var(--sm-ink) !important;
+  width: min(1040px, 96vw) !important;
+  max-width: 96vw !important;
+  max-height: 94vh;
+  max-height: 94dvh;
+  padding: 0 var(--sm-inset) !important;
+  border: none !important;
+  border-radius: 17px !important;
+  font: 14px/1.45 "Segoe UI", Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  scrollbar-color: #adbed0 transparent;
+  scroll-padding-block: 125px 90px;
+}
+
+#scheduledMaintenanceDetailModal .modal-header,
+#scheduledMaintenanceDetailModal .sm-modern-footer {
+  position: sticky;
+  z-index: 2;
+  margin: 0 calc(-1 * var(--sm-inset));
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+#scheduledMaintenanceDetailModal .modal-header {
+  top: 0;
+  background: #10233c;
+  box-shadow: inset 5px 0 #ed9d1c;
+  padding: 16px 22px;
+}
+
+#scheduledMaintenanceDetailModal .modal-header > div::before {
+  content: "ASTIR CMMS / SCHEDULED MAINTENANCE";
+  display: block;
+  color: #ffd481;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  margin-bottom: 6px;
+}
+
+#scheduledMaintenanceDetailModal .breakdown-detail-heading { flex-wrap: wrap; }
+#scheduledMaintenanceDetailModal #sm-detail-code {
+  background: var(--modern-sm-tint);
+  color: var(--modern-sm-ink) !important;
+  padding: 4px 10px;
+  margin: 0;
+  border-radius: 7px;
+  font-size: 19px;
+}
+
+#scheduledMaintenanceDetailModal #sm-detail-status {
+  background: #e4efff;
+  color: #134fa4;
+  border: 0;
+  font-size: 11px;
+}
+
+#scheduledMaintenanceDetailModal #sm-detail-status[data-ui-status="IN_PROGRESS"] {
+  background: #fff1ce;
+  color: #855000;
+}
+
+#scheduledMaintenanceDetailModal #sm-detail-status[data-ui-status="CLOSED"],
+#scheduledMaintenanceDetailModal .restoration-task-done {
+  color: #066447;
+  background: #dff7ed;
+}
+
+#scheduledMaintenanceDetailModal #sm-detail-asset {
+  margin: 5px 0 0;
+  padding: 0;
+  color: #e4efff;
+  font-size: 13px;
+}
+
+#scheduledMaintenanceDetailModal #closeScheduledMaintenanceDetailBtn {
+  position: static !important;
+  background: #203a59 !important;
+  color: white !important;
+  border-radius: 8px;
+}
+
+#scheduledMaintenanceDetailModal > :is(.breakdown-detail-section, .incident-media, .breakdown-restoration-section) {
+  margin: 12px 0;
+  border: 1px solid var(--sm-line);
+  border-radius: 12px;
+  background: white;
+  padding: 14px 16px;
+}
+
+#scheduledMaintenanceDetailModal .breakdown-detail-label {
+  color: var(--sm-muted);
+  font: 500 12px/1.4 "Segoe UI", sans-serif;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+#scheduledMaintenanceDetailModal #sm-detail-title {
+  font-size: 19px;
+  color: var(--sm-ink);
+  margin-bottom: 10px;
+}
+
+#scheduledMaintenanceDetailModal #sm-detail-description { color: #344e68; }
+#scheduledMaintenanceDetailModal .incident-media-head { flex-wrap: wrap; }
+#scheduledMaintenanceDetailModal .incident-media-thumb { background: white; border-color: var(--sm-line); }
+#scheduledMaintenanceDetailModal :is(.incident-media-count, .incident-media-thumb span, .breakdown-empty-state) { color: var(--sm-muted); }
+#scheduledMaintenanceDetailModal h3 { margin: 0; color: var(--sm-ink); font-size: 16px; }
+
+/* Pair scheduled and actual dates without moving the original fields. */
+#scheduledMaintenanceDetailModal .breakdown-detail-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: 0;
+  gap: 0;
+}
+
+#scheduledMaintenanceDetailModal .breakdown-detail-grid > div {
+  border: 1px solid #dae6f5;
+  background: #e6effc;
+  padding: 14px;
+}
+
+#scheduledMaintenanceDetailModal .breakdown-detail-grid > div:nth-child(-n+2) {
+  background: #fff5de;
+  border-color: #f4dfb2;
+}
+
+#scheduledMaintenanceDetailModal .breakdown-detail-grid > div:nth-child(odd) {
+  border-radius: 10px 0 0 10px;
+  border-right: 0;
+}
+
+#scheduledMaintenanceDetailModal .breakdown-detail-grid > div:nth-child(even) {
+  border-radius: 0 10px 10px 0;
+  border-left: 0;
+}
+
+#scheduledMaintenanceDetailModal .breakdown-detail-grid > div:nth-child(2) { margin-right: 6px; }
+#scheduledMaintenanceDetailModal .breakdown-detail-grid > div:nth-child(3) { margin-left: 6px; }
+#scheduledMaintenanceDetailOverlay #scheduledMaintenanceDetailModal .breakdown-detail-grid .breakdown-detail-value {
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--sm-ink);
+}
+
+#scheduledMaintenanceDetailModal .breakdown-restoration-header {
+  display: block;
+  margin: 0;
+}
+
+#scheduledMaintenanceDetailModal .breakdown-restoration-header > div:first-child {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+#scheduledMaintenanceDetailModal #sm-task-summary {
+  color: #1b497a !important;
+  font-weight: 650;
+  margin: 0;
+}
+
+#scheduledMaintenanceDetailModal #sm-task-summary::before { content: none; }
+#scheduledMaintenanceDetailModal .sm-modern-progress {
+  flex-basis: 100%;
+  font-size: 12px;
+  color: var(--sm-muted);
+}
+
+#scheduledMaintenanceDetailModal progress {
+  display: block;
+  width: 100%;
+  height: 7px;
+  margin: 4px 0 9px;
+  appearance: none;
+  border: 0;
+  border-radius: 5px;
+  overflow: hidden;
+  background: #e6edf6;
+}
+
+#scheduledMaintenanceDetailModal progress::-webkit-progress-bar { background: #e6edf6; }
+#scheduledMaintenanceDetailModal progress::-webkit-progress-value { background: #168566; }
+#scheduledMaintenanceDetailModal progress::-moz-progress-bar { background: #168566; }
+#scheduledMaintenanceDetailModal #smActionBar { margin: 10px 0 0 !important; }
+#scheduledMaintenanceDetailModal #sm-maintenance-tasks { margin-top: 12px; gap: 0; color: var(--sm-muted); }
+#scheduledMaintenanceDetailModal #sm-maintenance-tasks .restoration-task-item {
+  background: white;
+  color: var(--sm-ink);
+  padding: 12px 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  border-top: 1px solid var(--sm-line);
+}
+
+#scheduledMaintenanceDetailModal #sm-maintenance-tasks .restoration-task-title {
+  margin-bottom: 4px;
+  color: #154e93;
+  overflow-wrap: anywhere;
+}
+
+#scheduledMaintenanceDetailModal #sm-maintenance-tasks .task-meta { color: var(--sm-muted); }
+#scheduledMaintenanceDetailModal .sm-modern-task summary {
+  cursor: pointer;
+  color: #235e9c;
+  padding: 6px 0 2px;
+  font-weight: 600;
+  font-size: 13px;
+}
+
+#scheduledMaintenanceDetailModal .sm-modern-task > div {
+  flex-wrap: wrap;
+  color: var(--sm-muted) !important;
+}
+
+#scheduledMaintenanceDetailModal .sm-modern-footer {
+  bottom: 0;
+  flex-wrap: wrap;
+  background: white;
+  border-top: 1px solid var(--sm-line);
+  padding: 12px var(--sm-inset);
+}
+
+#scheduledMaintenanceDetailModal .sm-modern-footer #printSmBtn { margin-right: auto; }
+#scheduledMaintenanceDetailModal button[hidden] { display: none !important; }
+#scheduledMaintenanceDetailModal :is(.sm-modern-footer, #smActionBar, .sm-modern-task, .incident-media) button:not(.incident-media-thumb) {
+  padding: 8px 12px;
+  background: white;
+  border: 1px solid #c8d7e8;
+  color: #194573;
+  border-radius: 8px;
+  min-height: 35px;
+  font-size: 13px;
+  white-space: normal;
+}
+
+#scheduledMaintenanceDetailModal #startSmBtn,
+#scheduledMaintenanceDetailModal #closeSmBtn,
+#scheduledMaintenanceDetailModal #sm-maintenance-tasks .sm-task-complete-btn {
+  background: #165ccc !important;
+  color: white !important;
+  border: 1px solid #165ccc !important;
+  margin: 0 !important;
+}
+
+#scheduledMaintenanceDetailModal #sm-maintenance-tasks .sm-modern-task button.sm-task-delete-btn {
+  background: #ffe5ea;
+  border-color: #efbdc4;
+  color: #a21830;
+}
+
+#scheduledMaintenanceDetailModal button:enabled:hover { filter: brightness(.94); }
+#scheduledMaintenanceDetailModal :focus-visible { outline: 2px solid #3884dc; outline-offset: 2px; }
+
+@media (max-width: 760px) {
+  #scheduledMaintenanceDetailOverlay #scheduledMaintenanceDetailModal { --sm-inset: 10px; }
+  #scheduledMaintenanceDetailModal .breakdown-detail-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 10px;
+  }
+  #scheduledMaintenanceDetailModal .breakdown-detail-grid > div:nth-child(n) { margin: 0; padding: 10px; }
+  #scheduledMaintenanceDetailModal .modal-header { padding: 12px; }
+  #scheduledMaintenanceDetailModal .sm-modern-footer { gap: 6px; }
+  #scheduledMaintenanceDetailModal .sm-modern-footer button { flex: 1 1 auto; }
+  #scheduledMaintenanceDetailModal #smActionBar button { width: auto; }
+}
+
+@media (max-height: 600px) {
+  #scheduledMaintenanceDetailModal .modal-header,
+  #scheduledMaintenanceDetailModal .sm-modern-footer { position: static; }
+}

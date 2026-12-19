@@ -127,6 +127,96 @@
 
   const setBreakdownTheme = breakdownPresentation();
 
+  // The SM renderer replaces its task list after every load. Reuse its live
+  // controls, including their listeners, disabled states and role checks.
+  function scheduledMaintenancePresentation() {
+    const overlay = document.getElementById("scheduledMaintenanceDetailOverlay");
+    const modal = document.getElementById("scheduledMaintenanceDetailModal");
+    const tasks = document.getElementById("sm-maintenance-tasks");
+    const summary = document.getElementById("sm-task-summary");
+    const status = document.getElementById("sm-detail-status");
+    if (!overlay || !modal || !tasks || !summary || !status) return () => {};
+
+    const footer = document.createElement("div");
+    footer.className = "sm-modern-footer";
+    const progress = document.createElement("div");
+    progress.className = "sm-modern-progress";
+    const meter = document.createElement("progress");
+    meter.setAttribute("aria-label", "Completed maintenance tasks");
+    const caption = document.createElement("span");
+    progress.append(meter, caption);
+    const positions = new Map();
+    let enabled = false;
+
+    function reset() {
+      for (const [button, marker] of positions) marker.replaceWith(button);
+      positions.clear();
+      footer.remove();
+      progress.remove();
+      delete status.dataset.uiStatus;
+      for (const fold of tasks.querySelectorAll(".sm-modern-task")) {
+        fold.replaceWith(...Array.from(fold.children).slice(1));
+      }
+    }
+
+    function render() {
+      reset();
+      if (!enabled || overlay.style.display === "none") return;
+      const cards = tasks.querySelectorAll(".restoration-task-item");
+      // The list contains plain text during loading and on error.
+      if (!cards.length && !tasks.querySelector(".breakdown-empty-state")) return;
+      status.dataset.uiStatus = status.textContent.trim().toUpperCase();
+      for (const id of ["printSmBtn", "editSmDetailsBtn", "startSmBtn", "closeSmBtn"]) {
+        const button = modal.querySelector("#" + id);
+        if (!button) continue;
+        const marker = document.createComment(id);
+        positions.set(button, marker);
+        button.before(marker);
+        footer.append(button);
+      }
+      modal.append(footer);
+      if (!cards.length) return;
+
+      const done = tasks.querySelectorAll(".restoration-task-done").length;
+      meter.max = cards.length;
+      meter.value = done;
+      caption.textContent = done + " of " + cards.length + " completed";
+      summary.after(progress);
+
+      cards.forEach((card, index) => {
+        const meta = card.querySelector(".task-meta");
+        if (!meta) return;
+        const fold = document.createElement("details");
+        fold.className = "sm-modern-task";
+        const label = document.createElement("summary");
+        label.textContent = "Task details";
+        fold.append(label);
+        // Keep the original task title clickable and its status in view.
+        while (meta.nextElementSibling) fold.append(meta.nextElementSibling);
+        fold.open = index === 0;
+        card.append(fold);
+      });
+    }
+
+    const updates = new MutationObserver(() => {
+      if (overlay.style.display !== "none") modal.scrollTop = 0;
+      render();
+    });
+    return modern => {
+      if (modern === enabled) return;
+      enabled = modern;
+      if (enabled) {
+        updates.observe(overlay, { attributes: true, attributeFilter: ["style"] });
+        updates.observe(tasks, { childList: true });
+      } else {
+        updates.disconnect();
+      }
+      render();
+    };
+  }
+
+  const setScheduledMaintenanceTheme = scheduledMaintenancePresentation();
+
   function syncTheme() {
     let modern = false;
     try {
@@ -140,6 +230,7 @@
     choice.value = modern ? "modern" : "classic";
     theme.disabled = !modern;
     setBreakdownTheme(modern);
+    setScheduledMaintenanceTheme(modern);
     if (initials) initials.textContent = modern ? userInitials() : "";
     badges.disconnect();
     if (modern) {
