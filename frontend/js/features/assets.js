@@ -60,6 +60,55 @@ const assetRegister = (() => {
   empty.textContent = "No matching assets";
   let mode = 0;
   let rows = [];
+  const pendingPhotos = new Set();
+  let activePhotos = 0;
+  let photoObserver;
+
+  function begin() {
+    rows = [];
+    photoObserver?.disconnect();
+    pendingPhotos.clear();
+  }
+
+  async function showPhoto(card) {
+    const sketch = card.querySelector(".drawing");
+    const photo = await loadEffectiveAssetPhoto(card.dataset.assetId);
+    if (!photo.hasPhoto || !photo.url || !card.isConnected) return;
+    const image = new Image();
+    image.className = "drawing register-photo";
+    image.alt = "";
+    image.src = photo.url;
+    await image.decode();
+    sketch.replaceWith(image);
+  }
+
+  function loadVisiblePhotos() {
+    for (const card of pendingPhotos) {
+      if (activePhotos >= 3) break;
+      pendingPhotos.delete(card);
+      if (!card.isConnected) continue;
+      photoObserver.unobserve(card);
+      activePhotos++;
+      showPhoto(card)
+        .catch(() => { /* Keep the sketch if the request or decoding fails. */ })
+        .finally(() => {
+          activePhotos--;
+          loadVisiblePhotos();
+        });
+    }
+  }
+
+  function observePhoto(card) {
+    if (!window.IntersectionObserver) return;
+    photoObserver ??= new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) pendingPhotos.add(entry.target);
+        else pendingPhotos.delete(entry.target);
+      }
+      loadVisiblePhotos();
+    });
+    photoObserver.observe(card);
+  }
   let enabled = false;
 
   function update() {
@@ -107,7 +156,7 @@ const assetRegister = (() => {
     enabled = modern;
     if (typeof syncAssetOverviewTheme === "function") syncAssetOverviewTheme();
     reset();
-    rows = [];
+    begin();
     if (enabled) {
       toolbar.before(metrics);
       line.after(tools);
@@ -125,6 +174,7 @@ const assetRegister = (() => {
     card.dataset.assetId = asset.id;
     card.querySelector(".asset-register-line").insertAdjacentHTML("afterbegin", icon("line"));
     card.querySelector(".asset-card-header").insertAdjacentHTML("beforeend", drawing(asset.model));
+    observePhoto(card);
     card.querySelector(".asset-card-actions").insertAdjacentHTML("afterbegin",
       `<button type="button" class="register-view">Asset View ${icon("arrow")}</button>`);
     card.querySelector(".asset-card-preventive").title = "Hours relative to the busiest asset in the selected line filter";
@@ -138,7 +188,7 @@ const assetRegister = (() => {
   }
 
   return { setTheme, add, update, drawing, get modern() { return enabled; },
-    begin: () => { rows = []; },
+    begin,
     visibleIds: () => enabled ? new Set(Array.from(grid.querySelectorAll(".asset-card"), card => card.dataset.assetId)) : null
   };
 })();
