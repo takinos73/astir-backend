@@ -105,6 +105,7 @@ const assetRegister = (() => {
   function setTheme(modern) {
     if (enabled === modern) return;
     enabled = modern;
+    if (typeof syncAssetOverviewTheme === "function") syncAssetOverviewTheme();
     reset();
     rows = [];
     if (enabled) {
@@ -136,7 +137,8 @@ const assetRegister = (() => {
     });
   }
 
-  return { setTheme, add, update, begin: () => { rows = []; },
+  return { setTheme, add, update, drawing, get modern() { return enabled; },
+    begin: () => { rows = []; },
     visibleIds: () => enabled ? new Set(Array.from(grid.querySelectorAll(".asset-card"), card => card.dataset.assetId)) : null
   };
 })();
@@ -215,7 +217,7 @@ function renderAssetsCards() {
   card.addEventListener("click", () => {
     const serial = card.dataset.serial;
     if (!serial) return;
-    openAssetViewBySerial(serial);
+    openAssetViewBySerial(serial, assetRegister?.modern ? "overview" : "active");
   });
 
   const activity = getLastActivityForAsset(a.serial_number);

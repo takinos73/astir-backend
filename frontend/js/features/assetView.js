@@ -70,7 +70,7 @@ function buildAssetViewData(serial) {
    Main entry point for opening the Asset View modal.
 ===================== */
 
-async function openAssetViewBySerial(serial) {
+async function openAssetViewBySerial(serial, initialTab = "active") {
   try {
     console.group("ASSET VIEW DEBUG");
 
@@ -269,7 +269,7 @@ async function openAssetViewBySerial(serial) {
     overlay.style.display = "flex";
     overlay.style.pointerEvents = "auto";
 
-    activateAssetTab("active");
+    activateAssetTab(initialTab === "overview" && assetRegister?.modern ? "overview" : "active");
 
     renderAssetMtbf(state.currentAssetSerial);
 
@@ -2311,6 +2311,7 @@ async function completeBulkTasks({
 // =====================
 
 function activateAssetTab(tabName) {
+  document.getElementById("assetOverviewFilter")?.remove();
 
   // ==========================================================
   // BASIC GUARD
@@ -3650,6 +3651,7 @@ function renderAssetMaintenanceTimeline() {
       </div>
     `;
 
+    syncAssetOverviewTheme();
     return;
 
   }
@@ -3856,6 +3858,8 @@ function renderAssetMaintenanceTimeline() {
         return `
           <div
             class="asset-timeline-item ${timelineClass}"
+            data-task-id="${Number(task.id)}"
+            data-work-type="${Number(task.breakdown_id) > 0 ? 'bd' : preventive ? 'pp' : 'sm'}"
             title="${taskName}"
           >
 
@@ -3928,6 +3932,7 @@ function renderAssetMaintenanceTimeline() {
     ========================================================== */
 
     initAssetMaintenanceTimelineDrag();
+    syncAssetOverviewTheme();
 
 }
 
@@ -3997,7 +4002,7 @@ function initAssetMaintenanceTimelineDrag() {
         Left mouse button only.
       */
 
-      if (event.button !== 0) {
+      if (event.button !== 0 || assetRegister?.modern) {
         return;
       }
 
@@ -4327,6 +4332,89 @@ function renderAssetViewHeader(src) {
 
   }
 
+}
+
+// Modern navigation reuses the existing tables and tab handlers. The photo
+// loader retains sole control of the image URL and fallback visibility.
+function syncAssetOverviewTheme() {
+  const panel = document.querySelector('#assetViewOverlay [data-panel="overview"]');
+  if (!panel) return;
+  const modern = assetRegister?.modern;
+  const asset = state.assetsData?.find(item =>
+    String(item.serial_number) === String(state.currentAssetSerial));
+  panel.querySelector(".asset-workload")?.remove();
+  if (modern && asset) {
+    const workload = document.createElement("div");
+    workload.className = "asset-info-item asset-workload";
+    workload.innerHTML = '<span class="asset-info-label">Next 30 days</span><strong></strong>';
+    workload.querySelector("strong").textContent = "~" + getAssetTaskStats(asset.id).workloadHours30d + " h";
+    panel.querySelector(".asset-info-health").before(workload);
+  }
+  const fallback = document.getElementById("assetOverviewImageFallback");
+  if (fallback) {
+    if (modern) {
+      const model = document.getElementById("assetOverviewModel")?.textContent;
+      fallback.innerHTML = assetRegister.drawing(model);
+    } else if (fallback.querySelector("svg")) {
+      fallback.textContent = "🏭";
+    }
+  }
+
+  const filter = document.getElementById("assetOverviewFilter");
+  if (!modern && filter) {
+    filter.remove();
+    renderAssetTasksTable(state.assetActiveTasks || []);
+  }
+
+  function link(element, action) {
+    if (!element) return;
+    if (!modern) {
+      element.removeAttribute("role");
+      element.removeAttribute("tabindex");
+      element.onclick = element.onkeydown = null;
+      return;
+    }
+    element.setAttribute("role", "button");
+    element.tabIndex = 0;
+    element.onclick = action;
+    element.onkeydown = event => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        action();
+      }
+    };
+  }
+
+  function openTasks(label, matches) {
+    const input = document.getElementById("assetTaskSearch");
+    if (input) input.value = "";
+    state.assetTaskSearchQuery = "";
+    activateAssetTab("active");
+    if (!matches) return;
+    const clear = document.createElement("button");
+    clear.id = "assetOverviewFilter";
+    clear.type = "button";
+    clear.textContent = label + " ×";
+    clear.onclick = () => activateAssetTab("active");
+    input.closest(".asset-task-search-wrap").before(clear);
+    renderAssetTasksTable(state.assetActiveTasks.filter(matches));
+  }
+
+  link(panel.querySelector(".kpi-planned"), () => openTasks());
+  link(panel.querySelector(".kpi-overdue"), () =>
+    openTasks("Overdue", task => getDueState(task) === "overdue"));
+  link(panel.querySelector(".kpi-history"), () => activateAssetTab("history"));
+  link(panel.querySelector(".summary-next-maintenance"), () => openTasks());
+  link(panel.querySelector(".summary-latest-breakdown"), () => activateAssetTab("breakdowns"));
+  link(panel.querySelector(".summary-latest-activity"), () => activateAssetTab("history"));
+  panel.querySelectorAll(".asset-timeline-item").forEach(item => {
+    const id = Number(item.dataset.taskId);
+    link(item, () => {
+      const matches = task => Number(task.id) === id;
+      if (state.assetActiveTasks.some(matches)) openTasks("Task #" + id, matches);
+      else if (!state.assetSelectedTaskIds?.size) viewTask(id);
+    });
+  });
 }
 
 // =====================
@@ -4930,6 +5018,7 @@ document
 document
   .getElementById("assetTaskSearch")
   ?.addEventListener("input", e => {
+    document.getElementById("assetOverviewFilter")?.remove();
 
     state.assetTaskSearchQuery =
       e.target.value || "";

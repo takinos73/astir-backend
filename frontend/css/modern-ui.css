@@ -2269,3 +2269,391 @@ body.cmms-authenticated[data-role="admin"] .app-shell {
     & > .filter-group .controls-row { width: 100%; }
   }
 }
+
+/* Phase 12 — Asset View. Keep the existing photo, panel, and action nodes. */
+#assetViewOverlay {
+  --av-text: #152e4c;
+  --av-muted: #526984;
+  --av-line: #d7e2ee;
+  --av-blue: #1556ac;
+  --av-pale: #e5efff;
+  --av-green: #00694f;
+  --av-mint: #def6ed;
+  --av-pad: clamp(12px, 1.6vw, 22px);
+  &.modal-overlay .modal-box.asset-view {
+    width: min(96vw, 1420px);
+    max-width: 96vw;
+    height: min(980px, 94dvh);
+    max-height: 94dvh;
+    box-sizing: border-box;
+    background: #f1f5fa;
+    color: var(--av-text);
+    color-scheme: light;
+    border: 1px solid #b5c5d9;
+    box-shadow: 0 20px 70px #081c3940;
+    border-radius: 16px;
+    padding: 0;
+    gap: 0;
+    overflow: hidden;
+    scrollbar-color: #adbed3 #edf3fa;
+    & *, & *::before, & *::after { box-sizing: border-box; }
+    & :is(button,input,select,[role=button]):focus-visible {
+      outline: 2px solid #347be6;
+      outline-offset: -2px;
+    }
+    & .asset-overview-header {
+      flex: none;
+      grid-template-columns: 116px minmax(0,1fr) auto;
+      gap: 17px;
+      padding: 14px var(--av-pad);
+      margin: 0;
+      color: white;
+      background: linear-gradient(112deg,#0e213b,#183955);
+      border: 0;
+    }
+    & .asset-overview-image-wrap {
+      width: 116px;
+      height: 80px;
+      border: 0;
+      padding: 0;
+      border-radius: 10px;
+      background: #f4f8ff;
+    }
+    & #assetOverviewImage { width: 100%; height: 100%; object-fit: contain; }
+    & #assetOverviewImageFallback {
+      width: 100%;
+      height: 100%;
+      padding: 6px;
+      background: #eaf3ff;
+      color: #4773a4;
+      & svg { width: 100%; height: 100%; }
+    }
+    & .asset-overview-title-row, & .asset-overview-context { flex-wrap: wrap; }
+    & .asset-overview-model { font-size: clamp(20px,2vw,29px); color: white; overflow-wrap: anywhere; }
+    & :is(.asset-overview-context,.asset-overview-serial,.asset-overview-separator,#assetOverviewLine) {
+      color: #c3d6e9; font-size: 13px;
+    }
+    & #assetOverviewStatus {
+      padding: 3px 9px;
+      border-radius: 20px;
+      color: #374e6b;
+      background: #e9eff6;
+      &.is-active { color: var(--av-green); background: var(--av-mint); }
+    }
+    & .asset-overview-actions button {
+      background: #234360;
+      border: 1px solid #58728d;
+      border-radius: 8px;
+      color: white;
+      min-height: 38px;
+      padding: 8px 13px;
+      box-shadow: none;
+      &:hover { background: #305e89; }
+    }
+    & #assetOverviewAddTaskBtn { background: #165ccc; border-color: #5995f8; }
+    & .asset-tabs {
+      flex: none;
+      margin: 0;
+      padding: 0 var(--av-pad);
+      background: white;
+      border-bottom: 1px solid var(--av-line);
+      gap: 18px;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      & button {
+        flex: none;
+        color: var(--av-muted);
+        padding: 14px 5px 11px;
+        opacity: 1;
+        font-size: 14px;
+        border: 0;
+        border-bottom: 3px solid transparent;
+        border-radius: 0;
+        background: transparent;
+        &:hover { background: #f4f8ff; }
+        &.active { color: #145ac4; border-color: #2368df; font-weight: 700; }
+      }
+    }
+    & .asset-tab-panel[data-panel] {
+      flex: 1 1 0;
+      padding: var(--av-pad);
+      overflow: auto;
+      gap: 14px;
+      min-width: 0;
+      min-height: 0;
+      background: transparent;
+    }
+    & :is(.asset-info-strip,.asset-kpi-card,.asset-summary-card,.asset-maintenance-timeline-card,
+          .asset-incidents-summary button,.table-card,.history-toolbar,.asset-status-legend) {
+      margin: 0;
+      border: 1px solid var(--av-line);
+      border-radius: 12px;
+      background: white;
+      box-shadow: 0 2px 6px #15396604;
+      color: var(--av-text);
+    }
+    & [role=button] { cursor: pointer; }
+    & :is(.asset-kpi-card,.asset-summary-card)[role=button]:hover {
+      background: #f7fbff;
+      border-color: #86afe7;
+    }
+    & .asset-info-strip {
+      grid-template-columns: 1fr 1fr .6fr 1.65fr 1fr 1fr 1fr 1fr;
+      gap: 10px;
+      padding: 14px 16px;
+      min-height: 78px;
+      & .asset-info-title { display: none; }
+      & > div { border: 0; min-width: 0; padding: 0; }
+      & .asset-info-item :is(strong,span:last-child) { color: var(--av-text); font-size: 13px; white-space: normal; overflow-wrap: anywhere; }
+      & #assetViewDescription { white-space: normal; overflow-wrap: anywhere; }
+    }
+    & .asset-info-label, & .asset-summary-label, & .asset-kpi-footer,
+    & .asset-maintenance-timeline-header h4 span, & .asset-timeline-meta,
+    & .asset-timeline-empty, & .asset-timeline-relative { color: var(--av-muted); font-size: 12px; }
+    & .asset-health-badge.is-good { color: var(--av-green); background: var(--av-mint); border: 0; }
+    & .asset-health-badge.is-attention { color: var(--modern-sm-ink); background: var(--modern-sm-tint); border: 0; }
+    & .asset-overview-kpis {
+      grid-template-columns: 1.4fr 1fr 1fr 1.75fr;
+      gap: 12px;
+      margin: 0;
+      & .asset-kpi-card { padding: 14px; min-height: 116px; min-width: 0; gap: 8px; }
+      & .kpi-label { color: #344e69; font-size: 12px; }
+      & .asset-kpi-icon { background: #edf4ff; color: var(--av-blue); }
+      & .asset-kpi-footer { flex-wrap: wrap; border-color: var(--av-line); }
+      & .asset-kpi-footer strong { color: var(--av-text); }
+      & .asset-kpi-line { flex-wrap: wrap; gap: 5px; }
+      & .asset-kpi-line .sep { display: none; }
+      & .asset-status { padding: 4px 7px; font-size: 12px; border-radius: 6px; border: 0; }
+      & #assetOverdueCount { color: var(--modern-bd-ink); }
+      & #assetHistoryCount { color: var(--av-green); }
+      & .kpi-reliability {
+        display: grid;
+        grid-template-columns: repeat(3,minmax(0,1fr));
+        & .asset-kpi-header { grid-column: 1/-1; }
+        & .kpi-divider { display: none; }
+        & .kpi-metric { flex-direction: column; align-items: flex-start; gap: 5px; }
+        & .kpi-metric :is(.kpi-value,.kpi-sub) { color: var(--av-text); font-size: 16px; white-space: normal; }
+      }
+    }
+    & .asset-overview-summary-row {
+      grid-template-columns: minmax(0,1fr);
+      align-content: start;
+      gap: 12px;
+      margin: 0;
+      & .asset-summary-card { min-width: 0; min-height: 0; padding: 14px; }
+      & h4 { font-size: 14px; color: var(--av-blue); border-color: var(--av-line); }
+      & .summary-latest-breakdown h4 { color: var(--modern-bd-ink); }
+      & .summary-latest-activity h4 { color: var(--av-green); }
+      & .asset-summary-content > div { grid-template-columns: 95px minmax(0,1fr); }
+      & strong { font-size: 13px; color: var(--av-text); white-space: normal; overflow-wrap: anywhere; }
+    }
+    & .asset-maintenance-timeline-card {
+      grid-area: 3 / 1;
+      min-width: 0;
+      padding: 16px;
+      align-self: start;
+      & h4 { font-size: 15px; color: var(--av-text); }
+      & #assetMaintenanceTimeline {
+        overflow: visible;
+        min-height: 0;
+        max-height: none;
+        height: auto;
+        padding: 0;
+        cursor: auto;
+      }
+      & .asset-timeline-track { display: grid; min-width: 0; grid-template-columns: minmax(0,1fr); padding: 0; gap: 8px; }
+      & .asset-timeline-line { inset: 30px auto 30px 7px; width: 2px; height: auto; background: var(--av-line); }
+      & .asset-timeline-item {
+        --tone: #ed9d1c;
+        --tint: var(--modern-sm-tint);
+        --ink: var(--modern-sm-ink);
+        width: 100%;
+        padding: 0 0 0 24px;
+        &[data-work-type=pp] { --tone: #4285ed; --tint: var(--av-pale); --ink: var(--av-blue); }
+        &[data-work-type=bd] { --tone: #ed5365; --tint: var(--modern-bd-tint); --ink: var(--modern-bd-ink); }
+        & .asset-timeline-marker { top: calc(50% - 6px); left: 2px; background: var(--tone); box-shadow: 0 0 0 1px var(--tone); border-color: white; }
+        & .asset-timeline-item-card { min-height: 0; background: #fbfdff; border: 1px solid var(--av-line); padding: 10px 12px; }
+        &:hover .asset-timeline-item-card { background: #f1f7ff; border-color: #86afe7; }
+        & .asset-timeline-type { color: var(--ink); background: var(--tint); border: 0; }
+        &.overdue .asset-timeline-type { background: var(--modern-bd-tint); color: var(--modern-bd-ink); }
+        &.overdue .asset-timeline-relative { color: var(--modern-bd-ink); }
+        & .asset-timeline-task { color: var(--av-text); white-space: normal; overflow-wrap: anywhere; font-size: 14px; }
+        & .asset-timeline-meta { flex-wrap: wrap; }
+      }
+    }
+  }
+  &.overview-mode .asset-view [data-panel=overview] {
+    /* The existing tab handler writes display:block inline for this panel. */
+    display: grid !important;
+    grid-template-columns: minmax(0,1.8fr) minmax(340px,1fr);
+    grid-auto-rows: max-content;
+    align-content: start;
+    & > :is(.asset-info-strip,.asset-overview-kpis) { grid-column: 1/-1; }
+    & .asset-overview-summary-row { grid-area: 3/2; }
+  }
+}
+
+/* Shared controls and tables in the three operational tabs. */
+#assetViewOverlay .modal-box.asset-view {
+  & :is(.asset-status-legend,.history-toolbar,.asset-incidents-toolbar) {
+    display: flex;
+    flex-wrap: wrap;
+    padding: 12px;
+    background: white;
+    border-radius: 10px;
+    border: 1px solid var(--av-line);
+    gap: 10px;
+    color: var(--av-text);
+  }
+  & :is(.asset-history-heading,.asset-incidents-heading) h4 { color: var(--av-text); }
+  & :is(.asset-history-heading p,.asset-incidents-heading p,.asset-incidents-control > span,
+        .asset-incidents-status,.asset-incidents-count,.asset-incidents-summary span,.empty) {
+    color: var(--av-muted);
+  }
+  & :is(#assetTaskSearch,#assetHistorySearch,#assetIncidentSearch,#assetIncidentPeriod,#assetIncidentStatus) {
+    color-scheme: light;
+    color: var(--av-text);
+    background: white;
+    border: 1px solid #bfcee0;
+    border-radius: 8px;
+    margin: 0;
+    min-width: 0;
+    max-width: 100%;
+    &::placeholder { color: #647995; }
+  }
+  & :is(.asset-task-search-wrap,.asset-history-search-wrap,.history-range) {
+    background: white;
+    color: var(--av-text);
+    border-color: var(--av-line);
+    max-width: 100%;
+    min-width: 0;
+  }
+  & :is(#assetIncidentsRefresh,#printAssetHistoryBtn,.asset-incidents-types button,.history-range-btn,
+        .asset-view-footer button,#assetOverviewFilter,.table-card .btn-icon,.table-card .btn-secondary) {
+    color: #214e82;
+    background: #f5f8fd;
+    border: 1px solid #c8d8ec;
+    border-radius: 7px;
+    box-shadow: none;
+    cursor: pointer;
+    &:enabled:hover { background: #e2efff; }
+  }
+  & #assetOverviewFilter { padding: 7px 10px; }
+  & .asset-incidents-summary button {
+    border-left: 4px solid #ed9d1c;
+    &:first-child { border-left-color: #ed5365; }
+    &[aria-pressed=true] { background: #eaf3ff; outline: 1px solid #628ed4; }
+  }
+  & :is(.history-range-btn.active,.asset-incidents-types [aria-pressed=true],#assetBulkDoneBtn) {
+    background: #165ccc;
+    border-color: #165ccc;
+    color: white;
+    &:enabled:hover { background: #104cae; }
+  }
+  & .table-card { min-height: 185px; flex: 1 0 185px; overflow: auto; }
+  & :is(#assetTasksTable,#assetHistoryTable,#assetBreakdownsTable) {
+    background: white;
+    min-width: 940px;
+    & th {
+      background: #e8eff8;
+      color: #425b77;
+      border-color: var(--av-line);
+      text-transform: uppercase;
+      font-size: 11px;
+      letter-spacing: .35px;
+    }
+    & tbody tr, & tbody tr:nth-child(even) { background: white; }
+    & tbody tr:hover { background: #f3f8ff; }
+    & tbody tr:has(.asset-task-checkbox:checked) { background: #e4efff; }
+    & td { color: var(--av-text); border-bottom-color: #e1eaf4; font-size: 13px; }
+    & :is(.asset-task-unit,.asset-active-title,.asset-incident-title,.asset-history-title,
+          .asset-history-note,.asset-active-due,.preventive-history-heading strong) { color: var(--av-text); }
+    & :is(.asset-task-section,.asset-active-relative-due,.task-filter small,.asset-incident-muted,
+          .asset-incident-chevron,.asset-incidents-empty,.preventive-visit-progress) { color: var(--av-muted); font-size: 12px; }
+    & .asset-task-due-overdue :is(.asset-active-due,.asset-active-relative-due) { color: var(--modern-bd-ink); }
+    & :is(.asset-incident-reference,.asset-incident-state,.status-due.overdue,.task-breakdown-parent) {
+      color: var(--modern-bd-ink); background: var(--modern-bd-tint); border-color: #f4baca;
+    }
+    & .asset-incident-state.closed { background: var(--av-mint); color: var(--av-green); border-color: #98dec9; }
+  }
+  & :is(.asset-status.preventive:not(td),.status-type,.preventive-pack-badge,.legend-item.preventive) {
+    color: var(--av-blue); background: var(--av-pale); border-color: #bed6fc;
+  }
+  & .asset-status.unplanned .status-type {
+    color: var(--modern-bd-ink); background: var(--modern-bd-tint); border-color: #f4baca;
+  }
+  & :is(.asset-status.planned:not(td),.planned .status-type,.status-due.today,.status-due.soon,
+        .asset-incident-reference.sm,.asset-incident-state.planned,.asset-incident-followup,.task-sm-parent,.legend-item.planned) {
+    color: var(--modern-sm-ink); background: var(--modern-sm-tint); border-color: #f3ca79;
+  }
+  & .legend-item {
+    --history-filter: #48627e;
+    padding: 6px 10px;
+    border-radius: 7px;
+    &.preventive { --history-filter: #1556ac; }
+    &.planned { --history-filter: #854400; }
+    &.breakdown { --history-filter: #a21830; }
+    & .dot { background: currentColor; }
+  }
+  & .asset-history-legend .legend-item {
+    color: var(--history-filter);
+    background: white;
+    border-color: var(--av-line);
+    &.active, &:hover { background: #f5f8ff; border-color: var(--history-filter); box-shadow: none; }
+  }
+  & .asset-view-footer {
+    background: white;
+    border: 0;
+    border-top: 1px solid var(--av-line);
+    border-radius: 0;
+    padding: 10px var(--av-pad);
+    margin: 0;
+    position: static;
+    flex: none;
+    & > :is(.modal-actions,.bulk-actions) {
+      background: transparent;
+      color: var(--av-text);
+      border: 0;
+      flex-wrap: wrap;
+      margin: 0;
+      padding: 0;
+      box-shadow: none;
+    }
+    & .modal-actions > button:first-child { color: #214e82; background: #f5f8fd; border: 1px solid #c8d8ec; }
+    & button { min-height: 34px; padding: 7px 12px; }
+  }
+}
+
+@media (max-width: 1100px) {
+  #assetViewOverlay.modal-overlay .modal-box.asset-view {
+    & .asset-tab-panel[data-panel=overview] {
+      grid-template-columns: minmax(0,1fr);
+      & .asset-overview-summary-row { grid-area: auto; grid-template-columns: repeat(3,minmax(0,1fr)); }
+      & .asset-maintenance-timeline-card { grid-area: auto; }
+      & .asset-summary-content > div { grid-template-columns: minmax(0,1fr); gap: 2px; }
+    }
+    & .asset-info-strip { grid-template-columns: repeat(4,minmax(0,1fr)); }
+    & .asset-overview-kpis { grid-template-columns: repeat(3,minmax(0,1fr)); }
+    & .kpi-reliability { grid-column: 1/-1; }
+  }
+}
+@media (max-width: 760px), (max-height: 580px) {
+  #assetViewOverlay.modal-overlay .modal-box.asset-view {
+    overflow: auto;
+    & .asset-overview-header { grid-template-columns: 72px minmax(0,1fr); gap: 9px; }
+    & .asset-overview-image-wrap { width: 72px; height: 58px; }
+    & .asset-overview-actions { grid-column: 1/-1; flex-wrap: wrap; }
+    & .asset-overview-actions button { min-height: 32px; font-size: 12px; }
+    & .asset-tabs { gap: 8px; }
+    & .asset-tabs button { font-size: 12px; }
+    & .asset-tab-panel[data-panel] { flex: none; overflow: visible; }
+    & .asset-tab-panel[data-panel=overview] .asset-overview-summary-row { grid-template-columns: minmax(0,1fr); }
+    & .asset-info-strip, & .asset-overview-kpis { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    & .kpi-history { grid-column: 1/-1; }
+    & .asset-overview-kpis .asset-kpi-card { padding: 10px; }
+    & .asset-incidents-summary { grid-template-columns: minmax(0,1fr); }
+    & .asset-incidents-summary button { display: flex; justify-content: space-between; align-items: center; }
+    & .table-card { flex: none; width: 100%; max-height: 60dvh; }
+    & .asset-view-footer { position: sticky; bottom: 0; z-index: 6; }
+  }
+}
