@@ -2752,7 +2752,7 @@ body.cmms-authenticated[data-role="admin"] :is(#editAssetOverlay, #addAssetOverl
     min-width: 0;
     box-sizing: border-box;
     margin: 0;
-    padding: 10px 12px;
+    padding: 8px 10px;
     border: 1px solid #c5d6e9;
     border-radius: 8px;
     background: white;
@@ -2828,5 +2828,290 @@ body.cmms-authenticated[data-role="admin"] :is(#editAssetOverlay, #addAssetOverl
   }
   @media (max-height: 500px) {
     & h3, & .modal-actions { position: static; }
+  }
+}
+
+/* Asset Overview. Keep risk levels distinct from work-order types. */
+body.cmms-authenticated[data-role="admin"] #tab-dashboard {
+  color-scheme: light;
+  color: #152e4c;
+  background: #f1f5fa;
+  padding: clamp(12px, 1.6vw, 26px);
+  border-radius: 16px;
+  min-width: 0;
+  box-sizing: border-box;
+  & .dashboard-header {
+    margin: 0 0 22px;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+  & .dashboard-title { color: #152e4c; font-size: 28px; letter-spacing: -.6px; }
+  & .dashboard-subtitle, & #dailyReport7DaysLabel, & .filter-flag, & .dashboard-toggle {
+    color: #455e7d;
+    font-size: 13px;
+  }
+  & .dashboard-subtitle::after {
+    content: "Dashboard selection · Top 12 at most · Counts reflect the selected flags";
+    display: block;
+    margin-top: 4px;
+    font-weight: 600;
+  }
+  & .dashboard-brief-actions button, & #assetDashboard .asset-actions button {
+    color: #164e90;
+    border-color: #c5d6e9;
+    background: white;
+    border-radius: 8px;
+    font-size: 13px;
+    &:hover { background: #e7f2ff; border-color: #85afe5; }
+  }
+  & #openDailyReportBtn, & #assetDashboard .asset-actions button:last-child {
+    color: white;
+    background: #165dd4;
+    border-color: #165dd4;
+    &:hover { background: #104aaa; }
+  }
+  & .dashboard-filters {
+    background: white;
+    border-color: #d5e1ef;
+    border-radius: 13px;
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+  & input[type=checkbox] { accent-color: #165dd4; }
+  & .filter-btn[data-risk] {
+    background: white;
+    color: #364f6e;
+    border: 1px solid transparent;
+    padding: 8px 10px;
+    &:hover { background: #f2f7ff; box-shadow: none; }
+    &[data-dashboard-count]::after {
+      content: attr(data-dashboard-count);
+      margin-left: 7px;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: #edf2f8;
+      font-variant-numeric: tabular-nums;
+    }
+    &.active {
+      background: #eaf2ff;
+      color: #124fae;
+      border-color: #abcafa;
+      &::after { color: white; background: #165dd4; }
+    }
+  }
+  & :focus-visible { outline: 2px solid #165dd4; outline-offset: 3px; }
+  & #assetDashboard {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 306px), 1fr));
+    margin: 0;
+    & > :not(.dashboard-card) { grid-column: 1/-1; color: #385571; }
+    & .dashboard-card {
+      --edge: #e5b61a;
+      --tone: #805c00;
+      --pale: #fff7cd;
+      &.critical { --edge: #e74259; --tone: #b51a36; --pale: #ffe9ed; }
+      &.risk { --edge: #ed8125; --tone: #a64405; --pale: #fff0df; }
+      background: white;
+      border: 1px solid #d5e1ef;
+      border-left: 4px solid var(--edge);
+      border-radius: 14px;
+      box-shadow: 0 3px 8px #18355306;
+      color: #142d4b;
+      overflow-wrap: anywhere;
+      &:hover, &:focus-within {
+        border-color: #8cadd6;
+        border-left-color: var(--edge);
+        box-shadow: 0 5px 16px #1638661a;
+      }
+    }
+    & .asset-line { color: #456388; font-weight: 700; letter-spacing: .8px; }
+    & .asset-risk-badge { color: var(--tone); background: var(--pale); border: 0; font-size: 12px; }
+    & .asset-score { color: #25415f; font-size: 13px; font-weight: 700; }
+    & .asset-title { color: #142d4b; font-size: 19px; white-space: normal; }
+    & .sn, & .metric-label, & .metric { color: #47607f; }
+    & .metric { font-size: 13px; }
+    & .metric.overdue, & .metric.soon {
+      background: #f5f8fc;
+      border: 1px solid #e3ebf5;
+      border-radius: 9px;
+      padding: 8px 4px;
+    }
+    & .metric.overdue .metric-count { color: #be213c; }
+    & .metric.soon .metric-count { color: #165bbb; }
+    & .metric.impact { font-weight: 600; }
+    & .metric.safety { color: #a81f39; }
+    & .metric.quality { color: #195dac; }
+    & .metric.impact strong { color: inherit; }
+    & .metric.mttr, & .metric.manual { grid-column: 1/-1; }
+    & .asset-actions { padding-top: 12px; border-top: 1px solid #e4ecf6; flex-wrap: wrap; }
+    & .asset-actions button { flex: 1 1 100px; }
+  }
+}
+
+/* Daily Maintenance Brief */
+body.cmms-authenticated[data-role="admin"] #dailyBriefOverlay {
+  color-scheme: light;
+  background: #10264085;
+  & .daily-brief-modal {
+    display: flex;
+    flex-direction: column;
+    width: min(1020px, 96vw);
+    max-width: 96vw;
+    max-height: 94dvh;
+    padding: 0;
+    overflow: hidden;
+    background: #f2f6fb;
+    color: #142d4b;
+    border: 0;
+    border-radius: 18px;
+    box-shadow: 0 18px 56px #10274640;
+    text-align: left;
+  }
+  & .daily-brief-header {
+    flex: none;
+    margin: 0;
+    padding: 18px 24px;
+    background: #102641;
+    border: 0;
+    align-items: center;
+    & h3 { font-size: clamp(18px, 3vw, 24px); color: white; }
+  }
+  & .daily-brief-date { font-size: 13px; color: #d5e6fa; }
+  & .daily-brief-close { flex: none; color: white; background: #244666; border-color: #537291; }
+  & .daily-brief-close:hover { background: #365b83; }
+  & .daily-brief-content {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    align-items: start;
+    min-height: 0;
+    margin: 0;
+    padding: 18px;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-color: #9cb2cb #f2f6fb;
+  }
+  & .daily-brief-section {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    background: white;
+    border: 1px solid #d5e1ef;
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin: 0;
+    font-size: 13px;
+  }
+  & #dailyBriefFocus, & #dailyBriefPulse { grid-column: 1/-1; }
+  & .daily-brief-section-header { cursor: pointer; border-radius: 5px; }
+  & .daily-brief-section-header-right { display: flex; gap: 9px; align-items: center; }
+  & .daily-brief-section-title { color: #142d4b; font-size: 16px; }
+  & .daily-brief-collapse-icon { color: #426280; font-size: 18px; }
+  & .daily-brief-count, & .daily-brief-focus-rank, & .daily-brief-focus-reason,
+  & .daily-brief-impact-quality, & .daily-brief-breakdown-count {
+    color: #195395;
+    background: #eaf2ff;
+    border: 0;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  & .daily-brief-count { padding: 2px 8px; border-radius: 6px; }
+  & .daily-brief-focus-item, & .daily-brief-critical-item,
+  & .daily-brief-reliability-item, & .daily-brief-safety-item {
+    padding: 10px 0;
+    border: 0;
+    border-top: 1px solid #e6edf6;
+    border-radius: 0;
+    background: white;
+    color: #142d4b;
+    font-size: 13px;
+    gap: 8px;
+  }
+  & .daily-brief-focus-list { gap: 0; }
+  & .daily-brief-focus-top, & .daily-brief-safety-top { flex-wrap: wrap; gap: 6px; }
+  & .daily-brief-focus-asset-link {
+    color: #124e94;
+    font-size: 14px;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  & .daily-brief-focus-asset-link:hover { text-decoration: underline; }
+  & .daily-brief-focus-reason, & .daily-brief-focus-risk { padding: 4px 8px; border-radius: 6px; font-size: 12px; }
+  & .daily-brief-focus-risk.watch { color: #795800; background: #fff7cd; }
+  & .daily-brief-focus-risk.risk, & .daily-brief-impact-due, & #dailyBriefUpcomingCount {
+    color: #914106;
+    background: #fff0d9;
+  }
+  & .daily-brief-focus-risk.critical, & .daily-brief-impact-safety, & .daily-brief-impact-both,
+  & .daily-brief-critical-days, & #dailyBriefCriticalCount, & #dailyBriefSafetyCount {
+    color: #ad1932;
+    background: #ffe8ec;
+  }
+  & .daily-brief-impact-overdue, & .daily-brief-warning { color: #ad1932; font-weight: 700; }
+  & .daily-brief-impact-overdue, & .daily-brief-impact-due { white-space: normal; font-size: 12px; }
+  & .daily-brief-good { color: #086648; }
+  & .daily-brief-main-message, & .daily-brief-metrics, & .daily-brief-critical-summary,
+  & .daily-brief-item-text, & .daily-brief-reliability-info {
+    color: #364f6e;
+    font-size: 13px;
+    line-height: 1.5;
+    & strong { color: #142d4b; }
+  }
+  & .daily-brief-focus-sub, & .daily-brief-more, & .daily-brief-muted,
+  & .daily-brief-item-location, & .daily-brief-reliability-sn {
+    color: #516986;
+    font-size: 12px;
+  }
+  & .daily-brief-safety-item { grid-template-columns: auto auto minmax(0,1fr); }
+  & :is(.daily-brief-safety-item, .daily-brief-critical-item) strong { color: #142d4b; }
+  & .daily-brief-critical-days, & .daily-brief-impact-safety, & .daily-brief-impact-quality,
+  & .daily-brief-impact-both { font-size: 12px; }
+  & .daily-brief-critical-summary::after {
+    content: "Tasks may also appear in Safety & Quality.";
+    display: block;
+    color: #516986;
+    font-size: 12px;
+    margin-top: 5px;
+  }
+  & .daily-brief-breakdown-link:hover { background: #d7e8ff; }
+  & .daily-brief-pulse-grid { grid-template-columns: repeat(4, minmax(0,1fr)); gap: 10px; }
+  & .daily-brief-pulse-item {
+    background: #f3f7fc;
+    border: 0;
+    padding: 12px;
+    border-radius: 9px;
+    & strong { color: #142d4b; font-size: 22px; }
+  }
+  & .daily-brief-pulse-label { color: #455e7d; font-size: 13px; }
+  & .daily-brief-actions {
+    flex: none;
+    justify-content: flex-end;
+    margin: 0;
+    padding: 12px 20px;
+    background: white;
+    border-top: 1px solid #d5e1ef;
+  }
+  & #dailyBriefOkBtn {
+    background: #165dd4;
+    color: white;
+    border: 0;
+    border-radius: 8px;
+    &:hover { background: #104aaa; }
+  }
+  & :focus-visible { outline: 2px solid #3482eb; outline-offset: 3px; }
+  @media (max-width: 800px) {
+    & .daily-brief-content { grid-template-columns: minmax(0,1fr); padding: 10px; gap: 10px; }
+    & .daily-brief-header, & .daily-brief-section { padding: 12px; }
+    & .daily-brief-pulse-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  }
+  @media (max-width: 520px) {
+    & .daily-brief-safety-item { grid-template-columns: auto 1fr; }
+    & .daily-brief-safety-main { grid-column: 1/-1; }
+  }
+  @media (max-height: 420px) {
+    & .daily-brief-modal { display: block; overflow: auto; }
+    & .daily-brief-content { overflow: visible; }
   }
 }

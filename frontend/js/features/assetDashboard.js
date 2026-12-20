@@ -881,6 +881,17 @@ window.renderAssetDashboard = function () {
   const container = document.getElementById("assetDashboard");
   if (!container) return;
 
+  // Counts describe the dashboard selection, not the entire asset register.
+  const riskButtons = document.querySelectorAll("#tab-dashboard .filter-btn[data-risk]");
+  const updateRiskCounts = (rows) => {
+    for (const button of riskButtons) {
+      const risk = button.dataset.risk;
+      button.dataset.dashboardCount = risk === "all"
+        ? rows.length
+        : rows.filter(row => row._risk.level === risk).length;
+    }
+  };
+
   let assets = getTopWorstAssetsDashboard();
 
   // =====================
@@ -897,6 +908,7 @@ window.renderAssetDashboard = function () {
   }
 
   if (!Array.isArray(assets) || assets.length === 0) {
+    updateRiskCounts([]);
     container.innerHTML = `<div>No assets require attention 🎉</div>`;
     return;
   }
@@ -942,14 +954,6 @@ window.renderAssetDashboard = function () {
   // APPLY FILTERS
   // =====================
   assets = assets.filter(a => {
-    // Risk filter
-    if (
-      dashboardFilters.risk !== "all" &&
-      a._risk.level !== dashboardFilters.risk
-    ) {
-      return false;
-    }
-
     // Overdue only
     if (dashboardFilters.overdueOnly && Number(a.overdue) <= 0) {
       return false;
@@ -970,6 +974,12 @@ window.renderAssetDashboard = function () {
   });
 
   // =====================
+  // Count each option after the shared flags, before selecting one risk.
+  updateRiskCounts(assets);
+  if (dashboardFilters.risk !== "all") {
+    assets = assets.filter(a => a._risk.level === dashboardFilters.risk);
+  }
+
   // SORT BY RISK + SCORE
   // =====================
   assets.sort((a, b) => {

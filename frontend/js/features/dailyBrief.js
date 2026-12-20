@@ -46,6 +46,8 @@ function openDailyBrief() {
 
   resetDailyBriefSections();
   initDailyBriefCollapsibleSections();
+  const content = document.getElementById("dailyBriefContent");
+  if (content) content.scrollTop = 0;
 
   // =====================
   // SHOW MODAL
@@ -1660,11 +1662,20 @@ function initDailyBriefCollapsibleSections() {
     }
 
     header.dataset.collapseReady = "true";
+    header.setAttribute("role", "button");
+    header.tabIndex = 0;
+    header.setAttribute("aria-controls", body.id);
+    header.addEventListener("keydown", event => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      event.preventDefault();
+      header.click();
+    });
 
     header.addEventListener("click", () => {
 
       const isCollapsed =
         section.classList.toggle("collapsed");
+      header.setAttribute("aria-expanded", String(!isCollapsed));
 
       if (icon) {
         icon.textContent = isCollapsed ? "›" : "⌄";
@@ -1677,23 +1688,28 @@ function initDailyBriefCollapsibleSections() {
 
 /* =====================================================
    DAILY BRIEF – RESET SECTIONS
-   All sections open when Daily Brief opens
+   Classic opens all sections. Modern starts with secondary lists folded.
 ===================================================== */
 
 function resetDailyBriefSections() {
+  const modern = document.body.matches(".cmms-authenticated[data-role='admin']") &&
+    document.getElementById("incidentTheme")?.disabled === false;
 
   document.querySelectorAll(
     "#dailyBriefContent .daily-brief-section"
   ).forEach(section => {
 
-    section.classList.remove("collapsed");
+    const collapsed = modern && section.matches("#dailyBriefUpcoming, #dailyBriefReliability");
+    section.classList.toggle("collapsed", collapsed);
+    section.querySelector(".daily-brief-section-header")
+      ?.setAttribute("aria-expanded", String(!collapsed));
 
     const icon = section.querySelector(
       ".daily-brief-collapse-icon"
     );
 
     if (icon) {
-      icon.textContent = "⌄";
+      icon.textContent = collapsed ? "›" : "⌄";
     }
 
   });
