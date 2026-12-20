@@ -2737,6 +2737,7 @@ async function openPreventivePackDetail(visitId, code) {
       pill.className = "pp-detail-task-status";
       pill.classList.toggle("is-done", task.status === "Done");
       pill.classList.toggle("is-overdue", task.status === "Overdue");
+      pill.classList.toggle("is-planned", task.status === "Planned");
       pill.textContent = task.status === "Done" ? "✓ Done" : task.status || "—";
       statusCell.appendChild(pill);
       const actionCell = row.insertCell();
@@ -2758,6 +2759,10 @@ async function openPreventivePackDetail(visitId, code) {
     const meter = dialog.querySelector(".pp-detail-meter");
     meter.max = Math.max(visit.tasks.length, 1);
     meter.value = done;
+    if (visit.tasks.length) {
+      // Only show 100% when every task is complete.
+      meter.parentElement.dataset.completion = Math.floor(done * 100 / visit.tasks.length) + "%";
+    }
     meter.hidden = false;
     dialog.querySelector(".pp-detail-task-count").textContent = visit.tasks.length + " εργασίες";
     if (visit.closed_at) lifecycle.title = "Κλείσιμο: " + format(visit.closed_at);

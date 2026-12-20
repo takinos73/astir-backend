@@ -3278,3 +3278,156 @@ body.cmms-authenticated[data-role="admin"] {
     & .bt-bd { color: #ad1932; background: #ffe8ec; }
   }
 }
+
+/* Preventive package visits — use the existing visit and attachment controls. */
+body.cmms-authenticated[data-role="admin"] dialog.preventive-pack-detail {
+  color-scheme: light;
+  width: min(1040px,96vw);
+  max-height: 94dvh;
+  box-sizing: border-box;
+  background: #f2f6fb;
+  color: #142d4b;
+  border: 0;
+  border-radius: 17px;
+  box-shadow: 0 18px 56px #15335740;
+  &[open] { display: flex; flex-direction: column; overflow: hidden; }
+  &::backdrop { background: #10264085; }
+  & .pp-detail-header {
+    background: linear-gradient(105deg,#102641,#153d66);
+    padding: 18px 24px;
+    border: 0;
+    flex: none;
+    & h3 { font-size: clamp(17px,2.1vw,22px); color: white; }
+  }
+  & .pp-detail-code { background: #185cc5; color: white; border-color: #72afff; font-size: 14px; }
+  & .pp-detail-lifecycle { font-size: 13px; }
+  & .pp-detail-lifecycle.is-closed { color: #d9ecff; }
+  & .pp-detail-close:hover { background: #365b83; }
+  & .pp-detail-body {
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-color: #9cb2cb #f2f6fb;
+    padding: 18px 22px;
+  }
+  & .pp-detail-fields, & .preventive-pack-detail-table, & .preventive-visit-documents {
+    background: white;
+    border: 1px solid #d5e1ef;
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  & .pp-detail-fields { gap: 0; border-radius: 12px 12px 0 0; }
+  & .pp-detail-field {
+    background: white;
+    padding: 15px 18px;
+    border: 0;
+    border-radius: 0;
+    & + .pp-detail-field { border-left: 1px solid #e1eaf4; }
+    & span { color: #47617e; font-weight: 600; margin-bottom: 4px; }
+    & strong { color: #142d4b; font-size: 15px; }
+    & small { color: #516986; font-size: 12px; overflow-wrap: anywhere; }
+  }
+  & .pp-detail-progress {
+    background: #f6faff;
+    border: 1px solid #d5e1ef;
+    border-radius: 12px;
+    padding: 13px 18px;
+    margin-bottom: 16px;
+    gap: 12px;
+    &[data-completion]::after { content: attr(data-completion); color: #1555b8; font-weight: 700; }
+  }
+  & .pp-detail-fields:not([hidden]) + .pp-detail-progress { border-radius: 0 0 12px 12px; border-top: 0; }
+  & .preventive-pack-detail-status { color: #254568; }
+  & .pp-detail-meter {
+    height: 8px;
+    background: #dce9fa;
+    &::-webkit-progress-bar { background: #dce9fa; }
+    &::-webkit-progress-value { background: #2469d9; }
+    &::-moz-progress-bar { background: #2469d9; }
+  }
+  & .pp-detail-section-heading { padding: 14px 18px; margin: 0; }
+  & .pp-detail-section-heading h4, & .preventive-visit-documents h4 { color: #142d4b; font-size: 16px; }
+  & .pp-detail-task-count { color: #516986; }
+  & .preventive-pack-detail-table { overflow-x: auto; margin-bottom: 0; }
+  & .library-table {
+    margin: 0;
+    border: 0;
+    min-width: 0;
+    & th { background: #eaf1fa; color: #47617e; border-color: #d5e1ef; }
+    & td, & tr:nth-child(even) td { background: white; color: #254568; border-color: #e0e9f4; }
+    & tr:hover td { background: #f5f9ff; }
+    & .pp-detail-task-link {
+      color: #163e73;
+      font-size: 14px;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      &:hover { color: #165dd4; text-decoration: underline; }
+    }
+    & small { color: #516986; font-size: 12px; overflow-wrap: anywhere; }
+    & .pp-detail-task-status { background: #e5efff; border: 0; color: #1555b8; font-size: 12px; padding: 5px 10px; }
+    & .is-done { background: #dcf6ec; color: #086648; }
+    & .is-overdue { background: #ffe9ec; color: #ad1932; }
+    & .is-planned { background: #fff0d9; color: #914106; }
+  }
+  & .library-table:not(:has(.preventive-visit-undo)) :is(th,td):nth-child(4) { display: none; }
+  & .preventive-visit-documents {
+    margin: 16px 0 0;
+    padding: 16px 18px;
+    & h4 { margin: 0; }
+    & > p[role=status], & small { color: #516986; font-size: 12px; }
+    & form { background: #f6f9fd; border-color: #bdd1e9; padding: 12px; }
+    & label { color: #254568; min-width: 0; }
+    & input[type=file] { color: #47617e; max-width: 100%; }
+    & input::file-selector-button { background: white; color: #164e90; border-color: #c5d6e9; }
+    & form > button { background: #165dd4; color: white; border-color: #165dd4; }
+    & .preventive-visit-error { color: #ad1932; }
+  }
+  & .preventive-visit-files { grid-template-columns: repeat(auto-fill,minmax(min(100%,240px),1fr)); }
+  & .preventive-visit-preview {
+    display: grid;
+    grid-template-columns: 58px minmax(0,1fr);
+    align-items: center;
+    background: #f6f9fd;
+    color: #164e90;
+    border-color: #c5d6e9;
+    padding: 8px;
+    &:hover { background: #edf5ff; border-color: #85afe5; }
+  }
+  & .pp-file-preview-area { grid-row: 1/3; height: 48px; background: #e6effc; border: 0; border-radius: 6px; overflow: hidden; }
+  & .pp-file-preview-label { background: white; border: 0; color: #174e90; font-size: 11px; padding: 3px; overflow-wrap: anywhere; }
+  & .pp-file-preview-label:only-child { color: #ad1932; background: #ffe9ec; }
+  & .pp-file-preview-name { padding: 0 8px; color: #164e90; }
+  & .pp-file-preview-size { padding: 0 8px; color: #516986; }
+  & .pp-detail-footer {
+    flex: none;
+    flex-wrap: wrap;
+    background: white;
+    border-color: #d5e1ef;
+    & button { background: white; color: #164e90; border-color: #c5d6e9; font-size: 13px; }
+    & button[type=submit] { background: #165dd4; color: white; border-color: #165dd4; }
+    & .pp-closed-undo-open { margin-right: auto; }
+  }
+  & .pp-detail-footer .pp-closed-undo-open, & .preventive-visit-undo {
+    color: #914106; background: #fff7e6; border-color: #f4cd86;
+  }
+  & .pp-closed-undo-panel {
+    background: #fff9f1; border-color: #efcd97;
+    & h4 { color: #914106; }
+    & input, & textarea { color: #142d4b; background: white; border-color: #bdcfe5; }
+    & .pp-closed-undo-confirm { color: white; background: #ad1932; }
+  }
+  & .pp-closed-undo-receipt { color: #086648; }
+  & :focus-visible { outline: 2px solid #3482eb; outline-offset: 2px; }
+  @media (max-width: 640px) {
+    & .pp-detail-header, & .pp-detail-body, & .preventive-visit-documents { padding: 12px; }
+    & .pp-detail-field { padding: 10px; }
+    & .pp-detail-field:nth-child(2) { border-left: 0; }
+    & .library-table tbody tr { background: white; border-color: #e0e9f4; }
+    & .pp-detail-footer { padding: 12px; gap: 6px; }
+    & .pp-detail-footer button { padding: 8px; }
+  }
+  @media (max-height: 480px) {
+    &[open] { display: block; overflow: auto; }
+    & .pp-detail-body { overflow: visible; }
+  }
+}
