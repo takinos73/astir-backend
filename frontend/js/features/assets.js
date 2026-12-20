@@ -143,8 +143,7 @@ const assetRegister = (() => {
   };
 })();
 
-assetRegister?.setTheme(window.currentUserRole === "admin" &&
-  document.getElementById("incidentTheme")?.disabled === false);
+assetRegister?.setTheme(document.body.dataset.workspaceTheme === "modern");
 
 /* Load assets data */
 async function loadAssets() {

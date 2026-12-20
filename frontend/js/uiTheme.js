@@ -7,15 +7,17 @@
   const initials = document.getElementById("userInitials");
   if (!control || !choice || !theme || !rows) return;
 
+  const workspaceRoles = ["admin", "planner", "technician"];
   function appearancePreferenceKey() {
     const role = document.body.dataset.role;
-    if (!["admin", "shift_foreman", "manager"].includes(role) || window.currentUserRole !== role ||
+    if (![...workspaceRoles, "shift_foreman", "manager"].includes(role) || window.currentUserRole !== role ||
         !document.body.classList.contains("cmms-authenticated")) return null;
 
     const id = localStorage.getItem("cmmsTechnicianId");
     if (!id || localStorage.getItem("cmmsRole") !== role) return null;
     if (role === "shift_foreman") return "astir.reporting.theme." + id;
     if (role === "manager") return "astir.management.theme." + id;
+    if (role === "planner" || role === "technician") return "astir." + role + ".theme." + id;
     return "astir.incidents.theme." + id;
   }
 
@@ -290,8 +292,9 @@
     choice.value = modern ? "modern" : "classic";
     document.body.dataset.reportTheme = modern && window.currentUserRole !== "manager" ? "modern" : "classic";
     document.body.dataset.managementTheme = modern && window.currentUserRole !== "shift_foreman" ? "modern" : "classic";
-    // The global stylesheet and feature hooks remain Admin-only.
-    modern = modern && window.currentUserRole === "admin";
+    // Manager and Shift Foreman keep their single-panel themes.
+    modern = modern && workspaceRoles.includes(window.currentUserRole);
+    document.body.dataset.workspaceTheme = modern ? "modern" : "classic";
     theme.disabled = !modern;
     setBreakdownTheme(modern);
     setScheduledMaintenanceTheme(modern);

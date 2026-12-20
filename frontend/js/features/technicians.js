@@ -602,10 +602,13 @@ const technicianDirectory = (() => {
       }
       cell(row,"CMMS User",node("span",access(t),t.is_user === true ? "tech-pill blue" : "tech-pill"));
       cell(row,"Status",node("span",active(t),t.active === false ? "tech-pill" : "tech-pill green"));
-      const actions = node("div","","tech-actions admin-only");
-      actions.append(button("Edit",()=>editTechnician(t.id)),button("Activity",()=>activity(t.id)),
-        button("Delete",()=>deleteTechnician(t.id),"tech-delete"));
-      cell(row,"Actions",actions);
+      const actionsCell = cell(row,"Actions","");
+      if (hasRole("admin")) {
+        const actions = node("div","","tech-actions admin-only");
+        actions.append(button("Edit",()=>editTechnician(t.id)),button("Activity",()=>activity(t.id)),
+          button("Delete",()=>deleteTechnician(t.id),"tech-delete"));
+        actionsCell.append(actions);
+      }
     }
     if (!matches.length) message(list,"No matching technicians");
     count.textContent = "Showing " + matches.length + " of " + data.length + " · " +
@@ -720,5 +723,4 @@ const technicianDirectory = (() => {
   return {get modern(){return modern},render,activity,clearActivity,sync};
 })();
 window.syncTechnicianAppearance = technicianDirectory.sync;
-technicianDirectory.sync(document.body.matches('.cmms-authenticated[data-role="admin"]') &&
-  document.getElementById("incidentTheme")?.disabled === false);
+technicianDirectory.sync(document.body.dataset.workspaceTheme === "modern");

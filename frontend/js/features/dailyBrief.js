@@ -1692,8 +1692,7 @@ function initDailyBriefCollapsibleSections() {
 ===================================================== */
 
 function resetDailyBriefSections() {
-  const modern = document.body.matches(".cmms-authenticated[data-role='admin']") &&
-    document.getElementById("incidentTheme")?.disabled === false;
+  const modern = document.body.dataset.workspaceTheme === "modern";
 
   document.querySelectorAll(
     "#dailyBriefContent .daily-brief-section"

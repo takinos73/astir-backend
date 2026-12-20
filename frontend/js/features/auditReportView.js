@@ -153,7 +153,6 @@
   };
   document.addEventListener("DOMContentLoaded",()=>{
     range._flatpickr?.config.onClose.push(refresh);
-    window.syncAuditReportAppearance(document.body.matches('.cmms-authenticated[data-role="admin"]') &&
-      el("incidentTheme")?.disabled === false);
+    window.syncAuditReportAppearance(document.body.dataset.workspaceTheme === "modern");
   });
 })();

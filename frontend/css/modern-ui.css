@@ -1,9 +1,15 @@
-/* uiTheme.js enables this screen stylesheet only for admins who opt in. */
-body.cmms-authenticated[data-role="admin"] {
+/* The workspace theme changes presentation only. Keep role-restricted
+   controls hidden even when filters rebuild rows after login. */
+body:is([data-role="planner"], [data-role="technician"]) :is(.admin-only, .asset-admin-only, .asset-card-menu .edit, .asset-card-menu .archive),
+body[data-role="technician"] .planner-admin-only {
+  display: none !important;
+}
+
+body.cmms-authenticated[data-workspace-theme="modern"] {
   background: #e5ecf4;
 }
 
-body.cmms-authenticated[data-role="admin"] .app-shell {
+body.cmms-authenticated[data-workspace-theme="modern"] .app-shell {
   width: 100%;
   max-width: 1700px;
 }
@@ -197,7 +203,7 @@ body.cmms-authenticated[data-role="admin"] .app-shell {
 }
 
 @media (min-width: 1051px) {
-  body.cmms-authenticated[data-role="admin"] .app-shell {
+  body.cmms-authenticated[data-workspace-theme="modern"] .app-shell {
     display: grid;
     grid-template-columns: 210px minmax(0, 1fr);
     column-gap: 16px;
@@ -265,7 +271,7 @@ body.cmms-authenticated[data-role="admin"] .app-shell {
 }
 
 @media (max-width: 650px) {
-  body.cmms-authenticated[data-role="admin"] {
+  body.cmms-authenticated[data-workspace-theme="modern"] {
     padding: 8px;
   }
 
@@ -1091,7 +1097,7 @@ body.cmms-authenticated[data-role="admin"] .app-shell {
   #scheduledMaintenanceDetailModal .sm-modern-footer { position: static; }
 }
 
-/* Phase 6 — Incident forms. The admin theme link owns the entire override.
+/* Phase 6 — Incident forms. The workspace theme link owns the entire override.
    Leave field visibility, validation and action order to the existing forms. */
 :is(#newBreakdownModal, #editBreakdownModal, #verifiedDowntimeModal,
     #restorationTaskModal, #closeBreakdownModal, #completedCorrectiveOverlay > .modal-card) {
@@ -2661,7 +2667,7 @@ body.cmms-authenticated[data-role="admin"] .app-shell {
 }
 
 /* Asset editors — keep the existing controls, visibility and event handlers. */
-body.cmms-authenticated[data-role="admin"] :is(#editAssetOverlay, #addAssetOverlay) {
+body.cmms-authenticated[data-workspace-theme="modern"] :is(#editAssetOverlay, #addAssetOverlay) {
   color-scheme: light;
   background: #0e233e80;
   & .modal-box {
@@ -2832,7 +2838,7 @@ body.cmms-authenticated[data-role="admin"] :is(#editAssetOverlay, #addAssetOverl
 }
 
 /* Asset Overview. Keep risk levels distinct from work-order types. */
-body.cmms-authenticated[data-role="admin"] #tab-dashboard {
+body.cmms-authenticated[data-workspace-theme="modern"] #tab-dashboard {
   color-scheme: light;
   color: #152e4c;
   background: #f1f5fa;
@@ -2951,7 +2957,7 @@ body.cmms-authenticated[data-role="admin"] #tab-dashboard {
 }
 
 /* Daily Maintenance Brief */
-body.cmms-authenticated[data-role="admin"] #dailyBriefOverlay {
+body.cmms-authenticated[data-workspace-theme="modern"] #dailyBriefOverlay {
   color-scheme: light;
   background: #10264085;
   & .daily-brief-modal {
@@ -3117,7 +3123,7 @@ body.cmms-authenticated[data-role="admin"] #dailyBriefOverlay {
 }
 
 /* Preventive package visits — use the existing visit and attachment controls. */
-body.cmms-authenticated[data-role="admin"] dialog.preventive-pack-detail {
+body.cmms-authenticated[data-workspace-theme="modern"] dialog.preventive-pack-detail {
   color-scheme: light;
   width: min(1040px,96vw);
   max-height: 94dvh;
@@ -3270,7 +3276,7 @@ body.cmms-authenticated[data-role="admin"] dialog.preventive-pack-detail {
 }
 
 /* Technician directory, editor and execution history */
-body.cmms-authenticated[data-role="admin"] :is(#tab-technicians,#technicianModalOverlay,#technicianActivityOverlay) {
+body.cmms-authenticated[data-workspace-theme="modern"] :is(#tab-technicians,#technicianModalOverlay,#technicianActivityOverlay) {
   color-scheme: light;
   color: #142d4b;
   scrollbar-color: #9cb2cb #f2f6fb;
@@ -3458,7 +3464,7 @@ body.cmms-authenticated[data-role="admin"] :is(#tab-technicians,#technicianModal
 }
 
 /* Audit Reports — screen only. Keep the original PDF inputs and generators. */
-body.cmms-authenticated[data-role="admin"] #tab-reports[data-audit-type] {
+body.cmms-authenticated[data-workspace-theme="modern"] #tab-reports[data-audit-type] {
   container: audit / inline-size;
   box-sizing: border-box;
   min-width: 0;
@@ -3617,7 +3623,7 @@ body.cmms-authenticated[data-role="admin"] #tab-reports[data-audit-type] {
 }
 
 /* Preventive Library — the package loader controls availability in both themes. */
-body.cmms-authenticated[data-role="admin"] #tab-library {
+body.cmms-authenticated[data-workspace-theme="modern"] #tab-library {
   --lib-line: #d5e1ef;
   --lib-muted: #506986;
   --lib-ink: #142d4b;
@@ -3768,7 +3774,7 @@ body.cmms-authenticated[data-role="admin"] #tab-library {
 }
 
 /* Preserve the existing forms, validation and confirmation flow. */
-body.cmms-authenticated[data-role="admin"] :is(#addPreventiveOverlay .modal-box,
+body.cmms-authenticated[data-workspace-theme="modern"] :is(#addPreventiveOverlay .modal-box,
   #editPreventiveOverlay .modal-box, #confirmPreventiveApplyOverlay .modal-box, #preventivePackagePreview) {
   color-scheme: light;
   background: white;
@@ -3794,7 +3800,7 @@ body.cmms-authenticated[data-role="admin"] :is(#addPreventiveOverlay .modal-box,
 }
 
 /* Package composer, including the draft rows created after asset selection. */
-body.cmms-authenticated[data-role="admin"] #tab-library #preventivePackagePreview {
+body.cmms-authenticated[data-workspace-theme="modern"] #tab-library #preventivePackagePreview {
   scrollbar-color: #9cb2cb #f2f6fb;
   & h3 { background: #102641; color: white; border-color: #23486e; }
   & fieldset {

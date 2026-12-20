@@ -4501,8 +4501,7 @@ if (printBtn) {
 })();
 
 function isModernLibrary() {
-  return document.body.dataset.role === "admin" &&
-    document.getElementById("incidentTheme")?.disabled === false;
+  return document.body.dataset.workspaceTheme === "modern";
 }
 
 function filterLibraryTasks() {

@@ -1,5 +1,5 @@
 /* Report styling is isolated so Foremen never load the Admin interface. */
-body.cmms-authenticated[data-report-theme="modern"]:is([data-role="admin"],[data-role="shift_foreman"]) {
+body.cmms-authenticated[data-report-theme="modern"]:is([data-workspace-theme="modern"],[data-role="shift_foreman"]) {
   & :is(#tab-maintenance-reports, #tab-reporting, #maintenanceReportDetailOverlay,
     #maintenanceReportReviewOverlay, #maintenanceReportModalOverlay, #editForemanReportDialog,
     #productionReportsPrintOverlay, .report-existing-task-dialog) {
@@ -280,8 +280,8 @@ body.cmms-authenticated[data-report-theme="modern"]:is([data-role="admin"],[data
   }
 }
 
-/* Management is shared by Admin and Manager without enabling the Admin layout. */
-body.cmms-authenticated[data-management-theme="modern"]:is([data-role="admin"],[data-role="manager"]) {
+/* Management uses the same palette in the workspace and the Manager view. */
+body.cmms-authenticated[data-management-theme="modern"]:is([data-workspace-theme="modern"],[data-role="manager"]) {
   & :is(#tab-management, .management-widget-picker-overlay, #btIncidentList) {
     --mg-ink: #142d4b;
     --mg-muted: #48617e;
