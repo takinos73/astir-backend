@@ -7,12 +7,14 @@
   const initials = document.getElementById("userInitials");
   if (!control || !choice || !theme || !rows) return;
 
-  function adminPreferenceKey() {
-    if (window.currentUserRole !== "admin" ||
-        !document.body.matches(".cmms-authenticated[data-role='admin']")) return null;
+  function appearancePreferenceKey() {
+    const role = document.body.dataset.role;
+    if (!["admin", "shift_foreman"].includes(role) || window.currentUserRole !== role ||
+        !document.body.classList.contains("cmms-authenticated")) return null;
 
     const id = localStorage.getItem("cmmsTechnicianId");
-    if (!id || localStorage.getItem("cmmsRole") !== "admin") return null;
+    if (!id || localStorage.getItem("cmmsRole") !== role) return null;
+    if (role === "shift_foreman") return "astir.reporting.theme." + id;
     return "astir.incidents.theme." + id;
   }
 
@@ -277,7 +279,7 @@
   function syncTheme() {
     let modern = false;
     try {
-      activeKey = adminPreferenceKey();
+      activeKey = appearancePreferenceKey();
       modern = !!activeKey && localStorage.getItem(activeKey) === "modern";
     } catch {
       activeKey = null;
@@ -285,6 +287,9 @@
 
     control.hidden = !activeKey;
     choice.value = modern ? "modern" : "classic";
+    document.body.dataset.reportTheme = modern ? "modern" : "classic";
+    // The global stylesheet and feature hooks remain Admin-only.
+    modern = modern && window.currentUserRole === "admin";
     theme.disabled = !modern;
     setBreakdownTheme(modern);
     setScheduledMaintenanceTheme(modern);
@@ -302,7 +307,7 @@
 
   choice.addEventListener("change", () => {
     try {
-      if (activeKey && activeKey === adminPreferenceKey()) {
+      if (activeKey && activeKey === appearancePreferenceKey()) {
         if (choice.value === "modern") localStorage.setItem(activeKey, "modern");
         else localStorage.removeItem(activeKey);
       }

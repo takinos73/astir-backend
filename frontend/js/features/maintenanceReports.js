@@ -2417,6 +2417,20 @@ async function openForemanReportEditor(report) {
    Compact shared Shift Foreman table
 ========================================================= */
 
+// Presentation metadata only. Keep report status and review actions unchanged.
+function markReportResolution(cell, report) {
+  const kind = report.resolution_type;
+  if (["BREAKDOWN", "EXISTING_BREAKDOWN"].includes(kind) && report.breakdown_id) {
+    cell.dataset.mrWork = "BD-" + String(report.breakdown_id).padStart(5, "0");
+  } else if (kind === "EXISTING_SM" && report.scheduled_maintenance_id) {
+    cell.dataset.mrWork = "SM-" + String(report.scheduled_maintenance_id).padStart(5, "0");
+  } else if (["PLANNED_TASK", "EXISTING_TASK"].includes(kind)) {
+    cell.dataset.mrWork = report.maintenance_task_id
+      ? "Task #" + report.maintenance_task_id
+      : kind === "PLANNED_TASK" ? "Planned Task" : "Linked Task";
+  }
+}
+
 function renderProductionReports(reports) {
 
   const container =
@@ -3201,6 +3215,7 @@ function renderProductionReports(reports) {
     statusCell.appendChild(
       statusBadge
     );
+    if (statusValue === "CONVERTED") markReportResolution(statusCell, report);
 
 
     /* ===================================================
@@ -4496,7 +4511,7 @@ window.currentMaintenanceReportsQueue =
           ${
             issueTags
               .map(tag => `
-                <span>
+                <span data-mr-tag="${tag === 'URGENT' ? 'urgent' : tag === 'PRODUCTION STOPPED' ? 'stopped' : 'category'}">
                   ${escapeMaintenanceReportHtml(tag)}
                 </span>
               `)
@@ -4544,6 +4559,7 @@ window.currentMaintenanceReportsQueue =
     `;
 
 
+    if (status === "CONVERTED") markReportResolution(tr.querySelector(".maintenance-report-status").parentElement, report);
     tr.querySelector(".maintenance-report-detail-btn").addEventListener("click", () => {
       openMaintenanceReportDetail(Number(report.id));
     });

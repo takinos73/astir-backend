@@ -1,0 +1,281 @@
+/* Report styling is isolated so Foremen never load the Admin interface. */
+body.cmms-authenticated[data-report-theme="modern"]:is([data-role="admin"],[data-role="shift_foreman"]) {
+  & :is(#tab-maintenance-reports, #tab-reporting, #maintenanceReportDetailOverlay,
+    #maintenanceReportReviewOverlay, #maintenanceReportModalOverlay, #editForemanReportDialog,
+    #productionReportsPrintOverlay, .report-existing-task-dialog) {
+    --mr-ink: #142d4b;
+    --mr-muted: #48617e;
+    --mr-line: #d5e1ef;
+    --mr-soft: #f3f7fc;
+    color: var(--mr-ink);
+    color-scheme: light;
+    scrollbar-color: #9cb2cb #f2f6fb;
+    & button, & .btn-table {
+      background: white;
+      color: #164e90;
+      border: 1px solid #c5d6e9;
+      border-radius: 8px;
+      font-weight: 600;
+      &:hover:enabled { background: #e7f2ff; border-color: #85afe5; }
+      &:disabled { opacity: .6; }
+    }
+    & :is(select, input:not([type=checkbox],[type=radio],[type=hidden]), textarea),
+    & .production-reports-filter-control {
+      background: white;
+      color: #163e73;
+      border: 1px solid #c5d6e9;
+      border-radius: 8px;
+      box-sizing: border-box;
+      min-width: 0;
+      max-width: 100%;
+      font-size: 13px;
+      box-shadow: none;
+      &:focus { background: white; border-color: #3985df; }
+    }
+    & :is(input,textarea)::placeholder { color: #617793; }
+    & option { color: var(--mr-ink); background: white; }
+    & input { accent-color: #165dd4; }
+    & :focus-visible { outline: 2px solid #3985df; outline-offset: 2px; }
+    & :is(.maintenance-report-status, .production-report-status, .maintenance-report-detail-status,
+      .maintenance-report-tags span, .report-table-tag, .maintenance-report-detail-tag) {
+      background: #edf2f8;
+      color: #415c79;
+      border: none;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 5px 8px;
+      &.status-new { background: #eaf2ff; color: #1555b8; }
+      &.status-under-review, &.urgent, &[data-mr-tag=urgent] { background: #fff0d9; color: #914106; }
+      &.status-converted, &.status-resolved { background: #dcf6ec; color: #086648; }
+      &.stopped, &[data-mr-tag=stopped] { background: #ffe9ec; color: #ad1932; }
+    }
+    & :is(.maintenance-report-start-review-btn,.reporting-open-report-btn,
+      #submitMaintenanceReportBtn,#saveMaintenanceReportCommentBtn,.btn-primary) {
+      background: #165dd4;
+      color: white;
+      border-color: #165dd4;
+      &:hover:enabled { background: #104aaa; }
+    }
+  }
+  & :is(#tab-maintenance-reports,#tab-reporting) {
+    container: reports / inline-size;
+    background: #eff4fa;
+    border-radius: 16px;
+    padding: clamp(12px,1.6vw,26px);
+    box-sizing: border-box;
+    min-width: 0;
+    & :is(.management-title,.reporting-page-header h2,.reporting-page-header h1) {
+      font-size: clamp(22px,2vw,28px);
+      letter-spacing: -.7px;
+      color: var(--mr-ink);
+    }
+    & :is(.management-subtitle,.reporting-page-subtitle,.reporting-reports-subtitle,
+      .maintenance-report-subtext,.report-table-subtext,.report-table-updated) {
+      color: var(--mr-muted);
+      font-size: 12px;
+      opacity: 1;
+    }
+    & :is(.maintenance-reports-filters,.production-reports-filter-bar) {
+      background: white;
+      border: 1px solid var(--mr-line);
+      border-radius: 12px;
+      padding: 13px;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    & :is(.maintenance-reports-table-wrap,.production-reports-table-wrap) {
+      background: white;
+      border: 1px solid var(--mr-line);
+      border-radius: 13px;
+      overflow: auto;
+      max-width: 100%;
+    }
+    & :is(.maintenance-reports-table,.production-reports-table) {
+      color: var(--mr-ink);
+      background: white;
+      & th { color: #425c7a; background: #e8eff8; border-color: var(--mr-line); font-size: 12px; }
+      & td { background: white; border-color: #e1eaf4; color: var(--mr-ink); font-size: 13px; vertical-align: middle; }
+      & tr:hover td { background: #f5f9ff; }
+      & tr.urgent td:first-child, & tr:has(.report-table-tag.urgent) td:first-child { border-left: 4px solid #eba01c; }
+      & tr.stopped td:first-child, & tr:has(.report-table-tag.stopped) td:first-child { border-left: 4px solid #d92d48; }
+      & :is(.maintenance-report-description,.report-table-description,.report-table-response,.report-table-asset,strong) {
+        color: var(--mr-ink);
+      }
+      & :is(.maintenance-report-detail-btn,.report-table-code) {
+        background: #eaf2ff;
+        color: #1553ae;
+        border: 0;
+        border-radius: 6px;
+        padding: 5px 7px;
+        font-weight: 700;
+      }
+      & td[data-mr-work]::after {
+        content: attr(data-mr-work);
+        display: block;
+        width: fit-content;
+        margin-top: 5px;
+        border-radius: 5px;
+        padding: 3px 6px;
+        font-size: 12px;
+        font-weight: 600;
+        background: #fff0d9;
+        color: #914106;
+      }
+      & td[data-mr-work^="BD-"]::after { background: #ffe9ec; color: #ad1932; }
+    }
+    @container reports (max-width: 1180px) {
+      & :is(.maintenance-reports-table,.production-reports-table) {
+        display: block;
+        width: 100%;
+        min-width: 0;
+        & thead { display: none; }
+        & tbody { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,360px),1fr)); }
+        & tbody tr { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); padding: 10px; border: 1px solid var(--mr-line); }
+        & tbody tr td:nth-child(n) { display: block; width: auto; min-width: 0; max-width: none; padding: 6px; border-top: 0; overflow-wrap: anywhere; }
+        & td:nth-child(3), & td:nth-child(4) { grid-column: 1/-1; }
+      }
+    }
+  }
+  & #tab-maintenance-reports {
+    & .maintenance-reports-maintenance-panel { background: transparent; padding: 0; border: 0; }
+    & .maintenance-report-kpi {
+      --accent: #165dd4;
+      display: flex;
+      flex-direction: row-reverse;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      background: white;
+      border: 1px solid var(--mr-line);
+      border-left: 4px solid var(--accent);
+      &:nth-child(2) { --accent: #976008; }
+      &.urgent { --accent: #bb5104; }
+      &.stopped { --accent: #bd213e; }
+    }
+    & .maintenance-report-kpi-value { color: var(--accent); font-size: 26px; }
+    & .maintenance-report-kpi-label { color: var(--mr-ink); font-size: 14px; }
+    & .maintenance-reports-filters .field { margin: 0; min-width: 0; }
+    & .maintenance-reports-filters :is(input,select) { height: 40px; padding: 8px 11px; }
+    & .maintenance-reports-empty { color: var(--mr-muted); }
+    @media(max-width: 900px) {
+      & .maintenance-reports-summary { grid-template-columns: repeat(2,minmax(0,1fr)); }
+      & .maintenance-reports-filters { display: grid; grid-template-columns: minmax(0,1fr); }
+    }
+  }
+  & #tab-reporting {
+    & :is(.reporting-page-header,.reporting-reports-section,.reporting-reports-header) {
+      background: transparent;
+      border: 0;
+      padding: 0;
+      box-shadow: none;
+      flex-wrap: wrap;
+    }
+    & .production-preventive-priority { background: transparent; border: 0; padding: 0; margin: 20px 0; }
+    & :is(.production-preventive-priority-title,.production-preventive-priority-asset,.reporting-reports-title-block h3) { color: var(--mr-ink); }
+    & :is(.production-preventive-priority-subtitle,.production-preventive-priority-line,.production-preventive-priority-empty,
+      .production-reports-period-note,.production-reports-asset-option-serial,.production-reports-empty) { color: var(--mr-muted); }
+    & .production-preventive-priority-card {
+      background: linear-gradient(115deg,white 55%,#e8f2ff);
+      border: 1px solid var(--mr-line);
+      border-left: 4px solid #2467d6;
+      border-radius: 12px;
+    }
+    & .production-preventive-priority-workload, & .reporting-reports-count { color: #1555b8; background: #eaf2ff; border-color: #c5d6e9; }
+    & :is(.production-reports-asset-dropdown-menu,.production-reports-period-picker) {
+      color: var(--mr-ink);
+      background: white;
+      border-color: #c5d6e9;
+      box-shadow: 0 8px 26px #17345b20;
+    }
+    & :is(.production-reports-asset-option,.production-reports-period-picker-title,.production-reports-period-grid label,
+      .production-reports-asset-dropdown-text,.production-reports-period-text,.production-reports-filter-label) { color: #254568; }
+    & .production-reports-asset-option:hover { background: #edf5ff; }
+    & .production-reports-asset-line-separator { background: var(--mr-line); }
+    & .foreman-report-edit { color: #164e90; background: white; border-color: #c5d6e9; }
+    @media(max-width: 900px) {
+      & .production-preventive-priority-list, & .production-reports-filter-bar { grid-template-columns: minmax(0,1fr); }
+    }
+  }
+  & :is(#maintenanceReportDetailOverlay,#maintenanceReportReviewOverlay,
+    #maintenanceReportModalOverlay,#productionReportsPrintOverlay,.report-existing-task-dialog,#editForemanReportDialog) {
+    &.modal-overlay { background: #10264085; }
+    & .modal-box, & .modal-card, &:is(dialog) {
+      background: white;
+      color: var(--mr-ink);
+      border: 1px solid var(--mr-line);
+      border-radius: 16px;
+      max-width: 96vw;
+      max-height: 94dvh;
+      box-sizing: border-box;
+      box-shadow: 0 22px 60px #10264144;
+    }
+    & :is(.field,label,legend,h3,h4,.maintenance-report-detail-asset,
+      .maintenance-report-review-issue,.reporting-modal-guidance-title,.production-print-preview-header) {
+      color: var(--mr-ink);
+    }
+    & :is(.modal-header,.reporting-modal-header,.maintenance-report-review-header) {
+      background: #102641;
+      color: white;
+      padding: 16px 20px;
+      border: 0;
+      & :is(h3,h2) { color: white; }
+      & :is(p,.reporting-card-subtitle) { color: #cde0f6; }
+      & button { background: #244366; border-color: #527091; color: white; }
+    }
+    & :is(.modal-actions,.reporting-modal-actions,.maintenance-report-review-actions) {
+      background: white;
+      border-color: var(--mr-line);
+      flex-wrap: wrap;
+    }
+    & :is(.maintenance-report-detail-content,.maintenance-report-detail-top,
+      .maintenance-report-review-info,.reporting-form-grid,.production-print-preview) {
+      background: white;
+      color: var(--mr-ink);
+      border-color: var(--mr-line);
+    }
+    & :is(.maintenance-report-detail-section,.maintenance-report-review-info-item,
+      .maintenance-report-breakdown-section,.maintenance-report-planned-section,
+      .reporting-modal-guidance,.reporting-modal-info,.reporting-modal-summary-item,
+      .production-print-summary-card,.production-print-filter-summary,#foremanReportAttachmentPicker,.ret-task) {
+      background: var(--mr-soft);
+      color: var(--mr-ink);
+      border-color: var(--mr-line);
+      border-radius: 10px;
+      & :is(p,div,strong,dd) { color: var(--mr-ink); }
+      & :is(small,dt,label) { color: var(--mr-muted); }
+    }
+    & :is(.maintenance-report-review-label,.maintenance-report-review-meta,.maintenance-report-detail-loading,
+      .report-description-footer,.reporting-modal-guidance-list,.ret-context,.ret-status,.ret-hint,small) {
+      color: var(--mr-muted);
+    }
+    & :is(.maintenance-report-detail-code,.maintenance-report-review-status,.maintenance-report-detail-link,
+      .report-link-existing-btn,#chooseForemanReportAttachments,.ret-task:has(input:checked)) {
+      background: #eaf2ff;
+      border-color: #bed4f3;
+      color: #1555b8;
+    }
+    & :is(.maintenance-report-resolution-bd,.maintenance-report-breakdown-btn) {
+      background: #ffe9ec;
+      border-color: #f2bfc7;
+      color: #ad1932;
+    }
+    & :is(.maintenance-report-resolution-task,.maintenance-report-planned-btn) {
+      background: #fff0d9;
+      border-color: #f4cd86;
+      color: #914106;
+    }
+    & .maintenance-report-detail-error, & .report-required, & .reporting-modal-summary-item.stopped strong { color: #ad1932; }
+    & .reporting-modal-summary-item.urgent strong { color: #914106; }
+    & input, & select, & textarea { padding: 9px 11px; }
+    & #reportDescription, & #cancelMaintenanceReportModalBtn, & .ret-kind {
+      background: white;
+      border-color: #c5d6e9;
+      color: var(--mr-ink);
+    }
+    @media(max-width: 680px) {
+      & :is(.maintenance-report-detail-grid,.maintenance-report-review-info,
+        .maintenance-report-planned-grid,.reporting-form-grid) { grid-template-columns: minmax(0,1fr); }
+    }
+  }
+}
