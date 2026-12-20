@@ -3955,3 +3955,58 @@ body.cmms-authenticated[data-role="admin"] :is(#addPreventiveOverlay .modal-box,
   & .btn-primary:hover:enabled { background: #104aaa; }
   & .btn-warning { background: #fff3da; color: #895000; border-color: #efc579; }
 }
+
+/* Package composer, including the draft rows created after asset selection. */
+body.cmms-authenticated[data-role="admin"] #tab-library #preventivePackagePreview {
+  scrollbar-color: #9cb2cb #f2f6fb;
+  & h3 { background: #102641; color: white; border-color: #23486e; }
+  & fieldset {
+    grid-template-columns: minmax(0, 1fr);
+    background: #f5f8fc;
+    border-color: #d5e1ef;
+    border-left-color: #518fe2;
+  }
+  & form, & select, & input { min-width: 0; max-width: 100%; }
+  & form { border-color: #d5e1ef; }
+  & #preventivePackageSourceStatus { color: #425e7e; }
+  & #preventivePackagePreviewStatus {
+    background: #eaf3ff;
+    border-color: #bed6fb;
+    color: #164e90;
+  }
+  & #preventivePackageSaveStatus:not(:empty) {
+    color: #794600;
+    background: #fff4dc;
+    border-color: #e8a332;
+  }
+  & #preventivePackagePreviewTasks > li {
+    background: white;
+    border-color: #d5e1ef;
+    color: #142d4b;
+    &::before { color: #1555b8; }
+    & > button:last-child {
+      color: #ab1934;
+      border-color: #ffbcc6;
+      background: #fff5f6;
+      &:hover:enabled { background: #ffe4e9; }
+    }
+  }
+  & button {
+    background: white;
+    color: #164e90;
+    border-color: #bed0e6;
+    &:hover:enabled { background: #eaf3ff; border-color: #85afe5; }
+  }
+  & #preventivePackageNewTask, & #preventivePackageSaveControls > button[type="submit"] {
+    background: #165dd4;
+    color: white;
+    border-color: #165dd4;
+    &:hover:enabled { background: #104aaa; }
+  }
+  & :is(button, #preventivePackageNewTask, #preventivePackageSaveControls > button[type="submit"]):disabled {
+    opacity: 1;
+    background: #e7edf5;
+    color: #546882;
+    border-color: #d5e1ef;
+  }
+}
