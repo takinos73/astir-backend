@@ -3431,3 +3431,165 @@ body.cmms-authenticated[data-role="admin"] dialog.preventive-pack-detail {
     & .pp-detail-body { overflow: visible; }
   }
 }
+
+/* Technician directory, editor and execution history */
+body.cmms-authenticated[data-role="admin"] :is(#tab-technicians,#technicianModalOverlay,#technicianActivityOverlay) {
+  color-scheme: light;
+  color: #142d4b;
+  scrollbar-color: #9cb2cb #f2f6fb;
+  & [hidden], & #activityActionFilter { display: none !important; }
+  &#tab-technicians {
+    background: #eff4fa;
+    padding: clamp(12px,1.6vw,26px);
+    border-radius: 16px;
+    min-width: 0;
+    box-sizing: border-box;
+    container: directory / inline-size;
+  }
+  & .table-header, & .technicians-header-actions, & .tech-actions, & #techDirectory,
+  & .history-filters, & .history-filter-group, & .modal-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  & .table-header { justify-content: space-between; }
+  & h2 { color: #142d4b; margin: 0; font-size: 28px; letter-spacing: -.7px; }
+  & #techDirectory, & .history-filters {
+    background: white;
+    padding: 14px;
+    margin: 16px 0;
+    border: 1px solid #d5e1ef;
+    border-radius: 13px;
+  }
+  & #techDirectory input { flex: 1 1 200px; }
+  & :is(button,input,select) {
+    box-sizing: border-box;
+    padding: 10px 12px;
+    background: white;
+    border: 1px solid #c5d6e9;
+    border-radius: 8px;
+    color: #164e90;
+    font: 600 13px "Segoe UI",sans-serif;
+    min-width: 0;
+    max-width: 100%;
+    margin: 0;
+    box-shadow: none;
+  }
+  & input { font-weight: 400; color: #142d4b; }
+  & input::placeholder { color: #526985; }
+  & :is(button,select,summary) { cursor: pointer; }
+  & :is(button,select):hover { background: #edf5ff; border-color: #85afe5; }
+  & button:disabled { opacity: .6; }
+  & :focus-visible { outline: 2px solid #3985df; outline-offset: 2px; }
+  & :is(#addTechnicianBtn,#saveTechnicianBtn,#moreTechActivity) {
+    background: #165dd4;
+    color: white;
+    border-color: #165dd4;
+    &:hover { background: #104aaa; }
+  }
+  & .tech-actions { gap: 6px; }
+  & .tech-actions button { padding: 7px 10px; }
+  & .tech-delete { color: #b6203d; border-color: #f2c5ce; }
+  & .tech-delete:hover { background: #fff1f4; }
+  & :is(#techniciansTable,#technicianActivityTable) {
+    width: 100%;
+    min-width: 0;
+    background: white;
+    border: 1px solid #d5e1ef;
+    border-radius: 13px;
+    border-spacing: 0;
+    border-collapse: separate;
+    table-layout: auto;
+    overflow: hidden;
+    & th, & td {
+      padding: 13px 10px;
+      background: white;
+      text-align: left;
+      color: #142d4b;
+      font-size: 13px;
+      border: 0;
+      border-bottom: 1px solid #e1eaf4;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+    & th { background: #e8eff8; font-size: 11px; color: #425c7a; text-transform: uppercase; }
+    & tr:hover td { background: #f5f9ff; }
+    & a, & summary { color: #164e90; }
+    & details[open] { min-width: min(185px,42vw); }
+    & details p { white-space: pre-line; }
+  }
+  & .tech-person { display: flex; align-items: center; gap: 9px; font-size: 14px; font-weight: 600; }
+  & .tech-avatar {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    flex: none;
+    border-radius: 50%;
+    background: #dfecff;
+    color: #18549c;
+    font-weight: 700;
+  }
+  & .tech-pill {
+    display: inline-block;
+    border-radius: 6px;
+    padding: 5px 8px;
+    font-size: 12px;
+    font-weight: 600;
+    background: #edf1f6;
+    color: #415975;
+    &.blue { background: #eaf2ff; color: #1555b8; }
+    &.green { background: #dcf6ec; color: #086648; }
+    &.red { background: #ffe9ec; color: #ad1932; }
+    &.amber { background: #fff0d9; color: #914106; }
+  }
+  & #techDirectoryCount, & #techActivityScope { display: block; margin: 14px 0 0; color: #516986; font-size: 13px; }
+  &.modal-overlay { background: #10264085; }
+  & .modal-box {
+    width: min(580px,96vw);
+    max-width: 96vw;
+    max-height: 92dvh;
+    overflow: auto;
+    border: 0;
+    border-radius: 16px;
+    background: #f4f8fc;
+    color: #142d4b;
+    padding: 0 20px;
+    box-sizing: border-box;
+    & h3 { margin: 0 -20px; padding: 16px 20px; color: white; background: #102641; font-size: 19px; }
+  }
+  & #technicianModalTitle, & .field:first-of-type, & .modal-actions { grid-column: 1/-1; }
+  &#technicianModalOverlay .modal-box { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
+  & .field { min-width: 0; margin: 0; display: grid; gap: 6px; }
+  & .field label { color: #415975; font-weight: 600; }
+  & .field :is(input,select) { width: 100%; }
+  & .modal-actions { justify-content: flex-end; background: white; margin: 0 -20px; padding: 14px 20px; border-top: 1px solid #d5e1ef; }
+  & #saveTechnicianBtn { order: 1; }
+  & .modal-history { width: min(1180px,96vw); display: flex; flex-direction: column; }
+  & .modal-history .table-card { min-height: 0; background: white; border: 0; }
+  & .modal-history .history-filters { flex-shrink: 0; }
+  & .history-filter-group { margin: 0; }
+  & #activityDateRange { width: 205px; }
+  @container directory (max-width: 1080px) {
+    & #techniciansTable {
+      display: block;
+      & thead { display: none; }
+      & tbody { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,335px),1fr)); }
+      & tr { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); padding: 10px; border: 1px solid #d5e1ef; }
+      & td { padding: 6px; border: 0; }
+      & td:first-child, & td:last-child, & td:nth-child(4) { grid-column: 1/-1; }
+      & td[data-label]::before { content: attr(data-label); display: block; color: #516986; font-size: 11px; margin-bottom: 3px; }
+    }
+  }
+  @media(max-width: 850px) {
+    & .modal-history { display: block; }
+    & #technicianActivityTable { min-width: 790px; }
+    & .modal-history .table-card { width: 100%; }
+  }
+  @media(max-width: 550px) {
+    &#technicianModalOverlay .modal-box { grid-template-columns: minmax(0,1fr); }
+    & #techDirectory > * { flex: 1 1 125px; }
+  }
+}

@@ -441,6 +441,7 @@
     <h3 id="technicianActivityTitle">
       📋 Technician Activity
     </h3>
+    <p id="techActivityScope" hidden>Completed work orders from execution history. Creation and bulk actions are not tracked separately.</p>
 
     <!-- =====================
          ACTIVITY FILTERS
@@ -491,6 +492,7 @@
           id="activityDateRange"
           placeholder="📅 Select period"
         />
+        <button type="button" id="clearTechDates" hidden aria-label="Clear period">×</button>
 
       </div>
 
@@ -529,6 +531,7 @@
       >
         Close
       </button>
+      <button type="button" id="moreTechActivity" hidden>Show more</button>
     </div>
 
   </div>
@@ -5592,6 +5595,13 @@
     </div>
   </div>
 
+  <div id="techDirectory" hidden>
+    <input type="search" aria-label="Search technicians" placeholder="Search name, phone or email">
+    <select aria-label="Role"><option value="">All roles</option></select>
+    <select aria-label="Status"><option value="">All statuses</option><option>Active</option><option>Inactive</option></select>
+    <select aria-label="CMMS User"><option value="">CMMS User · All</option><option>Yes</option><option>No</option></select>
+    <button type="button">Clear</button>
+  </div>
   <table id="techniciansTable" class="data-table">
     <thead>
       <tr>
@@ -5609,7 +5619,7 @@
       <!-- populated dynamically -->
     </tbody>
   </table>
-
+  <output id="techDirectoryCount" hidden></output>
 </div>
 
 <!-- =====================

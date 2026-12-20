@@ -52,6 +52,11 @@ function renderTechniciansTable() {
 
   tbody.innerHTML = "";
 
+  if (technicianDirectory.modern) {
+    technicianDirectory.render();
+    return;
+  }
+
   state.techniciansData.forEach(t => {
     const tr = document.createElement("tr");
 
@@ -459,6 +464,7 @@ async function deleteTechnician(id) {
 // =====================
 
 function openAllTechnicianActivity() {
+  if (technicianDirectory.modern) return technicianDirectory.activity();
 
   document.getElementById("technicianActivityTitle").textContent =
     "📋 Technician Activity";
@@ -469,6 +475,7 @@ function openAllTechnicianActivity() {
 }
 
 function openTechnicianActivity(technicianId) {
+  if (technicianDirectory.modern) return technicianDirectory.activity(technicianId);
 
   const technician =
     state.techniciansData.find(t => t.id === technicianId);
@@ -487,6 +494,7 @@ function openTechnicianActivity(technicianId) {
 }
 
 function closeTechnicianActivity() {
+  technicianDirectory.clearActivity();
 
   document.getElementById("technicianActivityOverlay").style.display =
     "none";
@@ -519,3 +527,198 @@ document
 document
   .getElementById("closeTechnicianActivityBtn")
   ?.addEventListener("click", closeTechnicianActivity);
+
+// Modern presentation only. The existing editor and CRUD handlers remain shared.
+const technicianDirectory = (() => {
+  const el = id => document.getElementById(id);
+  const filters = el("techDirectory");
+  const [search,role,status,user] = filters.querySelectorAll("input,select");
+  const count = el("techDirectoryCount");
+  const list = el("techniciansTable").tBodies[0];
+  const log = el("technicianActivityTable").tBodies[0];
+  const period = el("activityDateFilter");
+  const person = el("activityTechnicianFilter");
+  const query = el("activitySearch");
+  const more = el("moreTechActivity");
+  let modern = false, request, picker, records, limit;
+  const people = () => Array.isArray(state.techniciansData) ? state.techniciansData : [];
+  const roleName = t => {
+    const raw = String(t.role || "—").replaceAll("_"," ");
+    return raw.toLowerCase() === "supervisor" ? "Planner" :
+      raw.toLowerCase().replace(/\b[a-z]/g, c => c.toUpperCase());
+  };
+  const active = t => t.active === false ? "Inactive" : "Active";
+  const access = t => t.is_user === true ? "Yes" : "No";
+  const normalize = value => String(value).normalize("NFD").replace(/\p{M}/gu,"").toLowerCase();
+  function node(tag,text,cls) {
+    const element = document.createElement(tag);
+    element.textContent = text;
+    if (cls) element.className = cls;
+    return element;
+  }
+  function button(label,fn,cls) {
+    const b = node("button",label,cls);
+    b.type = "button";
+    b.onclick = fn;
+    return b;
+  }
+  function cell(row,label,value) {
+    const td = row.insertCell();
+    td.dataset.label = label;
+    td.append(value ?? "—");
+    return td;
+  }
+  function message(body,text) {
+    body.replaceChildren();
+    cell(body.insertRow(),"",text).colSpan = 7;
+  }
+  function render() {
+    if (!modern) return;
+    const data = people();
+    const selected = role.value;
+    const roles = [...new Set(data.map(roleName))].sort();
+    role.replaceChildren(new Option("All roles",""), ...roles.map(r => new Option(r,r)));
+    if (roles.includes(selected)) role.value = selected;
+    const term = normalize(search.value.trim());
+    const matches = data.filter(t =>
+      (!role.value || roleName(t) === role.value) &&
+      (!status.value || active(t) === status.value) &&
+      (!user.value || access(t) === user.value) &&
+      normalize([t.name,t.phone,t.email].join(" ")).includes(term));
+    list.replaceChildren();
+    for (const t of matches) {
+      const row = list.insertRow();
+      const name = node("div",t.name,"tech-person");
+      const initials = String(t.name || "").trim().split(/\s+/).slice(0,2).map(s=>s.charAt(0)).join("").toUpperCase();
+      const avatar = node("span",initials,"tech-avatar");
+      avatar.setAttribute("aria-hidden","true");
+      name.prepend(avatar);
+      cell(row,"Name",name);
+      cell(row,"Role",node("span",roleName(t),"tech-pill"));
+      for (const [label,prefix,value] of [["Phone","tel:",t.phone],["Email","mailto:",t.email]]) {
+        const link = node("a",value);
+        link.href = prefix + value;
+        cell(row,label,value ? link : "—");
+      }
+      cell(row,"CMMS User",node("span",access(t),t.is_user === true ? "tech-pill blue" : "tech-pill"));
+      cell(row,"Status",node("span",active(t),t.active === false ? "tech-pill" : "tech-pill green"));
+      const actions = node("div","","tech-actions admin-only");
+      actions.append(button("Edit",()=>editTechnician(t.id)),button("Activity",()=>activity(t.id)),
+        button("Delete",()=>deleteTechnician(t.id),"tech-delete"));
+      cell(row,"Actions",actions);
+    }
+    if (!matches.length) message(list,"No matching technicians");
+    count.textContent = "Showing " + matches.length + " of " + data.length + " · " +
+      data.filter(t=>t.active !== false).length + " active · " +
+      data.filter(t=>t.is_user === true).length + " CMMS users";
+  }
+  filters.addEventListener("input",render);
+  function reset() {
+    search.value = role.value = status.value = user.value = "";
+    render();
+  }
+  filters.querySelector("button").onclick = reset;
+
+  // Execution history has no reliable creation or bulk-operation events.
+  function clearActivity() {
+    if (!request) return;
+    request.abort();
+    request = records = null;
+    picker?.destroy();
+    picker = null;
+    el("activityDateRange").value = "";
+    el("activityDateRange").hidden = false;
+    person.replaceChildren(new Option("All technicians",""));
+    query.value = "";
+    period.value = "7";
+    period.disabled = false;
+    el("techActivityScope").hidden = el("clearTechDates").hidden = more.hidden = true;
+    log.replaceChildren();
+  }
+  function showRecords(extend = false) {
+    if (!records || !modern) return;
+    const dates = picker?.selectedDates || [];
+    period.disabled = dates.length > 0;
+    el("clearTechDates").hidden = !dates.length;
+    const start = new Date(dates[0] || Date.now());
+    start.setHours(0,0,0,0);
+    if (!dates.length && period.value !== "all") start.setDate(start.getDate()-Number(period.value)+1);
+    const end = new Date(dates[1] || dates[0] || Date.now());
+    end.setHours(23,59,59,999);
+    const term = normalize(query.value.trim());
+    const matches = records.filter(h => {
+      if (person.value && String(h.technician_id) !== person.value) return false;
+      const time = new Date(h.executed_at);
+      if (!Number.isFinite(time.getTime()) || time > end || ((dates.length || period.value !== "all") && time < start)) return false;
+      return normalize([h.machine,h.serial_number,h.task,h.task_id,h.line,h.reference].join(" ")).includes(term);
+    });
+    limit = extend ? limit + 50 : 50;
+    more.hidden = matches.length <= limit;
+    log.replaceChildren();
+    if (!matches.length) message(log,"No matching completed work orders");
+    for (const h of matches.slice(0,limit)) {
+      const row = log.insertRow();
+      cell(row,"Date & Time",new Date(h.executed_at).toLocaleString("el-GR"));
+      cell(row,"Technician",h.executed_by);
+      cell(row,"Action","Completed WO");
+      const type = getExecutionType(h);
+      const [label,color] = type === "preventive" ? ["Preventive","blue"] :
+        type === "planned" ? ["Planned","amber"] : ["Breakdown","red"];
+      cell(row,"Type",node("span",label,"tech-pill "+color));
+      cell(row,"Asset",[h.machine,h.serial_number,h.line].filter(Boolean).join(" · "));
+      cell(row,"Reference",h.reference);
+      const details = node("details","");
+      details.append(node("summary","View"),node("strong",h.task),
+        node("p",[h.section,h.unit,h.duration_min != null ? h.duration_min+" min" : "",h.notes].filter(Boolean).join(" · ")));
+      cell(row,"Details",details);
+    }
+  }
+  for (const field of [period,person,query]) field.addEventListener("input",()=>showRecords());
+  more.onclick = ()=>showRecords(true);
+  el("clearTechDates").onclick = ()=>picker?.clear();
+  async function activity(id) {
+    if (!modern || !hasRole("admin")) return;
+    clearActivity();
+    const controller = new AbortController();
+    request = controller;
+    person.append(...people().map(t=>new Option(t.name,String(t.id))));
+    person.value = id == null ? "" : String(id);
+    el("technicianActivityTitle").textContent = "Technician Activity";
+    el("techActivityScope").hidden = false;
+    el("technicianActivityOverlay").style.display = "flex";
+    message(log,"Loading execution history…");
+    if (typeof flatpickr === "function") {
+      picker = flatpickr(el("activityDateRange"),{ mode:"range",dateFormat:"d/m/Y",onChange:()=>showRecords() });
+    } else {
+      el("activityDateRange").hidden = true;
+    }
+    try {
+      const res = await fetch(API+"/executions",{signal:controller.signal});
+      if (!res.ok) throw new Error("Execution history unavailable");
+      const data = await res.json();
+      if (controller.signal.aborted) return;
+      records = data.map(h=>{
+        const code = (prefix,value)=>prefix+String(value).padStart(5,"0");
+        const parent = h.breakdown_id ? code("BD-",h.breakdown_id) :
+          h.scheduled_maintenance_id ? code("SM-",h.scheduled_maintenance_id) :
+          h.preventive_package_id ? "PP"+String(h.preventive_package_id).padStart(4,"0") : "";
+        return {...h,reference:[parent,"Task #"+h.task_id].filter(Boolean).join(" · ")};
+      });
+      showRecords();
+    } catch (error) {
+      if (!controller.signal.aborted) message(log,"Unable to load execution history. Close and reopen to retry.");
+    }
+  }
+  function sync(enabled) {
+    if (modern === enabled) return;
+    modern = enabled;
+    filters.hidden = count.hidden = !modern;
+    if (request) closeTechnicianActivity();
+    if (modern) reset();
+    else if (Array.isArray(state.techniciansData)) renderTechniciansTable();
+  }
+  return {get modern(){return modern},render,activity,clearActivity,sync};
+})();
+window.syncTechnicianAppearance = technicianDirectory.sync;
+technicianDirectory.sync(document.body.matches('.cmms-authenticated[data-role="admin"]') &&
+  document.getElementById("incidentTheme")?.disabled === false);

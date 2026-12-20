@@ -295,6 +295,7 @@
     setScheduledMaintenanceTheme(modern);
     setCompletionTheme(modern);
     if (typeof assetRegister !== "undefined") assetRegister?.setTheme(modern);
+    window.syncTechnicianAppearance?.(modern);
     if (initials) initials.textContent = modern ? userInitials() : "";
     badges.disconnect();
     if (modern) {
