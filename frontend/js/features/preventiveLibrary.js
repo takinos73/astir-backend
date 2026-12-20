@@ -249,6 +249,7 @@ function renderLibraryTable() {
     ? calculatePreventiveMonthlyLoad(summaryPlans).hours + " h" : "—";
   const search = document.getElementById("libraryTaskSearch");
   search.disabled = !summaryPlans.length;
+  document.getElementById("libraryResults").textContent = "";
 
   if (!model) {
     container.innerHTML = `
@@ -380,7 +381,7 @@ return `
     </td>
 
     <td>
-      <span class="library-frequency ${freq.className}">${freq.label}</span>
+      <span class="library-frequency ${freq.className}" data-hours="${Number(r.frequency_hours) > 0 ? Number(r.frequency_hours) + " h" : ""}">${freq.label}</span>
     </td>
 
     <td>
@@ -390,6 +391,7 @@ return `
     <td class="library-actions">
       <button
         class="btn-ghost btn-sm edit-preventive-btn admin-only"
+        aria-label="Edit preventive"
         title="Edit preventive"
         data-preventive='${encodeURIComponent(JSON.stringify(r))}'
       >
@@ -518,7 +520,10 @@ function getContextValue(selectId, customInputId) {
 ===================== */
 document
   .getElementById("libraryModelSelect")
-  ?.addEventListener("change", renderLibraryTable);
+  ?.addEventListener("change", () => {
+    if (isModernLibrary()) document.getElementById("libraryTaskSearch").value = "";
+    renderLibraryTable();
+  });
 
 /* =====================
    INIT
@@ -4470,18 +4475,55 @@ if (printBtn) {
 }
 
 // Search affects the displayed standalone rules; Print retains the full maintenance plan.
+// Package loading owns the hidden attribute. Only switch the presentation.
+(() => {
+  const library = document.getElementById("tab-library");
+  const plan = document.getElementById("preventivePackagePlan");
+  if (!library || !plan) return;
+  const [tasks, packages] = library.querySelectorAll(".library-views button");
+  function showPackages(active) {
+    library.classList.toggle("show-packages", active);
+    packages.setAttribute("aria-pressed", String(active));
+    tasks.setAttribute("aria-pressed", String(!active));
+  }
+  tasks.onclick = () => showPackages(false);
+  packages.onclick = () => showPackages(true);
+  function syncPlan() {
+    packages.disabled = plan.hidden;
+    if (plan.hidden) showPackages(false);
+  }
+  new MutationObserver(syncPlan).observe(plan, { attributeFilter: ["hidden"] });
+  syncPlan();
+  window.syncLibraryAppearance = () => {
+    showPackages(false);
+    filterLibraryTasks();
+  };
+})();
+
+function isModernLibrary() {
+  return document.body.dataset.role === "admin" &&
+    document.getElementById("incidentTheme")?.disabled === false;
+}
+
 function filterLibraryTasks() {
   const container = document.getElementById("libraryContent");
   if (!container) return;
-  const query = (document.getElementById("libraryTaskSearch")?.value || "").trim().toLocaleLowerCase();
+  const modern = isModernLibrary();
+  const normalize = value => modern
+    ? value.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("el").replace(/ς/g, "σ")
+    : value.toLocaleLowerCase();
+  const query = normalize((document.getElementById("libraryTaskSearch")?.value || "").trim());
   const groups = container.querySelectorAll(".library-group-row");
   let visible = 0;
+  let total = 0;
   for (const group of groups) {
     let row = group.nextElementSibling;
     let matched = 0;
     while (row && !row.classList.contains("library-group-row")) {
-      const text = [...row.cells].slice(0, 4).map(cell => cell.textContent).join(" ").toLocaleLowerCase();
-      const match = !query || text.includes(query);
+      total++;
+      const text = [...row.cells].slice(0, 4).map(cell => cell.textContent).join(" ");
+      const hours = modern ? row.querySelector(".library-frequency")?.dataset.hours || "" : "";
+      const match = !query || normalize(text + hours).includes(query);
       row.hidden = !match;
       if (query) row.style.display = match ? "" : "none";
       else row.style.display = group.classList.contains("collapsed") ? "none" : "";
@@ -4495,5 +4537,7 @@ function filterLibraryTasks() {
   if (!empty) { empty = document.createElement("p"); empty.className = "library-search-empty"; empty.setAttribute("role", "status"); container.appendChild(empty); }
   empty.textContent = query && groups.length && !visible ? "No matching preventive tasks." : "";
   empty.hidden = !empty.textContent;
+  document.getElementById("libraryResults").textContent = total
+    ? `Showing ${visible} of ${total} tasks · ${document.getElementById("libraryModelSelect").value}` : "";
 }
 document.getElementById("libraryTaskSearch")?.addEventListener("input", filterLibraryTasks);

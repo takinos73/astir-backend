@@ -297,6 +297,7 @@
     if (typeof assetRegister !== "undefined") assetRegister?.setTheme(modern);
     window.syncTechnicianAppearance?.(modern);
     window.syncAuditReportAppearance?.(modern);
+    window.syncLibraryAppearance?.();
     if (initials) initials.textContent = modern ? userInitials() : "";
     badges.disconnect();
     if (modern) {
