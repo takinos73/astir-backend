@@ -3894,7 +3894,14 @@ body.cmms-authenticated[data-role="admin"] #tab-library {
     & td:first-child:not([colspan]) { width: 25%; }
     & td:nth-child(2) > div:first-child { font-weight: 600; }
     & td:nth-child(4) { white-space: nowrap; }
-    & .library-actions button { min-height: 32px; padding: 6px 10px; font-size: 0; }
+    & td.library-actions { min-width: 80px; text-align: center; }
+    & .library-actions button {
+      min-width: 56px;
+      min-height: 32px;
+      padding: 6px 10px;
+      font-size: 0;
+      white-space: nowrap;
+    }
     & .library-actions button::after { content: "Edit"; font-size: 13px; }
   }
   & :is(.library-frequency, #preventivePackagePlan .preventive-pack-badge, #preventivePackagePlan .package-plan-interval) {
