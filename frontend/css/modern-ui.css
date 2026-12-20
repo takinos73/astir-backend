@@ -2659,3 +2659,174 @@ body.cmms-authenticated[data-role="admin"] .app-shell {
     & .asset-view-footer { position: sticky; bottom: 0; z-index: 6; }
   }
 }
+
+/* Asset editors — keep the existing controls, visibility and event handlers. */
+body.cmms-authenticated[data-role="admin"] :is(#editAssetOverlay, #addAssetOverlay) {
+  color-scheme: light;
+  background: #0e233e80;
+  & .modal-box {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0 16px;
+    width: min(510px, 96vw);
+    max-width: 96vw;
+    height: auto;
+    max-height: 94dvh;
+    overflow: auto;
+    padding: 0 20px;
+    border: 0;
+    border-radius: 18px;
+    box-sizing: border-box;
+    background: #f2f6fb;
+    color: #152e4c;
+    box-shadow: 0 18px 56px #10274640;
+    text-align: left;
+  }
+  & h3, & .modal-actions {
+    grid-column: 1 / -1;
+    position: sticky;
+    z-index: 2;
+    margin: 0 -20px;
+    padding: 16px 22px;
+  }
+  & h3 {
+    top: 0;
+    margin-bottom: 18px;
+    color: white;
+    background: #112741;
+    font: 700 22px/1.35 "Segoe UI", sans-serif;
+    text-align: left;
+  }
+  & .modal-actions {
+    bottom: 0;
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 10px;
+    margin-top: 18px;
+    background: white;
+    border-top: 1px solid #d7e3ef;
+  }
+  & :is(.field, .addtask-block) {
+    grid-column: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    margin: 0;
+    padding: 0 18px 14px;
+    min-width: 0;
+    background: white;
+    border: solid #d5e1ef;
+    border-width: 0 1px;
+    border-radius: 0;
+  }
+  & h3 + div {
+    padding-top: 18px;
+    border-top-width: 1px;
+    border-radius: 12px 12px 0 0;
+  }
+  & .addtask-block:first-of-type::before, & .edit-asset-photo-title {
+    content: "Asset details";
+    font: 700 17px/1.4 "Segoe UI", sans-serif;
+    color: #152e4c;
+    margin-bottom: 10px;
+  }
+  & .addtask-block-vertical, & .field:has(#assetSn) {
+    border-bottom-width: 1px;
+    border-radius: 0 0 12px 12px;
+    padding-bottom: 18px;
+  }
+  & :is(.field, .addtask-block) > label, & .edit-asset-photo-scope-label {
+    color: #365472;
+    font: 600 13px/1.4 "Segoe UI", sans-serif;
+    margin: 0;
+    text-transform: none;
+  }
+  & :is(.field, .addtask-block:not(.addtask-block-vertical)) > label::after {
+    content: " *";
+    color: #bf3241;
+  }
+  & :is(.field, .addtask-block) :is(input, select, textarea) {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    margin: 0;
+    padding: 10px 12px;
+    border: 1px solid #c5d6e9;
+    border-radius: 8px;
+    background: white;
+    color: #132e50;
+    font: 14px/1.45 "Segoe UI", sans-serif;
+    box-shadow: none;
+  }
+  & #edit-asset-description { min-height: 100px; max-height: 220px; resize: vertical; flex: 1; }
+  & :is(input, textarea)::placeholder { color: #657b95; }
+  & :focus-visible { outline: 2px solid #3985df; outline-offset: 2px; }
+  & button {
+    width: auto;
+    padding: 9px 14px;
+    border: 1px solid #c5d6e9;
+    border-radius: 8px;
+    background: white;
+    color: #164e90;
+    font: 600 13px/1.4 "Segoe UI", sans-serif;
+    cursor: pointer;
+    &:hover { background: #edf5ff; border-color: #86addd; }
+    &:disabled { opacity: .6; cursor: default; }
+  }
+  & .btn-primary {
+    order: 1;
+    min-width: 106px;
+    background: #165dd4;
+    border-color: #165dd4;
+    color: white;
+    &:hover { background: #104aaa; }
+  }
+  & .edit-asset-photo-section {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    margin: 14px 0 0;
+    padding: 18px;
+    border-radius: 12px;
+    border: 1px solid #d5e1ef;
+    background: white;
+    overflow-wrap: anywhere;
+  }
+  & .edit-asset-photo-row { flex-direction: column; align-items: stretch; gap: 10px; }
+  & .edit-asset-photo-preview-wrap {
+    width: 100%;
+    height: 140px;
+    flex: none;
+    box-sizing: border-box;
+    background: #f5f9fe;
+    border-color: #d5e1ef;
+  }
+  & .edit-asset-photo-actions { flex-flow: row wrap; gap: 6px; }
+  & .edit-asset-photo-actions button { padding: 7px 10px; font-size: 12px; }
+  & .edit-asset-photo-scope { order: 1; margin: 14px 0 0; }
+  & .edit-asset-photo-scope-options { grid-template-columns: 1fr; margin-top: 6px; }
+  & .edit-asset-photo-scope-option {
+    border-color: #d6e1ef;
+    background: white;
+    &:has(:checked) { background: #eff6ff; border-color: #6b9fe6; }
+    & input { accent-color: #165dd4; width: auto; }
+    & strong { color: #164e90; font-size: 13px; }
+  }
+  & :is(.edit-asset-photo-help, .edit-asset-photo-file-name, .edit-asset-photo-scope-option small) {
+    color: #546d88;
+    font-size: 12px;
+  }
+  & .edit-asset-photo-scope-info { color: #174e90; background: #eef5ff; font-size: 12px; }
+  @media (min-width: 761px) {
+    &#editAssetOverlay .modal-box {
+      width: min(940px, 96vw);
+      grid-template-columns: minmax(0, 1.06fr) minmax(0, 1fr);
+    }
+    & .edit-asset-photo-section { grid-area: 2 / 2 / 6 / 3; margin: 0; }
+  }
+  @media (max-height: 500px) {
+    & h3, & .modal-actions { position: static; }
+  }
+}
