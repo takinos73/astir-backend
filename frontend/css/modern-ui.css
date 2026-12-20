@@ -2441,6 +2441,8 @@ body.cmms-authenticated[data-workspace-theme="modern"] .app-shell {
         & .kpi-divider { display: none; }
         & .kpi-metric { flex-direction: column; align-items: flex-start; gap: 5px; }
         & .kpi-metric :is(.kpi-value,.kpi-sub) { color: var(--av-text); font-size: 16px; white-space: normal; }
+        /* Latest Breakdown already shows the date in the summary card. */
+        & #assetMttrValue > .kpi-sub { display: none; }
       }
     }
     & .asset-overview-summary-row {
