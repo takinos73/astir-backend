@@ -4116,7 +4116,7 @@ tr.highlight-execution {
 #tab-assets #assetsCardsView .activity-badge:hover { text-decoration: underline; }
 #tab-assets #assetsCardsView .asset-card-actions { position: relative; display: flex; justify-content: flex-end; margin-top: auto; padding-top: 8px; opacity: 1; border-top: 1px solid #3c4b5c; }
 #tab-assets #assetsCardsView .asset-card-more { padding: 4px 0 4px 8px; border: 0; background: transparent; color: #bdcfe4; font-size: 12px; line-height: 1.4; }
-#tab-assets #assetsCardsView .asset-card-more:hover { color: #e2efff; }
+#tab-assets #assetsCardsView .asset-card-more:hover { color: #7f98b8; }
 #tab-assets #assetsCardsView .asset-card-menu { left: auto; right: 0; top: auto; bottom: calc(100% + 5px); margin: 0; transform: none; min-width: 155px; max-width: 100%; padding: 5px; background: #1b2737; border: 1px solid #4b607a; border-radius: 8px; z-index: 20; }
 #tab-assets #assetsCardsView .asset-card:has(.asset-card-menu[style*="block"]) { z-index: 2; }
 #tab-assets #assetsCardsView .asset-card-menu-item { min-height: 32px; padding: 7px 9px; border-radius: 5px; font-size: 12px; }
