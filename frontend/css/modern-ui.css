@@ -3619,3 +3619,162 @@ body.cmms-authenticated[data-role="admin"] :is(#tab-technicians,#technicianModal
     & #techDirectory > * { flex: 1 1 125px; }
   }
 }
+
+/* Audit Reports — screen only. Keep the original PDF inputs and generators. */
+body.cmms-authenticated[data-role="admin"] #tab-reports[data-audit-type] {
+  container: audit / inline-size;
+  box-sizing: border-box;
+  min-width: 0;
+  padding: clamp(12px,1.6vw,26px);
+  border-radius: 16px;
+  background: #eff4fa;
+  color: #142d4b;
+  color-scheme: light;
+  & [hidden], & .report-type-field, & #reportLineMulti, & #reportsPreview,
+  &:not([data-audit-type=status]) .report-status-field,
+  &[data-audit-type=overdue] .report-period-field,
+  &:not([data-audit-type=technician]) label:has(#reportIncludeDetails) { display: none !important; }
+  &:is([data-audit-type=technician],[data-audit-type=nonplanned]) #fieldTechnician { display: flex !important; }
+  & .reports-header {
+    background: transparent;
+    padding: 0;
+    border: 0;
+    margin: 0 0 20px;
+    & h2 { font-size: 29px; letter-spacing: -.7px; color: #142d4b; }
+    & p { color: #526a86; }
+  }
+  & .audit-types {
+    display: grid;
+    grid-template-columns: repeat(5,minmax(0,1fr));
+    gap: 12px;
+    margin-bottom: 20px;
+    & button {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 8px;
+      position: relative;
+      padding: 16px;
+      background: white;
+      color: #142d4b;
+      font: 15px/1.35 "Segoe UI",sans-serif;
+      text-align: left;
+      border: 1px solid #c6d7ef;
+      border-radius: 13px;
+      cursor: pointer;
+      &:hover { background: #f7fbff; border-color: #84aee1; }
+      &[aria-pressed=true] {
+        color: #114ea8;
+        background: #edf5ff;
+        border-color: #367ce1;
+        box-shadow: inset 0 0 0 1px #367ce1;
+        &::after { content: "✓"; position: absolute; right: 12px; top: 12px; font-weight: 700; }
+      }
+    }
+    & small { color: #526a86; font-size: 12px; }
+    & svg {
+      box-sizing: border-box;
+      width: 37px;
+      height: 37px;
+      padding: 7px;
+      border-radius: 10px;
+      background: #e0edff;
+      stroke: #1555b8;
+      stroke-width: 1.7;
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    & [data-report=overdue] svg { background: #fff0d9; stroke: #a65206; }
+    & [data-report=technician] svg { background: #dcf6ec; stroke: #087352; }
+    & [data-report=nonplanned] svg { background: #ffe9ec; stroke: #b6203d; }
+  }
+  & .reports-card {
+    display: grid;
+    grid-template-columns: minmax(0,1.8fr) minmax(330px,1fr);
+    gap: 0 18px;
+    background: transparent;
+    border: 0;
+    padding: 0;
+    box-shadow: none;
+  }
+  & .reports-grid, & .audit-summary, & .reports-actions {
+    min-width: 0;
+    background: white;
+    border: 1px solid #d5e1ef;
+    border-radius: 15px;
+    margin: 0;
+  }
+  & .reports-grid {
+    grid-row: span 2;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    padding: 20px;
+    gap: 16px;
+    & h3 { margin: 0; font-size: 18px; color: #142d4b; }
+    & > :not(h3) { border-top: 1px solid #e4ecf6; padding-top: 16px; margin: 0; }
+    & > p { font-size: 14px; color: #445e7c; }
+    & label { color: #284664; font-size: 14px; }
+    & .field { flex-direction: column; align-items: flex-start; }
+    & .audit-lines { display: flex; flex-wrap: wrap; gap: 7px; }
+    & :is(button,select,#reportDateRange) {
+      box-sizing: border-box;
+      color: #194e92;
+      background: white;
+      border: 1px solid #c6d7ef;
+      border-radius: 8px;
+      font: 600 13px "Segoe UI",sans-serif;
+      min-height: 40px;
+      min-width: 48px;
+      max-width: 100%;
+      padding: 9px 12px;
+      cursor: pointer;
+      &:hover { background: #eff6ff; border-color: #84aee1; }
+      &.active { color: #114ea8; border-color: #699fe6; background: #edf5ff; }
+      &[aria-pressed=true] { color: white; background: #165dd4; border-color: #165dd4; }
+    }
+    & #reportDateRange { flex: 1 1 210px; }
+    & #reportDateRange::placeholder { color: #526a86; }
+    & input[type=checkbox] { accent-color: #165dd4; }
+  }
+  & .audit-summary {
+    border-radius: 15px 15px 0 0;
+    border-bottom: 0;
+    overflow: hidden;
+    & header { background: linear-gradient(115deg,#112741,#1c426c); padding: 18px 20px; color: #9edbff; font-size: 12px; letter-spacing: 1px; }
+    & h3 { margin: 5px 0 0; color: white; font-size: 18px; letter-spacing: 0; }
+    & dl { display: grid; grid-template-columns: auto minmax(0,1fr); margin: 4px 20px; }
+    & dt, & dd { border-bottom: 1px solid #e5edf6; padding: 12px 0; margin: 0; font-size: 14px; }
+    & dt { color: #526a86; }
+    & dd { text-align: right; font-weight: 600; padding-left: 12px; overflow-wrap: anywhere; }
+    & p { color: #526a86; padding: 10px 20px; margin: 0; font-size: 13px; line-height: 1.5; }
+  }
+  & .reports-actions {
+    display: flex;
+    padding: 10px 20px 20px;
+    border-radius: 0 0 15px 15px;
+    border-top: 0;
+    align-items: end;
+    & #generatePdfBtn { flex: 1; background: #165dd4; border-color: #165dd4; color: white; }
+    & #generatePdfBtn:hover:enabled { background: #104aaa; }
+    & #resetReportBtn { background: white; color: #194e92; border-color: #c6d7ef; }
+    & #resetReportBtn:hover { background: #eff6ff; }
+  }
+  & :focus-visible { outline: 2px solid #3985df; outline-offset: 2px; }
+  @container audit (max-width: 990px) {
+    & .audit-types { grid-template-columns: repeat(3,minmax(0,1fr)); }
+    & .reports-card { grid-template-columns: minmax(0,1fr); }
+    & .reports-grid { margin-bottom: 16px; }
+  }
+  @container audit (max-width: 600px) {
+    & .audit-types {
+      grid-template-columns: repeat(2,minmax(0,1fr));
+      gap: 8px;
+      & button { padding: 10px; font-size: 13px; }
+      & small { display: none; }
+      & button:last-child { grid-column: 1/-1; flex-direction: row; align-items: center; }
+    }
+    & .reports-grid, & .reports-actions { padding: 12px; }
+  }
+}
