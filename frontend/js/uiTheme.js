@@ -9,12 +9,13 @@
 
   function appearancePreferenceKey() {
     const role = document.body.dataset.role;
-    if (!["admin", "shift_foreman"].includes(role) || window.currentUserRole !== role ||
+    if (!["admin", "shift_foreman", "manager"].includes(role) || window.currentUserRole !== role ||
         !document.body.classList.contains("cmms-authenticated")) return null;
 
     const id = localStorage.getItem("cmmsTechnicianId");
     if (!id || localStorage.getItem("cmmsRole") !== role) return null;
     if (role === "shift_foreman") return "astir.reporting.theme." + id;
+    if (role === "manager") return "astir.management.theme." + id;
     return "astir.incidents.theme." + id;
   }
 
@@ -287,7 +288,8 @@
 
     control.hidden = !activeKey;
     choice.value = modern ? "modern" : "classic";
-    document.body.dataset.reportTheme = modern ? "modern" : "classic";
+    document.body.dataset.reportTheme = modern && window.currentUserRole !== "manager" ? "modern" : "classic";
+    document.body.dataset.managementTheme = modern && window.currentUserRole !== "shift_foreman" ? "modern" : "classic";
     // The global stylesheet and feature hooks remain Admin-only.
     modern = modern && window.currentUserRole === "admin";
     theme.disabled = !modern;
