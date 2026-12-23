@@ -42,6 +42,14 @@ export const systemsSQL = `
   WHERE current_user = 'astir_utilities_reader' AND session_user = current_user
   ORDER BY length(code), code`;
 
+export const systemAssetsSQL = `
+  SELECT code, kind, name, description, equipment_type, maker, model, serial_number,
+         bounds, location_code, location_name, area_name
+  FROM infrastructure.utility_assets
+  WHERE current_user = 'astir_utilities_reader' AND session_user = current_user
+    AND system_code = $1
+  ORDER BY kind, length(code), code`;
+
 export function readerConfig(env) {
   if (env.UTILITIES_ENABLED !== "true" || !env.UTILITIES_DATABASE_URL) return null;
   try {
@@ -68,13 +76,17 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
   const sessions = new Map();
   let reader;
   const route = "/api/utilities/systems";
-  app.get(route, async (req, res) => {
+  app.get([route, route + "/:code/assets"], async (req, res) => {
     res.set("Cache-Control", "private, no-store");
     const token = /^Bearer ([a-f0-9]{64})$/.exec(req.get("authorization") || "")?.[1];
     const session = sessions.get(token);
     if (!session || session.expiry <= Date.now()) {
       sessions.delete(token);
       return res.status(401).json({ error: "Login required" });
+    }
+    const code = req.params.code;
+    if (code !== undefined && !/^U-SYS-[0-9]{3,19}$/.test(code)) {
+      return res.status(400).json({ error: "Invalid system code" });
     }
     const started = Date.now();
     let stage = "admin_check";
@@ -95,6 +107,11 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
         return pool;
       }).catch(error => { reader = undefined; throw error; });
       const pool = await reader;
+      if (code !== undefined) {
+        stage = "assets_query";
+        const { rows } = await pool.query(systemAssetsSQL, [code]);
+        return res.json({ assets: rows });
+      }
       stage = "reader_query";
       const { rows } = await pool.query(systemsSQL);
       stage = "response";

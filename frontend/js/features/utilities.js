@@ -1,5 +1,5 @@
 // The preview and the authenticated workspace use the same presentation.
-function createUtilitiesPanel(load) {
+function createUtilitiesPanel(load, loadAssets) {
   const panel = document.createElement("dialog");
   panel.id = "utility-panel";
   panel.setAttribute("aria-labelledby", "utility-title");
@@ -7,7 +7,7 @@ function createUtilitiesPanel(load) {
     <header><div><small>ASTIR CMMS &nbsp; / &nbsp; UTILITIES</small>
       <h2 id="utility-title">Utility Systems</h2></div>
       <span>Μόνο ανάγνωση</span><button aria-label="Close" type="button">×</button></header>
-    <section>
+    <section class="ut-overview">
       <div class="ut-summary"></div>
       <div class="ut-tools"><input type="search" aria-label="Αναζήτηση συστήματος"
         placeholder="Αναζήτηση με όνομα, κωδικό ή περιγραφή…" autofocus>
@@ -15,6 +15,7 @@ function createUtilitiesPanel(load) {
       <div class="ut-status" role="status"></div>
       <div class="ut-grid"></div>
     </section>
+    <section class="ut-detail" hidden></section>
     <footer>Οι μετρήσεις αφορούν ενεργές καταχωρίσεις στο Utilities. Η απογραφή του Production παραμένει χωριστή.</footer>`;
   document.body.append(panel);
   const el = selector => panel.querySelector(selector);
@@ -28,6 +29,185 @@ function createUtilitiesPanel(load) {
     return node;
   }
   const normalize = value => value.toLowerCase().normalize("NFD").replace(/\p{M}/gu,"").trim();
+  // Only static drawing paths are parsed as markup. Registry labels use textContent.
+  const paths={
+   air:'M2 8h13a3 3 0 1 0-3-3M2 12h17a3 3 0 1 1-3 3M2 16h6a3 3 0 1 1-3 3',
+   cold:'M12 2v20M3 7l18 10M3 17 21 7M9 4l3 3 3-3M9 20l3-3 3 3M3 11l4-2-1-4M18 19l-1-4 4-2M3 13l4 2-1 4M18 5l-1 4 4 2',
+   hot:'M12 2c1 6-8 9-7 14a7 7 0 0 0 14-2q0-4-4-7l-1 4q-3-2-2-9ZM12 14q-6 7 0 7t0-7',
+   gas:'M2 8h20v8H2zM5 6v12M19 6v12M9 8V5h6v3M12 5V2M9 2h6',
+   ac:'M2 4h20v10H2zM5 11h14M7 17l-2 3M12 17v4M17 17l2 3',
+   box:'M2 5h20v14H2zM5 8h8v8H5zm11 0h3m-3 4h3m-3 3h3M5 19v2m14-2v2',
+   area:'M2 9V3h6m8 0h6v6m0 6v6h-6m-8 0H2v-6M7 8h10v8H7z',
+   dry:'M5 6a3 3 0 0 1 6 0v12a3 3 0 0 1-6 0zM14 6a3 3 0 0 1 6 0v12a3 3 0 0 1-6 0zM2 10h3m6 0h3m6 0h2'
+  };
+  const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+paths[k]+'"/></svg>';
+  const blueprint=`<svg class="art" viewBox="0 0 380 200" stroke-width="1.6" aria-hidden="true">
+  <path d="M8 172h360M13 180h345M26 160h187v11H26zM31 49h177v111H31zM31 49l24-14h176l-23 14v111l23-15V35M208 156l23-14M44 161v10m148-10v10M148 49v111M64 49v111M58 67v74M39 59h12v8H39zM157 61h41v28h-41zM162 66h31v13h-31zM162 84h3m4 0h3m4 0h3M157 103h41v43h-41zM78 60h56v85H78z"/>
+  <g stroke-width="1">${Array.from({length:14},(_,i)=>'<path d="M83 '+(67+i*5.5)+'h46"/>').join('')}${Array.from({length:6},(_,i)=>'<path d="M162 '+(110+i*6)+'h30"/>').join('')}</g>
+  <path d="M232 72h13V24h78v17M232 77h18V29h68v12M313 41h15v6h-15zM287 64q0-18 34-18t34 18v75q0 18-34 18t-34-18zM287 64h68m-68 75h68m-60 12v20h10v-16m32 0v16h10v-20M315 158v7h12M288 94h-18v39h-38M288 99h-13v39h-43M321 76v12m-5-7h10"/>
+  <circle cx="321" cy="82" r="13"/><path d="M15 49v110m-5-110h12m-12 110h12M32 20h176m-176-4v8m176-8v8" opacity=".6" stroke-dasharray="4 3"/></svg>`;
+  const symbol = code => ({
+    "U-SYS-001":"air", "U-SYS-002":"cold", "U-SYS-003":"hot",
+    "U-SYS-004":"gas", "U-SYS-005":"ac"
+  })[code] || "box";
+  const overview = el(".ut-overview"), detail = el(".ut-detail");
+  let selected, assetsRequest, activeKind = "EQUIPMENT";
+
+  function back() {
+    assetsRequest?.abort();
+    assetsRequest = null;
+    detail.hidden = true;
+    detail.replaceChildren();
+    overview.hidden = false;
+    panel.classList.remove("ut-expanded");
+    const previous = selected;
+    selected = null;
+    const trigger = [...grid.querySelectorAll("button")].find(b => b.dataset.code === previous);
+    (trigger || search).focus();
+  }
+
+  function showSystem(row) {
+    assetsRequest?.abort();
+    if (selected !== row.code) activeKind = "EQUIPMENT";
+    selected = row.code;
+    overview.hidden = true;
+    detail.hidden = false;
+    panel.classList.add("ut-expanded");
+    panel.scrollTop = 0;
+    detail.innerHTML = `
+      <nav aria-label="Utility Systems">
+        <button type="button" class="ut-back">← &nbsp; All systems</button>
+        <select aria-label="Επιλογή συστήματος"></select>
+        <div class="ut-choices"></div>
+      </nav>
+      <div class="ut-main">
+        <div class="ut-hero">
+          <small></small><h3 tabindex="-1"></h3><p></p><div class="ut-metrics"></div>
+        </div>
+        <div class="ut-inventory">
+          <div class="ut-kinds">
+            <button type="button"></button><button type="button"></button>
+          </div>
+          <div class="ut-tools">
+            <input type="search" aria-label="Αναζήτηση εγγραφών">
+            <select aria-label="Τοποθεσία"><option value="">All locations</option></select>
+            <button type="button">↻ &nbsp; Ανανέωση</button>
+          </div>
+          <div class="ut-message" role="status"></div><div class="ut-results"></div>
+        </div>
+      </div>`;
+    const get = selector => detail.querySelector(selector);
+    get(".ut-back").onclick = back;
+    const jump = get("nav select"), choices = get(".ut-choices");
+    for (const system of systems) {
+      jump.add(new Option(system.name,system.code,false,system.code === selected));
+      const button = put(choices,"button","");
+      button.type = "button";
+      button.innerHTML = icon(symbol(system.code));
+      put(button,"span",system.name);
+      button.setAttribute("aria-pressed",String(system.code === selected));
+      button.onclick = () => showSystem(system);
+    }
+    jump.onchange = () => showSystem(systems.find(s => s.code === jump.value));
+    const hero = get(".ut-hero");
+    const drawing = symbol(row.code);
+    hero.insertAdjacentHTML("beforeend",drawing === "air" ? blueprint : icon(drawing));
+    get(".ut-hero small").textContent = row.code;
+    get("h3").textContent = row.name;
+    get("h3").focus({preventScroll:true});
+    get("p").textContent = row.description || "Χωρίς περιγραφή";
+    const metrics = get(".ut-metrics");
+    for (const [label,singular,value] of [["Μηχανήματα","Μηχάνημα",row.equipment_count],
+      ["Περιοχές","Περιοχή",row.area_count],["Τοποθεσίες","Τοποθεσία",row.location_count]]) {
+      const metric = put(metrics,"span","");
+      put(metric,"b",value);
+      metric.append(" " + (value === 1 ? singular : label));
+    }
+
+    const input = get("input"), location = get(".ut-tools select"), results = get(".ut-results");
+    const message = get(".ut-message"), again = get(".ut-tools button");
+    const kinds = [...detail.querySelectorAll(".ut-kinds button")];
+    const equipment = () => activeKind === "EQUIPMENT";
+    let items = [];
+    function renderAssets() {
+      results.replaceChildren();
+      const matches = items.filter(item => item.kind === activeKind &&
+        (!location.value || item.location_code === location.value) &&
+        normalize([item.name,item.code,item.equipment_type,item.maker,item.model,item.serial_number,
+          item.location_name,item.area_name,item.bounds,item.description].join(" ")).includes(normalize(input.value)));
+      if (!matches.length) {
+        message.textContent = items.some(item => item.kind === activeKind)
+          ? "Δεν βρέθηκαν εγγραφές με αυτά τα φίλτρα."
+          : equipment() ? "Δεν έχουν καταχωριστεί μηχανήματα σε αυτό το σύστημα."
+                        : "Δεν έχουν καταχωριστεί περιοχές συντήρησης σε αυτό το σύστημα.";
+        return;
+      }
+      message.textContent = matches.length + (matches.length === 1 ? " εγγραφή" : " εγγραφές");
+      const table = put(results,"table","");
+      const head = table.createTHead().insertRow();
+      const labels = equipment() ? ["Equipment","Type / Model","Location / Area"] : ["Maintenance Area","Όρια περιοχής","Location"];
+      labels.forEach(label => put(head,"th",label).scope = "col");
+      const body = table.createTBody();
+      for (const item of matches) {
+        const tr = body.insertRow();
+        const cell = tr.insertCell();
+        const title = put(cell,"div","");
+        title.className = "ut-asset";
+        title.innerHTML = icon(!equipment() ? "area" : /dryer|ξηραν/i.test(item.equipment_type) ? "dry" : "box");
+        const info = put(title,"div",item.name);
+        put(info,"small",[item.code,item.serial_number && "SN "+item.serial_number].filter(Boolean).join(" · "));
+        const model = tr.insertCell();
+        model.dataset.label = labels[1];
+        model.textContent = (equipment() ? item.equipment_type : item.bounds) || "—";
+        if (equipment()) put(model,"small",[item.maker,item.model].filter(Boolean).join(" "));
+        const place = tr.insertCell();
+        place.dataset.label = labels[2];
+        place.textContent = item.location_name;
+        if (item.area_name) put(place,"small",item.area_name);
+      }
+    }
+    function chooseKind(kind) {
+      activeKind = kind;
+      kinds[0].setAttribute("aria-pressed",String(equipment()));
+      kinds[1].setAttribute("aria-pressed",String(!equipment()));
+      input.placeholder = equipment() ? "Αναζήτηση με όνομα, κωδικό ή SN…" : "Αναζήτηση περιοχής ή ορίων…";
+      input.value = location.value = "";
+      renderAssets();
+    }
+    kinds[0].textContent = "Equipment · " + row.equipment_count;
+    kinds[1].textContent = "Maintenance Areas · " + row.area_count;
+    kinds[0].onclick = () => chooseKind("EQUIPMENT");
+    kinds[1].onclick = () => chooseKind("AREA");
+    input.oninput = location.onchange = renderAssets;
+    again.onclick = refresh;
+    chooseKind(activeKind);
+    if (!row.equipment_count && !row.area_count) {
+      input.disabled = location.disabled = true;
+      return;
+    }
+
+    const controller = assetsRequest = new AbortController();
+    const timer = setTimeout(() => controller.abort(),12000);
+    const controls = [input,location,...kinds];
+    controls.forEach(control => control.disabled = true);
+    message.textContent = "Φόρτωση εγγραφών…";
+    (async () => {
+      try {
+        const records = await loadAssets?.(controller.signal,row.code);
+        if (!panel.open || assetsRequest !== controller) return;
+        if (!Array.isArray(records)) throw Error();
+        items = records;
+        const places = new Map(items.map(item => [item.location_code,item.location_name]));
+        for (const [code,name] of places) location.add(new Option(name,code));
+        controls.forEach(control => control.disabled = false);
+        renderAssets();
+      } catch (error) {
+        if (assetsRequest === controller) message.textContent = [401,403].includes(error.status)
+          ? "Απαιτείται νέα σύνδεση ως Admin." : "Η αναλυτική λίστα δεν είναι διαθέσιμη. Δοκίμασε Ανανέωση.";
+      } finally { clearTimeout(timer); }
+    })();
+  }
+
   function render() {
     grid.replaceChildren();
     const matches = systems.filter(row => normalize([row.code,row.name,row.description].join(" ")).includes(normalize(search.value)));
@@ -35,7 +215,8 @@ function createUtilitiesPanel(load) {
       !matches.length ? "Δεν βρέθηκε σύστημα. Δοκίμασε άλλη αναζήτηση." : matches.length + " από " + systems.length + " συστήματα";
     for (const row of matches) {
       const card = put(grid,"article","");
-      put(card,"small",row.code);
+      const badge = put(card,"small",row.code);
+      badge.insertAdjacentHTML("afterbegin",icon(symbol(row.code)));
       put(card,"h3",row.name);
       put(card,"p",row.description || "Χωρίς περιγραφή");
       const counts = put(card,"div","");
@@ -43,10 +224,21 @@ function createUtilitiesPanel(load) {
         const metric = put(counts,"span",label);
         put(metric,"b",row[key]);
       }
+      const open = put(card,"button","System View →");
+      open.dataset.code = row.code;
+      open.type = "button";
+      open.setAttribute("aria-label","System View · " + row.name);
+      open.onclick = () => showSystem(row);
     }
   }
   async function refresh() {
     request?.abort();
+    assetsRequest?.abort();
+    assetsRequest = null;
+    overview.hidden = false;
+    detail.hidden = true;
+    detail.replaceChildren();
+    panel.classList.remove("ut-expanded");
     const controller = request = new AbortController();
     const timer = setTimeout(() => controller.abort(), 12000);
     search.disabled = reload.disabled = true;
@@ -66,7 +258,11 @@ function createUtilitiesPanel(load) {
       }
       render();
       search.disabled = false;
+      const current = systems.find(row => row.code === selected);
+      if (current) showSystem(current);
+      else selected = null;
     } catch (error) {
+      if (request === controller) selected = null;
       if (request === controller) status.textContent = [401,403].includes(error.status)
         ? "Απαιτείται νέα σύνδεση ως Admin." : "Αδυναμία φόρτωσης Utilities. Δοκίμασε ξανά με Ανανέωση.";
     } finally {
@@ -79,6 +275,7 @@ function createUtilitiesPanel(load) {
   el("header button").onclick = () => panel.close();
   panel.onclose = () => {
     request?.abort();
+    assetsRequest?.abort();
     request = null;
     panel.remove();
   };
@@ -112,13 +309,17 @@ function createUtilitiesPanel(load) {
     entry.setAttribute("aria-haspopup","dialog");
     entry.onclick = () => {
       if (!allowed()) return clear();
-      panel = createUtilitiesPanel(async signal => {
-        const response = await fetch(API + "/api/utilities/systems", {
+      const read = async (signal,path = "") => {
+        const response = await fetch(API + "/api/utilities/systems" + path, {
           signal, cache:"no-store", redirect:"error", headers:{ Authorization:"Bearer " + auth.token }
         });
         if (!response.ok) throw Object.assign(Error(), {status:response.status});
-        return (await response.json()).systems;
-      });
+        return response.json();
+      };
+      panel = createUtilitiesPanel(
+        async signal => (await read(signal)).systems,
+        async (signal,code) => (await read(signal,"/" + encodeURIComponent(code) + "/assets")).assets
+      );
     };
     menu.append(entry);
   }
