@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="el"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ASTIR CMMS · Utilities preview</title>
+<link rel="stylesheet" href="../../frontend/css/utilities.css">
+<style>body{background:#dae6f3;font:16px Segoe UI,sans-serif;color:#142944;padding:3vw}body>button{padding:10px 20px}</style>
+<body data-workspace-theme="modern">
+<h1>ASTIR CMMS · Utilities</h1>
+<p>Τοπική προεπισκόπηση με ενδεικτικά δεδομένα. Κλείσε το παράθυρο για αλλαγή θέματος.</p>
+<button onclick="preview('modern')">Modern</button> <button onclick="preview('classic')">Dark</button>
+<script src="../../frontend/js/features/utilities.js"></script>
+<script>
+const demo = [
+ ["Compressed Air","Αεροσυμπιεστές, ξηραντές και δίκτυο πεπιεσμένου αέρα",4,2,1],
+ ["Industrial Cooling","Κεντρικά chillers για την ψύξη της παραγωγής",0,0,0],
+ ["Heating","Θέρμανση και καυστήρας φυσικού αερίου",0,0,0],
+ ["Natural Gas","Δίκτυο διανομής φυσικού αερίου",0,0,0],
+ ["Air Conditioning","Κλιματισμός γραφείων",0,0,0]
+].map(([name,description,equipment_count,area_count,location_count],index)=>
+ ({name,description,equipment_count,area_count,location_count,code:'U-SYS-00'+(index+1)}));
+const air = [
+ {name:'Αεροσυμπιεστής 01',equipment_type:'Air compressor',maker:'KAESER',model:'DSDX 243'},
+ {name:'Αεροσυμπιεστής 02',equipment_type:'Air compressor',maker:'KAESER',model:'CSD 125'},
+ {name:'Ξηραντής 01',equipment_type:'Air dryer',maker:'KAESER',model:'TH 371'},
+ {name:'Αεροφυλάκιο 01',equipment_type:'Air receiver'},
+ {name:'Χώρος αεροσυμπιεστών',bounds:'Από την είσοδο του σταθμού έως τον συλλέκτη εξόδου'},
+ {name:'Συλλέκτης αέρα',bounds:'Συλλέκτης και βάνες διανομής'}
+].map((item,i)=>({...item,location_code:'LOC-001',location_name:'Air Station',...(item.bounds?
+ {kind:'AREA',code:'U-Z-00'+(i-3)}:
+ {kind:'EQUIPMENT',code:'U-M-00'+(i+1),serial_number:'DEMO-0'+(i+1),area_name:'Χώρος αεροσυμπιεστών'})}));
+function preview(theme){
+ document.body.dataset.workspaceTheme=theme;
+ const panel=createUtilitiesPanel(async()=>demo,async(signal,code)=>code==='U-SYS-001'?air:[]);
+ panel.querySelector("header span").textContent="DEMO · Ενδεικτικά δεδομένα";
+}
+preview("modern");
+</script></body></html>
