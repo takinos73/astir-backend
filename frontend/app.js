@@ -5347,9 +5347,9 @@ getEl("confirmDone")?.addEventListener("click", async () => {
    LOAD TASK DONE from HISTORY
 ==============================*/
 
-async function loadCompletedKpi() {
+async function loadCompletedKpi({signal, valid} = {}) {
   try {
-    const res = await fetch(`${API}/executions/count`);
+    const res = await fetch(`${API}/executions/count`, {signal, cache: "no-store"});
     const data = await res.json();
 
     const el = document.getElementById("kpiDone");
@@ -5358,9 +5358,9 @@ async function loadCompletedKpi() {
       return;
     }
 
-    el.textContent = data.completed;
+    if (res.ok && (!valid || valid())) el.textContent = data.completed;
   } catch (err) {
-    console.error("Failed to load completed KPI", err);
+    if (!signal?.aborted) console.error("Failed to load completed KPI", err);
   }
 }
 
@@ -5947,45 +5947,12 @@ document.querySelectorAll(".main-tab").forEach(tab => {
        EXISTING TAB LOGIC
     ===================== */
 
-    if (sel === "assets") {
-
-      loadAssets();
-
-    }
-
-
-    if (sel === "technicians") {
-
-      loadTechnicians();
-
-    }
-
-
-    if (sel === "tasks") {
-
-      tasksCurrentPage = 1;
-      renderTable();
-
-    }
-
+    workspaceRefresh.screen(["management", "dashboard", "assets", "tasks"].includes(sel));
 
     if (sel === "reports") {
-
-      loadHistory();
-      loadReports();
-
+      Promise.all([loadHistory(), loadAssets()]).then(() => loadReports())
+        .catch(error => console.error("Reports refresh failed", error));
     }
-
-
-    if (
-      sel === "dashboard" &&
-      typeof renderAssetDashboard === "function"
-    ) {
-
-      renderAssetDashboard();
-
-    }
-
 
     if (sel === "breakdowns") {
 
@@ -6012,15 +5979,11 @@ document.querySelectorAll(".main-tab").forEach(tab => {
 
       (async () => {
 
-        if (
-          !Array.isArray(state.assetsData) ||
-          state.assetsData.length === 0
-        ) {
-
-          await loadAssets();
-
-        }
-
+        const user = workspaceRefresh.session();
+        const current = () => user && workspaceRefresh.session() === user && tab.classList.contains("active");
+        await workspaceRefresh.snapshot(["assets", "tasks"], undefined, current)
+          .catch(error => console.warn("Using cached library data", error));
+        if (!current()) return;
         loadLibrary();
         populateLibraryModels();
         renderLibraryTable();
@@ -6045,40 +6008,6 @@ document.querySelectorAll(".main-tab").forEach(tab => {
   });
 
 });
-
-
-/* =====================
-   INITIAL TAB ROUTING
-===================== */
-
-document.addEventListener(
-  "DOMContentLoaded",
-  () => {
-
-    const savedRole =
-      localStorage.getItem(
-        ROLE_STORAGE_KEY
-      );
-
-
-    if (savedRole === "manager") {
-
-      const managementTab =
-        document.querySelector(
-          '.main-tab[data-tab="management"]'
-        );
-
-
-      if (managementTab) {
-
-        managementTab.click();
-
-      }
-
-    }
-
-  }
-);
 
 
 /* =====================
@@ -6114,20 +6043,17 @@ document.addEventListener("keydown", (e) => {
 /* =====================
    INIT
 ===================== */
-(async function initApp() {
-  console.log("INIT START");
-
-  await loadTechnicians();  // 🔥 ΠΡΩΤΑ reference data
-
-  populateTechnicianDropdown();        // modal
-  populateHistoryTechnicianFilter();   // history filter
-  populateReportTechnicians();  // ✅ report filter
-
-  await loadTasks();
-  await loadHistory();
-
-  console.log("INIT DONE");
-})();
+async function initWorkspace() {
+  const user = workspaceRefresh.session();
+  if (!user) return;
+  document.querySelector('.main-tab[data-tab="assets"]')?.click();
+  initAssetDropdown();
+  await loadTechnicians().catch(error => console.error("Technicians unavailable", error));
+  if (user !== workspaceRefresh.session()) return;
+  populateTechnicianDropdown();
+  populateHistoryTechnicianFilter();
+  populateReportTechnicians();
+}
 
 /* =====================
    APPLY ROLE VISIBILITY
@@ -6269,20 +6195,3 @@ function triggerChange(el) {
   if (!el) return;
   el.dispatchEvent(new Event("change", { bubbles: true }));
 }
-
-// =====================
-// DEFAULT TAB ON LOAD
-// =====================
-
-window.addEventListener("DOMContentLoaded", async () => {
-
-  // 🔥 Ensure all global data is ready
-  if (typeof loadAssets === "function") await loadAssets();
-  if (typeof loadTasks === "function") await loadTasks();
-  if (typeof loadHistory === "function") await loadHistory();   
-
-  // τώρα άνοιξε το tab
-  const dashTab = document.querySelector('.main-tab[data-tab="assets"]');
-  if (dashTab) dashTab.click();
-
-});

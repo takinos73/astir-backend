@@ -530,7 +530,8 @@ document
 ===================== */
 document.addEventListener("DOMContentLoaded", () => {
   loadLibrary();
-  populateLibraryModels();
+  // Model options are populated on Library entry after the asset read.
+  if (state.assetsData?.length) populateLibraryModels();
   renderLibraryTable();
 });
 

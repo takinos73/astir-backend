@@ -7,7 +7,11 @@
    OPEN / CLOSE
 ===================== */
 
-function openDailyBrief() {
+let briefRequest = 0;
+async function openDailyBrief() {
+  const request = ++briefRequest;
+  const user = workspaceRefresh.session();
+  const current = () => request === briefRequest && user && workspaceRefresh.session() === user;
 
   const overlay =
     document.getElementById("dailyBriefOverlay");
@@ -32,12 +36,17 @@ function openDailyBrief() {
   // BUILD CURRENT BRIEF DATA
   // =====================
   
+  if (overlay) overlay.style.display = "flex";
+  await workspaceRefresh.snapshot(["assets", "tasks", "executions"], undefined, current)
+    .catch(error => console.warn("Using cached brief data", error));
+  if (!current()) return;
+  const breakdowns = workspaceRefresh.readArray("/breakdowns");
   buildDailyBriefFocus();
   buildDailyBriefSafetyQuality();
   buildDailyBriefCritical();
   buildDailyBriefUpcoming();
-  buildDailyBriefReliability();
-  buildDailyBriefPulse();
+  buildDailyBriefReliability(breakdowns, current);
+  buildDailyBriefPulse(breakdowns, current);
   
 
   // =====================
@@ -48,17 +57,10 @@ function openDailyBrief() {
   initDailyBriefCollapsibleSections();
   const content = document.getElementById("dailyBriefContent");
   if (content) content.scrollTop = 0;
-
-  // =====================
-  // SHOW MODAL
-  // =====================
-
-  if (overlay) {
-    overlay.style.display = "flex";
-  }
 }
 
 function closeDailyBrief() {
+  briefRequest++;
 
   const overlay =
     document.getElementById("dailyBriefOverlay");
@@ -566,7 +568,7 @@ function buildDailyBriefCritical() {
    RELIABILITY WATCH
 ===================================================== */
 
-async function buildDailyBriefReliability() {
+async function buildDailyBriefReliability(source, current) {
 
   const content =
     document.getElementById("dailyBriefReliabilityContent");
@@ -596,17 +598,8 @@ async function buildDailyBriefReliability() {
     // LOAD REAL BREAKDOWN INCIDENTS
     // =====================
 
-    const response =
-      await fetch("/breakdowns");
-
-    if (!response.ok) {
-      throw new Error(
-        `Failed to load breakdowns (${response.status})`
-      );
-    }
-
-    const data =
-      await response.json();
+    const data = await source;
+    if (!current()) return;
 
     const allBreakdowns =
       Array.isArray(data)
@@ -987,7 +980,7 @@ async function buildDailyBriefReliability() {
    MAINTENANCE PULSE
 ===================================================== */
 
-async function buildDailyBriefPulse() {
+async function buildDailyBriefPulse(source, current) {
 
   const content =
     document.getElementById("dailyBriefPulseContent");
@@ -1138,17 +1131,8 @@ let breakdowns30 = null;
 
 try {
 
-  const response =
-    await fetch("/breakdowns");
-
-  if (!response.ok) {
-    throw new Error(
-      `Failed to load breakdowns (${response.status})`
-    );
-  }
-
-  const data =
-    await response.json();
+  const data = await source;
+  if (!current()) return;
 
   const breakdowns =
     Array.isArray(data)

@@ -2220,7 +2220,7 @@ async function submitMaintenanceReport() {
    Shared between all Shift Foremen
 ========================================================= */
 
-async function loadProductionReports() {
+async function loadProductionReports({signal, valid} = {}) {
 
   const container =
     document.getElementById(
@@ -2260,7 +2260,7 @@ async function loadProductionReports() {
   }
 
 
-  container.textContent =
+  if (!valid) container.textContent =
     "Loading reports...";
 
 
@@ -2268,7 +2268,7 @@ async function loadProductionReports() {
 
     const response =
       await fetch(
-        `${API}/maintenance-reports/my?technician_id=${technicianId}`
+        `${API}/maintenance-reports/my?technician_id=${technicianId}`, {signal, cache: "no-store"}
       );
 
 
@@ -2278,6 +2278,7 @@ async function loadProductionReports() {
         .catch(() => ({}));
 
 
+    if (valid && !valid()) return;
     if (!response.ok) {
 
       throw new Error(
@@ -2288,6 +2289,7 @@ async function loadProductionReports() {
     }
 
 
+    if (valid && !Array.isArray(data?.reports)) return;
     const reports =
       Array.isArray(
         data?.reports
@@ -2301,6 +2303,10 @@ async function loadProductionReports() {
     refreshProductionReportsView();
 
   } catch (err) {
+    if (valid) {
+      if (!signal.aborted) console.warn("Background refresh failed", err);
+      return;
+    }
 
     console.error(
       "LOAD PRODUCTION REPORTS ERROR:",
@@ -3299,7 +3305,7 @@ function renderProductionReports(reports) {
    Maintenance Team only
 ========================================================= */
 
-async function loadMaintenanceReportsBadge() {
+async function loadMaintenanceReportsBadge({signal, valid} = {}) {
 
   const badge =
     document.getElementById(
@@ -3343,7 +3349,7 @@ async function loadMaintenanceReportsBadge() {
 
     const response =
       await fetch(
-        `${API}/maintenance-reports/new-count`
+        `${API}/maintenance-reports/new-count`, {signal, cache: "no-store"}
       );
 
 
@@ -3353,6 +3359,7 @@ async function loadMaintenanceReportsBadge() {
         .catch(() => ({}));
 
 
+    if (valid && !valid()) return;
     if (!response.ok) {
 
       throw new Error(
@@ -3380,6 +3387,10 @@ async function loadMaintenanceReportsBadge() {
 
 
   } catch (err) {
+    if (valid) {
+      if (!signal.aborted) console.warn("Background refresh failed", err);
+      return;
+    }
 
     console.error(
       "LOAD MAINTENANCE REPORT BADGE ERROR:",
@@ -3399,7 +3410,7 @@ async function loadMaintenanceReportsBadge() {
    Admin / Planner / Technician
 ========================================================= */
 
-async function loadMaintenanceReportsQueue() {
+async function loadMaintenanceReportsQueue({signal, valid} = {}) {
 
   const container =
     document.getElementById(
@@ -3435,7 +3446,7 @@ async function loadMaintenanceReportsQueue() {
   }
 
 
-  container.textContent =
+  if (!valid) container.textContent =
     "Loading Production Reports...";
 
 
@@ -3443,7 +3454,7 @@ async function loadMaintenanceReportsQueue() {
 
     const response =
       await fetch(
-        `${API}/maintenance-reports`
+        `${API}/maintenance-reports`, {signal, cache: "no-store"}
       );
 
 
@@ -3453,6 +3464,7 @@ async function loadMaintenanceReportsQueue() {
         .catch(() => ({}));
 
 
+    if (valid && !valid()) return;
     if (!response.ok) {
 
       throw new Error(
@@ -3462,6 +3474,7 @@ async function loadMaintenanceReportsQueue() {
 
     }
 
+    if (valid && !Array.isArray(data?.reports)) return;
     const reports =
       Array.isArray(
         data?.reports
@@ -3508,6 +3521,10 @@ async function loadMaintenanceReportsQueue() {
 
 
   } catch (err) {
+    if (valid) {
+      if (!signal.aborted) console.warn("Background refresh failed", err);
+      return;
+    }
 
     console.error(
       "LOAD MAINTENANCE REPORTS QUEUE ERROR:",
@@ -6236,15 +6253,13 @@ const maintenanceComment =
     }
 
 
-    if (
-      typeof renderTable ===
-      "function"
-    ) {
-
-      renderTable();
-
+    // The ticket has already been converted. Never retry the mutation
+    // just because refreshing the task list failed.
+    try {
+      await loadTasks();
+    } catch (error) {
+      console.warn("Planned task created, task list refresh failed", error);
     }
-
 
     const taskId =
       data?.task?.id;
@@ -6637,34 +6652,6 @@ async function initMaintenanceReporting() {
       "true";
 
   }
-
-}
-
-let maintenanceReportsBadgeInterval =
-  null;
-
-
-function startMaintenanceReportsBadgeRefresh() {
-
-  loadMaintenanceReportsBadge();
-
-
-  if (
-    maintenanceReportsBadgeInterval
-  ) {
-
-    clearInterval(
-      maintenanceReportsBadgeInterval
-    );
-
-  }
-
-
-  maintenanceReportsBadgeInterval =
-    setInterval(
-      loadMaintenanceReportsBadge,
-      90000
-    );
 
 }
 
@@ -9660,7 +9647,6 @@ document.addEventListener(
     ) {
 
       setupForemanReportAttachmentPicker();
-      initMaintenanceReporting();
 
     }
 

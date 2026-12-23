@@ -59,38 +59,41 @@ function getTasksPageSize() {
    LOAD TASKS
 ===================== */
 
-async function loadTasks() {
+async function loadTasks({signal, valid} = {}) {
+  const previous = state.tasksData;
   // 🔒 force-close asset dropdown before rebuild
   const menu = document.getElementById("assetDropdownMenu");
-  if (menu) menu.classList.remove("open");
+  if (!valid && menu) menu.classList.remove("open");
 
   const readyVisitsRequest = fetch("/preventive-package-visits/ready-to-close", {
-    cache: "no-store"
+    signal, cache: "no-store"
   }).then(async response => {
     if (!response.ok) throw new Error("HTTP " + response.status);
     const { visits } = await response.json();
     if (!Array.isArray(visits)) throw new Error("Invalid ready visits response");
     return visits.map(visit => ({ ...visit, packReadyToClose: true, status: "Done" }));
   }).catch(error => {
+    if (valid) return null;
     console.error("Could not refresh preventive packs ready to close:", error);
     return [];
   });
 
-  const res = await fetch(`${API}/tasks`);
-  state.tasksData = await res.json();
+  const res = await fetch(`${API}/tasks`, {signal, cache: "no-store"});
+  if (!res.ok) throw Error("HTTP " + res.status);
+  const tasks = await res.json();
+  const ready = await readyVisitsRequest;
+  if (!Array.isArray(tasks) || (valid && (!valid() || previous !== state.tasksData))) return;
+  state.tasksData = tasks;
   const openVisitIds = new Set(state.tasksData.map(task => task.preventive_package_visit_id));
-  preventivePacksReadyToClose = (await readyVisitsRequest)
+  preventivePacksReadyToClose = (ready ?? preventivePacksReadyToClose)
     .filter(visit => !openVisitIds.has(visit.preventive_package_visit_id));
 
-  console.log("SAMPLE TASK:", state.tasksData[0]);
-
   updateKpis();
-  loadCompletedKpi();
-
-  buildAssetDropdown();
-  initAssetDropdown();
-
+  if (!valid || !state.activeAssetFilter || state.activeAssetFilter === "all") buildAssetDropdown();
+  if (!valid) initAssetDropdown();
   renderTable();
+  if (valid) return loadCompletedKpi({signal, valid});
+  loadCompletedKpi();
 
   if (typeof renderAssetDashboard === "function") {
     renderAssetDashboard();

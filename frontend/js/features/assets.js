@@ -155,11 +155,6 @@ async function loadAssets() {
 
     populateAssetLineFilter();
 
-    const sel = document.getElementById("assetLineFilter");
-    if (sel) {
-      sel.onchange = renderAssetsCards;
-    }
-
     renderAssetsCards();
   } catch (err) {
     console.error("Failed to load assets", err);
@@ -433,6 +428,8 @@ function populateAssetLineFilter() {
   const sel = document.getElementById("assetLineFilter");
   if (!sel) return;
 
+  const selected = sel.value;
+  sel.onchange = renderAssetsCards;
   sel.innerHTML = `<option value="all">All</option>`;
 
   const lines = [...new Set(
@@ -445,6 +442,7 @@ function populateAssetLineFilter() {
     opt.textContent = line;
     sel.appendChild(opt);
   });
+  if (lines.includes(selected)) sel.value = selected;
 }
 
 // =====================

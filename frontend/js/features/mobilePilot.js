@@ -85,10 +85,34 @@
     showServiceTime();
   }
 
+  const mobileRefresh = createDataRefresh({
+    context() {
+      if (el('pilotLogout').hidden) return null;
+      const home = !el('pilotHome').hidden;
+      if (!home && el('pilotTaskQueue').hidden) return null;
+      const user = sessionStorage.getItem('astirMobilePilotIdentity');
+      const view = home ? 'home' : existingBucket + '/' + existingAsset;
+      return user ? {key: user + '/' + view, home, seconds: 60} : null;
+    },
+    blocked: () => busy,
+    async read({home}, signal, valid) {
+      if (!home) return loadExistingQueue(existingBucket, existingAsset, {signal, valid});
+      const [reports, queue] = await Promise.all([
+        api('/mobile-pilot-api/incidents', {signal}),
+        api('/mobile-pilot-api/existing-tasks?bucket=today', {signal})
+      ]);
+      if (!valid() || !Array.isArray(reports.incidents)) return;
+      items = reports.incidents;
+      existingCounts(queue.counts);
+      renderItems();
+    }
+  });
+
   function show(id) {
     for (const name of ['pilotLogin', 'pilotHome', 'pilotCreate', 'pilotDetail', 'pilotTaskQueue',
         'pilotExistingDetail', 'pilotActivation', 'pilotAccess'
       ]) el(name).hidden = name !== id;
+    mobileRefresh();
     window.scrollTo(0, 0);
   }
 
@@ -844,16 +868,17 @@
     el('pilotQueueOpen_in_progress').hidden = !(counts?.in_progress > 0);
     el('pilotQueueTab_in_progress').hidden = !(counts?.in_progress > 0);
   }
-  async function loadExistingQueue(bucket = existingBucket, assetId = null) {
+  async function loadExistingQueue(bucket = existingBucket, assetId = null, {signal, valid} = {}) {
     const data = await api('/mobile-pilot-api/existing-tasks?bucket=' + encodeURIComponent(bucket) + (
-      assetId ? '&asset_id=' + Number(assetId) : ''));
+      assetId ? '&asset_id=' + Number(assetId) : ''), {signal});
+    if (valid && !valid()) return;
     existingBucket = bucket;
     existingAsset = assetId;
     existingTask = null;
     for (const key of ['today', 'overdue', 'in_progress']) el('pilotQueueTab_' + key).setAttribute(
       'aria-pressed', String(key === bucket));
     existingCounts(data.counts);
-    show('pilotTaskQueue');
+    if (!valid) show('pilotTaskQueue');
     el('pilotQueueHeading').textContent = bucket === 'in_progress' ? 'In Progress' : bucket ===
       'overdue' ? 'Overdue work' : 'Today’s work';
     el('pilotQueueAssetsBack').hidden = !assetId;

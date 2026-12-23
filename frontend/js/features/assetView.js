@@ -88,6 +88,7 @@ async function openAssetViewBySerial(serial, initialTab = "active") {
     }
 
     serial = String(serial).trim();
+    state.currentAssetSerial = serial;
 
     const overlay = document.getElementById("assetViewOverlay");
     if (!overlay) {
@@ -103,28 +104,17 @@ async function openAssetViewBySerial(serial, initialTab = "active") {
     }
 
     // =====================
-    // BUILD DATASETS FROM STATE
-    // =====================
+    // Refresh the source data on entry, including changes by other users.
+    const user = workspaceRefresh.session();
+    const current = () => user && workspaceRefresh.session() === user && state.currentAssetSerial === serial;
+    const [allBreakdowns] = await Promise.all([
+      workspaceRefresh.readArray(API + "/breakdowns"),
+      workspaceRefresh.snapshot(["tasks", "executions"], undefined, current)
+        .catch(error => console.warn("Using cached asset data", error))
+    ]);
+    if (!current()) return;
     buildAssetViewData(serial);
-
-    // 🔢 History legend counts
     updateAssetHistoryLegendCounts(state.assetHistoryTasks);
-
-    // =====================
-    // LOAD NEW BREAKDOWNS
-    // =====================
-
-    const breakdownRes =
-      await fetch(`${API}/breakdowns`);
-
-    if (!breakdownRes.ok) {
-      throw new Error(
-        "Failed to load breakdowns"
-      );
-    }
-
-    const allBreakdowns =
-      await breakdownRes.json();
 
     const currentAsset =
       Array.isArray(state.assetsData)
@@ -911,20 +901,23 @@ function setupAssetIncidents(){
   document.getElementById('assetIncidentSearch').oninput=event=>{assetIncidentsView.search=event.target.value;renderAssetIncidents();};
   document.getElementById('assetIncidentsRefresh').onclick=()=>{void loadAssetIncidents();};
 }
-async function loadAssetIncidents(){
+async function loadAssetIncidents({signal, valid} = {}){
   setupAssetIncidents();const id=assetIncidentsCurrentId();if(!id)return;
   if(assetIncidentsView.assetId!==id)assetIncidentsReset(id);
   const request=++assetIncidentsView.request,status=document.getElementById('assetIncidentsStatus');
-  status.textContent='Loading incidents…';document.getElementById('assetIncidentsRefresh').disabled=true;
+  if (!valid) status.textContent='Loading incidents…';
+  document.getElementById('assetIncidentsRefresh').disabled=true;
   if(!assetIncidentsView.loaded)renderAssetIncidents();
   try{
-    const response=await fetch(`${API}/assets/${id}/incidents`,{cache:'no-store'}),data=await response.json();
+    const response=await fetch(`${API}/assets/${id}/incidents`,{signal,cache:'no-store'}),data=await response.json();
+    if (valid && !valid()) return;
     if(request!==assetIncidentsView.request||assetIncidentsCurrentId()!==id)return;
     if(!response.ok)throw Error(data.error||'Could not load incidents');
     if(Number(data.asset_id)!==id||!Array.isArray(data.incidents))throw Error('Invalid Asset Incidents response');
     assetIncidentsView.rows=data.incidents.filter(row=>Number(row.asset_id)===id&&['BD','SM'].includes(row.kind));assetIncidentsView.loaded=true;
     renderAssetIncidents();status.textContent='Active incidents first · Updated '+assetIncidentsDate(data.updated_at);
   }catch(error){
+    if (valid && !valid()) return;
     if(request===assetIncidentsView.request&&assetIncidentsCurrentId()===id){
       status.textContent=error.message+(assetIncidentsView.loaded?' · Previously loaded records shown.':'');
       if(!assetIncidentsView.loaded){document.querySelector('#assetBreakdownsTable tbody').replaceChildren();document.getElementById('assetIncidentsCount').textContent='Use Refresh to retry.';}
@@ -4809,8 +4802,6 @@ async function refreshAssetView() {
   const serial =
     String(state.currentAssetSerial).trim();
 
-  buildAssetViewData(serial);
-
   // =====================
   // RELOAD NEW BREAKDOWNS
   // =====================
@@ -4827,6 +4818,12 @@ async function refreshAssetView() {
   const allBreakdowns =
     await breakdownRes.json();
 
+  renderRefreshedAsset(serial, allBreakdowns);
+}
+
+function renderRefreshedAsset(serial, allBreakdowns, background = false) {
+  if (serial !== String(state.currentAssetSerial || "").trim()) return;
+  buildAssetViewData(serial);
   const currentAsset =
     Array.isArray(state.assetsData)
       ? state.assetsData.find(a =>
@@ -4843,7 +4840,11 @@ async function refreshAssetView() {
       : [];
 
   // reset history legend filter to "all" on refresh
-  state.assetHistoryTypeFilter = "all";
+  if (!background) state.assetHistoryTypeFilter = "all";
+  if (background) {
+    if (currentAsset) populateAssetOverviewHeader(currentAsset);
+    renderAssetKpis(state.assetAllTasks, state.assetHistoryTasks);
+  }
 
   updateAssetHistoryLegendCounts(
     state.assetHistoryTasks
@@ -4904,7 +4905,9 @@ async function refreshAssetView() {
       ".asset-tab.active"
     )?.dataset.tab || "active";
 
-  activateAssetTab(activeTab);
+  if (!background) activateAssetTab(activeTab);
+  else if (activeTab === "active") renderAssetTasksTable(state.assetActiveTasks);
+  else if (activeTab === "history") renderAssetHistoryTable(state.assetHistoryTasks);
 }
 // =====================
 // ASSET HISTORY LEGEND – CLICK HANDLER (DELEGATED)

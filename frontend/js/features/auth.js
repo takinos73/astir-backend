@@ -352,11 +352,7 @@ function applyRoleUI(role) {
        LOAD MANAGEMENT
     --------------------- */
 
-    if (managementTab) {
-
-      managementTab.click();
-
-    }
+    // Trigger the first read once the login overlay is hidden.
 
   }
 
@@ -598,63 +594,11 @@ else if (isShiftForeman) {
     }
 
 
-    /* ---------------------
-       PRODUCTION REPORTS
-       BADGE AUTO REFRESH
-    --------------------- */
-
-    if (
-      typeof startMaintenanceReportsBadgeRefresh ===
-      "function"
-    ) {
-
-      startMaintenanceReportsBadgeRefresh();
-
-    }
-
-
-    /* ---------------------
-       LOAD MAINTENANCE
-       REPORTS QUEUE
-    --------------------- */
-
-    if (
-      typeof loadMaintenanceReportsQueue ===
-      "function"
-    ) {
-
-      loadMaintenanceReportsQueue();
-
-    }
-
   }
-
-
-  /* =====================
-     REFRESH ASSET CARDS
-
-     Never needed for:
-     - Manager
-     - Shift Foreman
-  ===================== */
-
-  if (
-    !isManager &&
-    !isShiftForeman &&
-    typeof renderAssetsCards ===
-      "function"
-  ) {
-
-    renderAssetsCards();
-
-  }
-
-
-  /* =====================
-     CLOSE LOGIN
-  ===================== */
 
   hideLogin();
+  if (isManager) document.querySelector('.main-tab[data-tab="management"]')?.click();
+  else if (!isShiftForeman) initWorkspace();
 
 }
 

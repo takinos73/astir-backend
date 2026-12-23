@@ -1174,131 +1174,11 @@ function renderManagementForemanTickets(data = mgData('foreman_tickets'), messag
 }
 
 
-async function loadManagementDashboardData() {
-  await Promise.all(managementVisibleWidgets.map(key=>mgLoad(key,true)));
+async function loadManagementDashboardData(valid = () => true) {
+  await Promise.all(managementVisibleWidgets.map(key => mgLoad(key, true, valid)));
 }
 
-/* =========================================================
-   MANAGEMENT AUTO REFRESH
-========================================================= */
-
-const MANAGEMENT_REFRESH_INTERVAL =
-  90 * 1000; // 90 seconds
-
-
-let managementRefreshTimer =
-  null;
-
-
-/* =====================
-   CHECK IF MANAGEMENT
-   IS CURRENTLY VISIBLE
-===================== */
-
-function isManagementDashboardVisible() {
-
-  const panel =
-    document.getElementById(
-      "tab-management"
-    );
-
-
-  if (!panel) {
-    return false;
-  }
-
-
-  return (
-    panel.style.display !== "none" &&
-    !document.hidden
-  );
-
-}
-
-
-/* =====================
-   START AUTO REFRESH
-===================== */
-
-function startManagementAutoRefresh() {
-
-  /*
-    Prevent duplicate timers
-  */
-  if (managementRefreshTimer) {
-
-    clearInterval(
-      managementRefreshTimer
-    );
-
-  }
-
-
-  managementRefreshTimer =
-    setInterval(
-      () => {
-
-        if (
-          !isManagementDashboardVisible()
-        ) {
-          return;
-        }
-
-
-        loadManagementDashboardData({
-          silent: true
-        });
-
-      },
-      MANAGEMENT_REFRESH_INTERVAL
-    );
-
-}
-
-
-/* =====================
-   REFRESH WHEN USER
-   RETURNS TO BROWSER TAB
-===================== */
-
-document.addEventListener(
-  "visibilitychange",
-  () => {
-
-    if (
-      document.hidden ||
-      !isManagementDashboardVisible()
-    ) {
-      return;
-    }
-
-
-    loadManagementDashboardData({
-      silent: true
-    });
-
-  }
-);
-
-
-/* =====================
-   INIT AUTO REFRESH
-===================== */
-
-document.addEventListener(
-  "DOMContentLoaded",
-  () => {
-
-    startManagementAutoRefresh();
-
-  }
-);
-
-
-/* =========================================================
-   MAINTENANCE MIX
-========================================================= */
-
+// Visibility, tab entry and the 90-second timer are managed by workspaceRefresh.
 function renderManagementMaintenanceMix() {
 
   const container =
@@ -3989,7 +3869,7 @@ function mgAssetOptions(){
   const p=mgPreference('breakdown_trends');select.innerHTML='<option value="">Select asset…</option>'+btAssets().map(a=>`<option value="${btEscape(a.id)}" ${String(a.id)===p.asset?'selected':''}>${btEscape(btAssetLabel(a))}</option>`).join('');
 }
 function mgMountVisible(){
-  managementVisibleWidgets.forEach(key=>{const card=mgBody(key)?.closest('.management-widget');if(card)mgAttach(card,key);mgPaint(key);mgLoad(key);});
+  managementVisibleWidgets.forEach(key=>{const card=mgBody(key)?.closest('.management-widget');if(card)mgAttach(card,key);mgPaint(key);if(document.getElementById("tab-management")?.getClientRects().length && window.currentUserRole)mgLoad(key);});
 }
 async function mgJSON(url,force=false){
   const cached=mgFetchCache.get(url);
@@ -4003,7 +3883,7 @@ async function mgLoadSources(force){
   const [incidents,lines,assets]=await Promise.all(['/breakdowns','/lines','/assets'].map(url=>mgJSON(url,force)));
   if(![incidents,lines,assets].every(Array.isArray))throw Error('Invalid breakdown data');return{incidents,lines,assets};
 }
-async function mgLoad(key,force=false){
+async function mgLoad(key,force=false,valid=()=>true){
   if(!mgBody(key))return;
   const request=(mgRequests[key]||0)+1;mgRequests[key]=request;
   const p={...mgPreference(key)};
@@ -4017,11 +3897,11 @@ async function mgLoad(key,force=false){
       const response=await mgJSON('/management-dashboard?'+params,force);
       if(!response||!response[key]||typeof response[key]!=='object')throw Error('Invalid widget response');result=response[key];
     }
-    if(mgRequests[key]!==request||!mgBody(key))return;
+    if(!valid()||mgRequests[key]!==request||!mgBody(key))return;
     mgResults[key]=result;mgMessages[key]='';
     if(key==='breakdown_trends'){breakdownTrends.data=result;breakdownTrends.error='';mgAssetOptions();}
     mgPaint(key);
-  }catch(error){if(mgRequests[key]!==request||!mgBody(key))return;mgMessages[key]='Unable to load this widget. Use ⋮ → Refresh to retry.';mgPaint(key);}
+  }catch(error){if(!valid()||mgRequests[key]!==request||!mgBody(key))return;mgMessages[key]='Unable to load this widget. Use ⋮ → Refresh to retry.';mgPaint(key);}
 }
 function mgCompactDelivery(){
   const body=mgBody('schedule_delivery'),data=mgData('schedule_delivery');if(!body)return;
@@ -4049,7 +3929,6 @@ function mgRenderRanking(key){
   ===================== */
 
     renderManagementWidgets();
-    loadManagementDashboardData();
     
 
   /* =====================
@@ -4057,6 +3936,7 @@ function mgRenderRanking(key){
      Useful during development
   ===================== */
 
+  window.loadManagementDashboardData = loadManagementDashboardData;
   window.managementDashboardState =
     managementState;
 
