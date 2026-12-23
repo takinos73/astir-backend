@@ -1,0 +1,65 @@
+#utilities-open {
+  padding:12px 14px; background:#172e47; border:1px solid #335478; border-radius:8px;
+  color:#e4efff; text-align:left; font:600 14px "Segoe UI",sans-serif; cursor:pointer;
+}
+#utilities-open:hover {background:#254b71}
+body:not([data-role="admin"].cmms-authenticated) #utilities-open {display:none!important}
+#utility-panel {
+  --surface:#182333; --bg:#101926; --ink:#f2f7ff; --sub:#afc3df;
+  --line:#31435d; --tint:#203e61; --blue:#92c7ff;
+  color-scheme:dark; width:min(1090px,96vw); max-width:96vw; max-height:92dvh;
+  margin:auto; padding:0; border:1px solid var(--line); border-radius:16px;
+  color:var(--ink); background:var(--bg); font:14px/1.45 "Segoe UI",sans-serif;
+  box-shadow:0 20px 70px #04122455; overflow:auto;
+}
+body[data-workspace-theme="modern"] #utility-panel {
+  --surface:white; --bg:#f1f5fb; --ink:#142944; --sub:#506786;
+  --line:#d5e2f2; --tint:#e9f2ff; --blue:#1556b9; color-scheme:light;
+}
+#utility-panel::backdrop {background:#071527ad}
+#utility-panel * {box-sizing:border-box}
+#utility-panel header, #utility-panel .ut-tools {display:flex; align-items:center; gap:14px}
+#utility-panel header {
+  position:sticky; top:0; z-index:1; padding:18px 24px; background:linear-gradient(112deg,#102540,#17436a);
+  color:white; border:0; margin:0; border-radius:0;
+}
+#utility-panel header div {margin-right:auto}
+#utility-panel header span {font-size:12px; color:#b6edeb}
+#utility-panel small {font-size:11px; font-weight:700; letter-spacing:1px; color:#acceff}
+#utility-panel h2, #utility-panel h3 {margin:4px 0 0; font:700 24px/1.3 "Segoe UI",sans-serif; color:inherit}
+#utility-panel section {padding:22px; background:none; border:0; margin:0}
+#utility-panel button, #utility-panel input {
+  font:inherit; border:1px solid var(--line); color:var(--ink); background:var(--surface);
+  min-height:40px; margin:0; padding:8px 14px; border-radius:8px; width:auto;
+}
+#utility-panel button {cursor:pointer; color:var(--blue); font-weight:600; white-space:nowrap}
+#utility-panel header button {font-size:20px; line-height:1; background:#ffffff0d; color:white; border-color:#ffffff50}
+#utility-panel button:hover {border-color:#5699eb}
+#utility-panel :focus-visible {outline:3px solid #4898ed; outline-offset:2px}
+#utility-panel input {flex:1; min-width:0}
+#utility-panel input::placeholder {color:var(--sub)}
+#utility-panel .ut-grid, #utility-panel .ut-summary {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px}
+#utility-panel .ut-summary:not(:empty) {margin-bottom:20px}
+#utility-panel .ut-summary div, #utility-panel article {
+  border:1px solid var(--line); border-radius:12px; background:var(--surface); padding:18px; overflow-wrap:anywhere;
+}
+#utility-panel .ut-summary div {display:flex; align-items:center; justify-content:space-between; color:var(--sub); gap:8px; padding:12px 18px}
+#utility-panel strong {font-size:23px; color:var(--ink)}
+#utility-panel article {display:flex; flex-direction:column; align-items:flex-start; border-top:3px solid #488de7}
+#utility-panel article small {padding:4px 8px; border-radius:5px; background:var(--tint); color:var(--blue)}
+#utility-panel h3 {font-size:19px; margin-top:12px}
+#utility-panel p {margin:5px 0 18px; color:var(--sub); font-size:14px}
+#utility-panel article div {margin-top:auto; padding-top:12px; border-top:1px solid var(--line); display:flex; justify-content:space-between; gap:6px; width:100%}
+#utility-panel article span {font-size:12px; color:var(--sub); min-width:0}
+#utility-panel article b {display:block; color:var(--ink); font-size:17px}
+#utility-panel .ut-status, #utility-panel footer {color:var(--sub); font-size:13px; padding:12px 0}
+#utility-panel footer {padding:14px 22px; background:var(--surface); border-top:1px solid var(--line)}
+@media(max-width:980px) {#utility-panel .ut-grid {grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:670px) {
+  #utility-panel .ut-grid,#utility-panel .ut-summary {grid-template-columns:1fr; gap:8px}
+  #utility-panel .ut-summary div {padding:4px 12px}
+  #utility-panel section,#utility-panel header,#utility-panel article {padding:12px}
+  #utility-panel .ut-tools {flex-wrap:wrap; gap:6px}
+  #utility-panel input {flex-basis:100%}
+  #utility-panel h2 {font-size:19px}
+}

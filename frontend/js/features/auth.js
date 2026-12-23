@@ -1006,6 +1006,7 @@ async function handleLogin() {
     applyRoleUI(
       role
     );
+    window.astirUtilities?.login(data);
 
 
   } catch (err) {
@@ -1068,6 +1069,7 @@ function toggleLoginPassword() {
    LOGOUT
 ===================== */
 function handleLogout() {
+  window.astirUtilities?.logout();
   localStorage.removeItem(ROLE_STORAGE_KEY);
   localStorage.removeItem(
     TECHNICIAN_ID_STORAGE_KEY
