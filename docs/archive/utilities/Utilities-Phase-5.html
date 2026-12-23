@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="el"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ASTIR CMMS · Utilities Management</title>
+<style>
+*{box-sizing:border-box}
+body{--paper:#fff;--bg:#edf2f8;--ink:#132a46;--muted:#516987;--edge:#d8e3f0;--soft:#f4f8fd;--accent:#1559ce;--tint:#e7f0ff;--green:#066848;--mint:#dcf6ec;margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "Segoe UI",Arial,sans-serif}
+body.dark{color-scheme:dark;--paper:#182537;--bg:#0e1725;--ink:#eff5ff;--muted:#afc2db;--edge:#32465e;--soft:#1e3046;--accent:#90baff;--tint:#234367;--green:#73e8c1;--mint:#15443d}
+button,input,select,textarea{font:inherit;color:inherit;background:var(--paper);border:1px solid var(--edge);border-radius:8px;padding:9px 13px;min-width:0}
+button{cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:600;white-space:nowrap}
+button:hover{border-color:var(--accent);color:var(--accent);background:var(--soft)}
+:focus-visible{outline:3px solid #42b2ea;outline-offset:2px}
+.primary,.primary:hover{color:white;background:#155bd7;border-color:#155bd7}
+.primary:hover{background:#1046ac}
+svg{width:18px;height:18px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.bar,.row,.tools,.tabs,.navitem,.line{display:flex;align-items:center;gap:12px}
+.bar{background:#102641;color:#fff;padding:15px max(3%,calc((100% - 1460px)/2));min-height:74px}
+.bar button,.bar select{background:#1b3655;border-color:#44617f;color:#fff}
+.brand{font-size:20px;font-weight:800;letter-spacing:-.6px}
+.brand svg{height:30px;width:33px;color:#5ee0e9}
+.grow{flex:1;min-width:0}
+.demo{background:#21435e;color:#a6f2f2;border:1px solid #3a647a;border-radius:20px;padding:5px 12px;font-size:12px}
+main{width:94%;max-width:1460px;margin:26px auto;display:grid;grid-template-columns:255px minmax(0,1fr);gap:22px;align-items:start}
+aside,.panel,dialog{background:var(--paper);border:1px solid var(--edge);border-radius:16px;box-shadow:0 3px 8px #18355305}
+aside{padding:18px 12px}
+.caption,th{font-size:11px;color:var(--muted);font-weight:700;letter-spacing:1.1px;text-transform:uppercase}
+aside .caption{margin:4px 11px 12px}
+.navitem{width:100%;justify-content:flex-start;background:none;border:1px solid transparent;padding:12px 10px;margin-bottom:4px;white-space:normal;text-align:left;overflow-wrap:anywhere}
+.navitem svg{color:var(--muted);width:21px;height:21px}
+.on,.on:hover{background:var(--tint);color:var(--accent)}
+.on svg{color:inherit}
+hr{border:none;border-top:1px solid var(--edge);margin:18px 4px}
+aside .add{margin:8px 0 0;width:100%;color:var(--accent);border-style:dashed}
+small{display:block;color:var(--muted);font-size:12px;margin-top:3px;font-weight:400}
+.hero{position:relative;overflow:hidden;padding:24px 28px;border-radius:16px;background:linear-gradient(112deg,#112844,#16436d 78%,#145476);color:white;isolation:isolate}
+.hero:before{content:"";position:absolute;inset:0;z-index:-2;background:linear-gradient(#aadeff14 1px,transparent 1px),linear-gradient(90deg,#aadeff14 1px,transparent 1px);background-size:22px 22px;mask-image:linear-gradient(90deg,transparent 32%,black)}
+.hero .art{position:absolute;right:3%;top:6%;width:35%;height:88%;color:#91defb;z-index:-1}
+.hero .caption{color:#8eddec}
+.hero button{color:#e6f4ff;background:#ffffff0b;border-color:#ffffff45;padding:5px 9px;font-size:12px}
+.hero .copy{max-width:62%;overflow-wrap:anywhere}
+h1,h2,p{margin:0}h1{font-size:clamp(24px,2.4vw,36px);line-height:1.2;letter-spacing:-.8px;margin:10px 0 5px}
+.hero p{color:#d2e3f7}
+.stats{display:flex;gap:24px;margin-top:22px;color:#c3d6ed;font-size:13px}
+.stats span+span{border-left:1px solid #ffffff36;padding-left:22px}
+.stats b{font-size:22px;color:#fff;margin-right:6px}
+.panel{margin-top:18px;overflow:hidden}
+.tabs{gap:20px;border-bottom:1px solid var(--edge);padding:0 20px}
+.tabs button{border:0;border-bottom:3px solid transparent;padding:17px 0 14px;background:none;border-radius:0;color:var(--muted)}
+.tabs .chosen{color:var(--accent);border-color:currentColor}
+.tools{padding:18px 20px;flex-wrap:wrap}
+.tools input{flex:1;min-width:min(100%,190px)}
+.tools select{max-width:200px}
+table{width:100%;border-collapse:collapse;text-align:left;table-layout:fixed}
+th,td{padding:14px 12px;overflow-wrap:anywhere;border-block:1px solid var(--edge)}
+th{background:var(--soft);font-size:11px;letter-spacing:.6px}
+th:first-child,td:first-child{width:33%;padding-left:20px}
+th:last-child,td:last-child{width:122px;text-align:right;padding-right:20px}
+td button{font-size:13px;padding:7px 10px;color:var(--accent)}
+tbody tr:hover{background:var(--soft)}
+.badge{font-size:11px;background:var(--tint);color:var(--accent);border-radius:5px;padding:3px 7px;font-weight:700;display:inline-block}
+.tile{display:grid;place-items:center;flex:none;width:40px;height:40px;background:var(--soft);border:1px solid var(--edge);border-radius:10px;color:var(--accent)}
+.tile svg{width:25px;height:25px}
+.note{padding:14px 20px;color:var(--muted);font-size:13px}
+.empty{text-align:center;padding:35px;color:var(--muted)}
+.line{padding:15px 20px;border-top:1px solid var(--edge);overflow-wrap:anywhere}
+.line .badge{color:var(--green);background:var(--mint)}
+dialog{padding:24px;color:var(--ink);width:min(590px,94%);max-height:92dvh}
+dialog::backdrop{background:#061628a8}
+form{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:18px}
+label{font-size:13px;font-weight:600;min-width:0}
+label>*{display:block;width:100%;font-size:14px;font-weight:400;margin-top:6px}
+.wide{grid-column:1/-1}
+.error{color:#c13437}.dark .error{color:#ff9797}
+#error:empty{display:none}
+#toast{position:fixed;bottom:15px;left:50%;transform:translateX(-50%);background:#123a49;color:white;border-radius:12px;padding:12px 18px;box-shadow:0 8px 24px #0002}
+#toast:empty{display:none}
+@media(max-width:1110px){main{grid-template-columns:215px minmax(0,1fr);gap:12px;width:97%}.stats{gap:12px}.stats span+span{padding-left:12px}.tabs{gap:12px}.tools{gap:8px}.tile{display:none}}
+@media(max-width:940px){main{display:block;width:95%;margin:12px auto}aside{display:flex;overflow:auto;gap:6px;margin-bottom:12px;padding:8px}aside .caption,aside hr{display:none}.navitem,aside .add{white-space:nowrap;width:auto;margin:0}.bar{flex-wrap:wrap;padding:12px}.demo{order:5}.tabs{overflow:auto}.tools select{max-width:100%}}
+@media(max-width:700px){.hero{padding:18px}.hero .copy{max-width:100%}.hero .art{display:none}.stats{font-size:11px}.stats b{display:block}.bar{gap:7px}.brand{font-size:16px}.bar .title{display:none}.bar button,.bar select{padding:7px}.tools{padding:12px}.tools>*{flex:1 1 130px}.tabs{padding:0 12px}table,tbody{display:block}thead{display:none}tr{display:grid;grid-template-columns:1fr 1fr;gap:9px;border-top:1px solid var(--edge);padding:15px}td,td:first-child,td:last-child{display:block;width:auto;border:none;padding:0;text-align:left}td:first-child{grid-column:1/-1}.tile{display:grid}td:last-child{text-align:right}td[data-label]:before{content:attr(data-label);font-size:11px;display:block;color:var(--muted);margin-bottom:3px}form{grid-template-columns:1fr}dialog{padding:15px}.line{flex-wrap:wrap}.line .grow{min-width:110px}.actions{flex-wrap:wrap}}
+#jump{display:none}
+@media(max-width:940px){
+  #nav{display:grid;grid-template-columns:minmax(0,1fr) auto}
+  #nav .navitem{display:none}
+  #jump{display:block;width:100%;font-weight:600;color:var(--accent)}
+  #nav .add{max-width:100%;padding-inline:8px}
+}
+</style>
+<body>
+<header class="bar"><div class="brand row"><svg viewBox="0 0 36 32"><path fill="currentColor" stroke="none" d="M1 30 16 2h7L8 30zm11 0 10-18 12 18h-8l-4-7-4 7z"/></svg>ASTIR CMMS</div><span class="title">/ &nbsp; Utilities</span><div class="grow"></div><span class="demo">DEMO · Ενδεικτικά δεδομένα</span><select id="theme" aria-label="Appearance"><option>Modern</option><option>Dark</option></select><button id="reset">Reset demo</button></header>
+<main><aside id="nav" aria-label="Utilities navigation"></aside><div id="view"></div></main>
+<dialog id="modal" aria-labelledby="heading"></dialog><div id="toast" role="status"></div>
+<script>
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const paths={
+ air:'M2 8h13a3 3 0 1 0-3-3M2 12h17a3 3 0 1 1-3 3M2 16h6a3 3 0 1 1-3 3',
+ cold:'M12 2v20M3 7l18 10M3 17 21 7M9 4l3 3 3-3M9 20l3-3 3 3M3 11l4-2-1-4M18 19l-1-4 4-2M3 13l4 2-1 4M18 5l-1 4 4 2',
+ hot:'M12 2c1 6-8 9-7 14a7 7 0 0 0 14-2q0-4-4-7l-1 4q-3-2-2-9ZM12 14q-6 7 0 7t0-7',
+ gas:'M2 8h20v8H2zM5 6v12M19 6v12M9 8V5h6v3M12 5V2M9 2h6',
+ ac:'M2 4h20v10H2zM5 11h14M7 17l-2 3M12 17v4M17 17l2 3',
+ pin:'M12 22S4 14 4 9a8 8 0 1 1 16 0q0 5-8 13ZM9 9a3 3 0 1 1 6 0 3 3 0 1 1-6 0',
+ log:'M3 12a9 9 0 1 0 2-6L3 9m0-5v5h5m4-2v6l4 2',
+ archive:'M2 4h20v4H2zm2 4v13h16V8M9 12h6',
+ box:'M2 5h20v14H2zM5 8h8v8H5zm11 0h3m-3 4h3m-3 3h3M5 19v2m14-2v2',
+ area:'M2 9V3h6m8 0h6v6m0 6v6h-6m-8 0H2v-6M7 8h10v8H7z',
+ dry:'M5 6a3 3 0 0 1 6 0v12a3 3 0 0 1-6 0zM14 6a3 3 0 0 1 6 0v12a3 3 0 0 1-6 0zM2 10h3m6 0h3m6 0h2'
+};
+const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+paths[k]+'"/></svg>';
+const blueprint=`<svg class="art" viewBox="0 0 380 200" stroke-width="1.6" aria-hidden="true">
+<path d="M8 172h360M13 180h345M26 160h187v11H26zM31 49h177v111H31zM31 49l24-14h176l-23 14v111l23-15V35M208 156l23-14M44 161v10m148-10v10M148 49v111M64 49v111M58 67v74M39 59h12v8H39zM157 61h41v28h-41zM162 66h31v13h-31zM162 84h3m4 0h3m4 0h3M157 103h41v43h-41zM78 60h56v85H78z"/>
+<g stroke-width="1">${Array.from({length:14},(_,i)=>'<path d="M83 '+(67+i*5.5)+'h46"/>').join('')}${Array.from({length:6},(_,i)=>'<path d="M162 '+(110+i*6)+'h30"/>').join('')}</g>
+<path d="M232 72h13V24h78v17M232 77h18V29h68v12M313 41h15v6h-15zM287 64q0-18 34-18t34 18v75q0 18-34 18t-34-18zM287 64h68m-68 75h68m-60 12v20h10v-16m32 0v16h10v-20M315 158v7h12M288 94h-18v39h-38M288 99h-13v39h-43M321 76v12m-5-7h10"/>
+<circle cx="321" cy="82" r="13"/><path d="M15 49v110m-5-110h12m-12 110h12M32 20h176m-176-4v8m176-8v8" opacity=".6" stroke-dasharray="4 3"/></svg>`;
+
+const types={S:'System',L:'Location',M:'Equipment',Z:'Maintenance Area'};
+const prefix={S:'U-SYS-',L:'LOC-',M:'U-M-',Z:'U-Z-'};
+let data=[],historyLog=[],page='S1',tab='M',filter='',loc='',timer;
+const find=id=>data.find(x=>x.id===id);
+const list=k=>data.filter(x=>!x.archived&&x.kind===k);
+const code=x=>prefix[x.kind]+x.id.slice(1).padStart(3,'0');
+const add=(kind,name,fields={})=>{
+ const x={kind,name,id:kind+(1+data.filter(r=>r.kind===kind).length),...fields};
+ data.push(x);return x;
+};
+function init(){
+ data=[];historyLog=[];
+ add('S','Compressed Air',{symbol:'air',description:'Αεροσυμπιεστές, ξηραντές και δίκτυο πεπιεσμένου αέρα'});
+ add('S','Industrial Cooling',{symbol:'cold',description:'Κεντρικά chillers για την ψύξη της παραγωγής'});
+ add('S','Heating',{symbol:'hot',description:'Θέρμανση και καυστήρας φυσικού αερίου'});
+ add('S','Natural Gas',{symbol:'gas',description:'Δίκτυο διανομής φυσικού αερίου'});
+ add('S','Air Conditioning',{symbol:'ac',description:'Κλιματισμός γραφείων'});
+ add('L','Air Station',{description:'Σταθμός πεπιεσμένου αέρα'});
+ add('L','Γραφεία');
+ add('Z','Χώρος αεροσυμπιεστών',{sys:'S1',loc:'L1',bounds:'Από την είσοδο του σταθμού έως τον συλλέκτη εξόδου'});
+ add('Z','Συλλέκτης αέρα',{sys:'S1',loc:'L1',bounds:'Συλλέκτης και βάνες διανομής'});
+ for(const [name,type,maker,model] of [['Αεροσυμπιεστής 01','Air compressor','KAESER','DSDX 243'],['Αεροσυμπιεστής 02','Air compressor','KAESER','CSD 125'],['Ξηραντής 01','Air dryer','KAESER','TH 371'],['Αεροφυλάκιο 01','Air receiver','','']]){
+ add('M',name,{sys:'S1',loc:'L1',area:'Z1',type,maker,model,serial:'DEMO-0'+(list('M').length+1)});
+ }
+ add('M','Μονάδα γραφείων',{sys:'S5',loc:'L2',type:'Air conditioner'});
+ go('S1');
+}
+function go(next,kind='M'){page=next;tab=kind;filter='';loc='';render()}
+const btn=(action,text,cls='')=>`<button type="button" class="${cls}" data-action="${action}">${text}</button>`;
+function nav(id,key,name){return btn('go:'+id,icon(key)+esc(name),'navitem '+(page===id?'on':''))}
+const options=(rows,value)=>rows.map(x=>`<option value="${x.id}" ${value===x.id?'selected':''}>${esc(x.name)}</option>`).join('');
+const tile=x=>icon(x.symbol||(x.kind==='Z'?'area':x.kind==='L'?'pin':/dryer/i.test(x.type)?'dry':'box'));
+function render(){
+ $('nav').innerHTML='<div class="caption">Utility Systems</div>'+list('S').map(x=>nav(x.id,x.symbol||'box',x.name)).join('')+btn('new:S','＋ New System','add')+'<hr><div class="caption">Utilities Management</div>'+nav('locations','pin','Locations')+nav('archive','archive','Archive')+nav('history','log','Activity Log');
+ $('nav').insertAdjacentHTML('afterbegin','<select id="jump" aria-label="Utilities navigation"><optgroup label="Systems">'+options(list('S'),page)+'</optgroup><optgroup label="Management">'+options([{id:'locations',name:'Locations'},{id:'archive',name:'Archive'},{id:'history',name:'Activity Log'}],page)+'</optgroup></select>');
+ $('jump').onchange=e=>go(e.target.value);
+ const sys=find(page),items=data.filter(x=>x.sys===page&&!x.archived);
+ const titles={locations:['Locations','Κοινές φυσικές τοποθεσίες για όλα τα συστήματα Utilities'],archive:['Archive','Επαναφορά ανενεργών εγγραφών'],history:['Activity Log','Αλλαγές αυτής της δοκιμής • Admin']};
+ const [title,desc]=sys?[sys.name,sys.description]:titles[page];
+ const count=k=>items.filter(x=>x.kind===k).length;
+ const stats=sys?`<div class="stats"><span><b>${count('M')}</b> Μηχανήματα</span><span><b>${count('Z')}</b> Περιοχές</span><span><b>${new Set(items.map(x=>x.loc)).size}</b> Τοποθεσίες</span></div>`:'';
+ const art=sys?.symbol==='air'?blueprint:'<div style="opacity:.45">'+icon(sys?.symbol||({locations:'pin',archive:'archive',history:'log'})[page]||'box').replace('<svg ','<svg class="art" ')+'</div>';
+ const tabs=sys?`<div class="tabs">${btn('tab:M','Equipment · '+count('M'),tab==='M'?'chosen':'')}${btn('tab:Z','Maintenance Areas · '+count('Z'),tab==='Z'?'chosen':'')}</div>`:'';
+ const tools=(sys||page==='locations')?`<div class="tools"><input type="search" id="search" placeholder="Αναζήτηση με όνομα, κωδικό ή SN…" aria-label="Αναζήτηση" value="${esc(filter)}">${sys?'<select id="where" aria-label="Location"><option value="">All locations</option>'+options(list('L'),loc)+'</select>':''}${btn('new:'+(sys?tab:'L'),'＋ New '+types[sys?tab:'L'],'primary')}</div>`:'';
+ $('view').innerHTML=`<section class="hero">${art}<div class="copy"><div class="row"><span class="caption">${sys?code(sys):'UTILITIES'}</span>${sys?btn('edit:'+page,'Edit System'):''}</div><h1>${esc(title)}</h1><p>${esc(desc)}</p>${stats}</div></section><section class="panel">${tabs}${tools}<div id="rows"></div></section><div class="note">Προεπισκόπηση Admin · Οι αλλαγές μένουν μόνο στη σελίδα και χάνονται με ανανέωση.</div>`;
+ if($('search'))$('search').oninput=e=>{filter=e.target.value;draw()};
+ if($('where'))$('where').onchange=e=>{loc=e.target.value;draw()};
+ draw();
+}
+const key=v=>String(v||'').trim().replace(/\s+/g,' ').toLowerCase();
+const norm=v=>key(v).normalize('NFD').replace(/\p{M}/gu,'');
+function draw(){
+ const target=$('rows');
+ if(page==='history'||page==='archive'){
+  const history=page==='history';
+  target.innerHTML=(history?historyLog:data.filter(x=>x.archived)).map(x=>history?
+    `<div class="line"><span class="badge">${x.action}</span><div class="grow"><b>${esc(x.title)}</b><small>${esc(x.detail)}</small></div>${x.time}</div>`:
+    `<div class="line">${tile(x)}<div class="grow"><b>${esc(x.name)}</b><small>${code(x)} · ${types[x.kind]}</small></div>${btn('restore:'+x.id,'Restore')}</div>`).join('')||'<div class="empty">Δεν υπάρχουν εγγραφές σε αυτή την προβολή.</div>';
+  return;
+ }
+ const kind=page==='locations'?'L':tab;
+ const rows=list(kind).filter(x=>kind==='L'||(x.sys===page&&(!loc||loc===x.loc))).filter(x=>norm([code(x),x.name,x.description,x.serial,x.maker,x.model,x.type,x.bounds,find(x.loc)?.name,find(x.area)?.name].join(' ')).includes(norm(filter)));
+ const head=kind==='M'?['Equipment','Type / Model','Location / Area','Actions']:kind==='Z'?['Maintenance Area','Όρια περιοχής','Location','Actions']:['Location','Περιγραφή','Ενεργές εγγραφές','Actions'];
+ target.innerHTML=rows.length?`<table><thead><tr>${head.map(h=>'<th>'+h+'</th>').join('')}</tr></thead><tbody>${rows.map(x=>{
+ const one=kind==='M'?esc(x.type)+'<small>'+esc([x.maker,x.model].filter(Boolean).join(' ')||'—')+'</small>':esc(x.bounds||x.description||'—');
+ const two=kind==='L'?data.filter(y=>!y.archived&&y.loc===x.id).length:esc(find(x.loc)?.name)+'<small>'+esc(find(x.area)?.name)+'</small>';
+ return `<tr><td><div class="row"><span class="tile">${tile(x)}</span><div class="grow"><b>${esc(x.name)}</b><small><span class="badge">${code(x)}</span> ${x.serial?' · SN '+esc(x.serial):''}</small></div></div></td><td data-label="${head[1]}">${one}</td><td data-label="${head[2]}">${two}</td><td>${btn('edit:'+x.id,'Edit ↗')}</td></tr>`
+ }).join('')}</tbody></table><div class="note">${rows.length} εγγραφές</div>`:'<div class="empty">'+(filter||loc?'Δεν βρέθηκαν εγγραφές με αυτά τα φίλτρα.':'Δεν υπάρχουν ακόμη εγγραφές. Πρόσθεσε την πρώτη από το κουμπί New.')+'</div>';
+}
+
+const modal=$('modal');
+function notice(message){clearTimeout(timer);$('toast').textContent=message;timer=setTimeout(()=>$('toast').textContent='',3800)}
+function record(action,x,detail=''){
+ historyLog.unshift({action,title:code(x)+' · '+x.name,detail,time:new Date().toLocaleTimeString('el-GR',{hour12:false})});
+ notice(action+' · '+code(x));
+}
+function edit(id){
+ const old=find(id),k=old?.kind||id;
+ if(['M','Z'].includes(k)&&!list('L').length)return notice('Δημιούργησε πρώτα μια τοποθεσία από το Locations.');
+ const x=old||{sys:page,loc:loc||list('L')[0]?.id};
+ function field(name,title,required=false,wide=false){
+ return `<label class="${wide?'wide':''}">${title}${required?' *':''}<input name="${name}" maxlength="160" value="${esc(x[name])}" ${required?'required':''}></label>`;
+ }
+ const locationField=['M','Z'].includes(k)?`<label>System *<select name="sys" required>${options(list('S'),x.sys)}</select></label><label>Location *<select name="loc" required><option value="">Επιλογή τοποθεσίας</option>${options(list('L'),x.loc)}</select></label>`:'';
+ modal.innerHTML=`<div class="row"><div class="grow"><div class="caption">${old?code(old):'UTILITIES · DEMO'}</div><h2 id="heading">${old?'Edit':'New'} ${types[k]}</h2></div>${btn('close','×')}</div>
+ <form><small class="wide">* Υποχρεωτικά πεδία · ${old?'Ο κωδικός διατηρείται.':'Ο κωδικός δημιουργείται αυτόματα.'}</small>
+ ${field('name','Ονομασία',true,true)}${locationField}
+ ${k==='Z'?field('bounds','Όρια περιοχής',true,true):''}
+ ${k==='M'?field('type','Τύπος εξοπλισμού',true)+'<label>Περιοχή συντήρησης<select name="area"></select></label>'+field('maker','Κατασκευαστής')+field('model','Model')+field('serial','Serial number',false,true):''}
+ <label class="wide">Περιγραφή<textarea name="description" rows="2" maxlength="400">${esc(x.description)}</textarea></label>
+ <div class="wide error" role="alert" id="error"></div><div class="wide row actions">${old?btn('archive:'+id,'Archive','error'):''}<div class="grow"></div>${btn('close','Cancel')}<button class="primary">Save demo</button></div></form>`;
+ const form=modal.querySelector('form'),fields=form.elements;
+ if(k==='M'){
+   const areas=()=>fields.area.innerHTML='<option value="">Χωρίς περιοχή</option>'+options(list('Z').filter(a=>a.loc===fields.loc.value),x.area);
+   areas();fields.loc.onchange=areas;
+ }
+ function fail(msg){$('error').textContent=msg}
+ form.onsubmit=e=>{
+   e.preventDefault();
+   const v=Object.fromEntries([...new FormData(form)].map(([a,b])=>[a,b.trim()]));
+   if(!v.name||(k==='Z'&&!v.bounds)||(k==='M'&&!v.type))return fail('Συμπλήρωσε όλα τα υποχρεωτικά πεδία.');
+   const others=data.filter(y=>y!==old);
+   if(others.some(y=>key(y.name)===key(v.name)&&(v.sys?(v.sys===y.sys&&v.loc===y.loc):k===y.kind)))return fail('Η ονομασία υπάρχει ήδη. Έλεγξε και το Archive.');
+   if(v.serial&&others.some(y=>key(y.serial)===key(v.serial)))return fail('Το Serial number υπάρχει ήδη στο μητρώο Utilities.');
+   if(old&&k==='Z'&&old.loc!==v.loc&&others.some(y=>y.area===id))return fail('Αποσύνδεσε πρώτα όλα τα μηχανήματα αυτής της περιοχής.');
+   const changes=old?Object.keys(v).filter(f=>(old[f]||'')!==v[f]).map(f=>f+': '+(find(old[f])?.name||old[f]||'—')+' → '+(find(v[f])?.name||v[f]||'—')):[];
+   if(old&&!changes.length){modal.close();return}
+   const saved=old?Object.assign(old,v):add(k,v.name,v);
+   modal.close();record(old?'UPDATE':'CREATE',saved,changes.join(' · '));
+   go(k==='S'?saved.id:k==='L'?'locations':v.sys,k==='Z'?'Z':'M');
+ };
+ modal.showModal();
+}
+function archive(id){
+ const x=find(id);
+ if(data.some(y=>!y.archived&&[y.sys,y.loc,y.area].includes(id))){
+   $('error').textContent='Υπάρχουν ενεργές συνδέσεις. Μετακίνησε ή αρχειοθέτησε πρώτα τις συνδεδεμένες εγγραφές.';return;
+ }
+ if(!confirm('Αρχειοθέτηση «'+x.name+'» στο demo; Οι μη αποθηκευμένες αλλαγές θα χαθούν.'))return;
+ x.archived=true;modal.close();record('ARCHIVE',x);
+ if(x.kind==='S')go(list('S')[0]?.id||'archive');else render();
+}
+function restore(id){
+ const x=find(id);
+ const blocked=[x.sys,x.loc,x.area].map(find).find(y=>y?.archived);
+ if(blocked)return notice('Επαναφορά πρώτα: '+blocked.name);
+ x.archived=false;record('RESTORE',x);render();
+}
+document.addEventListener('click',e=>{
+ const action=e.target.closest('[data-action]')?.dataset.action;
+ if(!action)return;
+ const [cmd,id]=action.split(':');
+ ({go,new:edit,edit,tab:k=>go(page,k),close:()=>modal.close(),archive,restore})[cmd](id);
+});
+$('theme').onchange=e=>document.body.classList.toggle('dark',e.target.value==='Dark');
+$('reset').onclick=()=>{if(confirm('Επαναφορά των ενδεικτικών δεδομένων;')){init();notice('Το demo επανήλθε στην αρχική κατάσταση.')}};
+init();
+</script></body></html>

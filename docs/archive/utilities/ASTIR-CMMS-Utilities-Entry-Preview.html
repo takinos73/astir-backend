@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="el">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ASTIR CMMS · Νέα καταχώριση · Preview 02</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#142d49;background:#eef3f9;font:15px/1.5 "Segoe UI",sans-serif}button,input,select{font:inherit;color:inherit;border:1px solid #c8d8ec;border-radius:8px;background:white;padding:10px 13px;max-width:100%}button{cursor:pointer;font-weight:600}button:hover{border-color:#3979da;background:#edf5ff}button:focus-visible{outline:3px solid #40bbd4}header,nav,.bar,.item,.title{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{background:#102641;color:white;padding:18px 3%;justify-content:space-between}header b{font-size:21px}header b:before{content:"";display:inline-block;width:11px;height:11px;border-radius:50%;background:#57cbe6;margin-right:10px}header span{color:#c3d9ee;font-size:13px}main{max-width:1530px;margin:auto;padding:20px 3%}nav{margin-bottom:20px}nav button[aria-pressed=true],.primary{background:#155bcc;color:white;border-color:#155bcc}.primary:hover{background:#104da9}nav small{margin-left:auto}small,.muted,dt{color:#506883}h1,h2,h3,p{margin:0}h1{font-size:26px}h2{font-size:20px}h3{font-size:16px}.layout{display:grid;grid-template-columns:235px minmax(0,1fr) minmax(305px,29%);gap:16px;align-items:start}aside{background:#102641;padding:18px 12px;border-radius:15px;color:white}aside h3{margin:0 10px 15px;color:#a8c7e4;font-size:12px;letter-spacing:1.6px}aside button{display:flex;text-align:left;width:100%;margin:4px 0;background:none;color:#daeafb;border:0;justify-content:space-between;font-size:14px;padding:13px 10px}aside button:hover,aside button[aria-pressed=true]{background:#24496e;box-shadow:inset 4px 0 #53d8ed;color:white}aside span{color:#b4d9f6}aside p{padding:14px 10px 0;border-top:1px solid #38516d;margin-top:18px;color:#b9cfe3;font-size:13px}.bar{margin:14px 0}.bar input{flex:1;min-width:145px}.item,article,dialog{background:white;border:1px solid #d2e0ef;border-radius:13px;box-shadow:0 3px 8px #18355306}.item{margin-bottom:10px;width:100%;text-align:left;padding:14px;flex-wrap:nowrap;gap:15px}.item[aria-pressed=true]{border-color:#3382df;background:#f8fbff;box-shadow:inset 4px 0 #1970df}.item small{display:block;font-weight:400;margin-top:3px}.item strong{font-size:16px}.item em{margin-left:auto;font-style:normal;color:#396a9d;font-size:22px}svg{width:72px;height:62px;background:#eaf3ff;border-radius:10px;flex:none;color:#215893;padding:6px}article{padding:19px;overflow-wrap:anywhere}article h2{margin:7px 0}article p{font-size:14px}dl{margin:14px 0}dt{font-size:12px;margin-top:9px}dd{margin:0;font-weight:600}hr{border:none;border-top:1px solid #dbe5f1;margin:16px 0}.tag{display:inline-block;border-radius:6px;background:#eef3fa;color:#435b77;padding:4px 8px;font-size:12px;font-weight:700}.BD{background:#ffe5e9;color:#b31a32}.SM{background:#ffedc5;color:#8e4901}.PP{background:#e2eeff;color:#1158ba}.task{padding:10px 0;font-size:14px;border-bottom:1px solid #e4ecf7}.task span{margin-right:6px}article button{width:100%;margin-top:14px}footer{font-size:13px;color:#506883;margin:18px 0}dialog{width:min(450px,94%);padding:24px;color:inherit}dialog::backdrop{background:#081b35a8}label{display:grid;gap:5px;margin:14px 0}dialog .bar{justify-content:end;margin-bottom:0}#target{margin:8px 0;color:#315d93}#none{padding:18px 0}
+@media(max-width:1110px){.layout{grid-template-columns:1fr 38%}aside{grid-column:1/-1;padding:8px}aside h3,aside p{display:none}aside button{display:inline-flex;width:auto;gap:10px;padding:9px}nav small{margin:0}}
+@media(max-width:740px){.layout{grid-template-columns:1fr}nav{gap:6px}nav button{padding:8px;font-size:13px}svg{width:56px}.item{padding:10px;gap:9px}header span{font-size:12px}}
+
+[hidden]{display:none!important}.title{justify-content:space-between;margin-bottom:7px}
+#entry{width:min(675px,96%);padding:0;max-height:92dvh}
+#entry header{padding:16px 22px}#entry header button{padding:3px 10px}
+.pad{padding:18px 22px}.grid,.switch{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid label{margin:0;min-width:0;font-size:14px}.grid input,.grid select{width:100%;min-width:0;font-weight:400}
+.full{grid-column:1/-1}.switch button[aria-pressed=true]{color:#1454ac;background:#edf5ff;border-color:#3376d8;box-shadow:inset 0 -3px #3376d8}
+#help{margin:12px 0 16px;font-size:14px;color:#425d7d}
+#code{background:#edf4ff;padding:3px 10px;color:#164e90;border-radius:6px;font-weight:700}
+#error{color:#ac2235}#production{padding:30px}#production p{margin:12px 0}
+#previewLine{overflow-wrap:anywhere;font-size:14px;color:#285d95;border-top:1px solid #d5e0ed;margin-top:16px;padding-top:12px}
+.item span{min-width:0;overflow-wrap:anywhere}#demo{font-size:13px;padding:6px 9px}
+@media(max-width:580px){.grid{grid-template-columns:1fr}.pad{padding:14px}.switch button{padding:8px;font-size:14px}}
+</style>
+<header><b>ASTIR CMMS</b><span>FACTORY HIERARCHY　 /　 Διαδραστική προεπισκόπηση</span></header>
+<main>
+<nav id="areas" aria-label="Τομέας"></nav>
+<article id="production" hidden><span class="tag">ΦΑΣΗ 1</span><h1>Production · Crown / Litho</h1><p>Στο CMMS η επιλογή Production θα ανοίγει τη σημερινή οθόνη Assets, με τις ίδιες γραμμές, κάρτες, φόρμες και ενέργειες. Το αυτόνομο δείγμα δεν συνδέεται με την παραγωγή.</p><button onclick="choose(1)">Επιστροφή στα Utilities</button></article>
+<div class="layout" id="workspace">
+<aside><h3>ΣΥΣΤΗΜΑΤΑ</h3><div id="systems"></div><p>Οι αριθμοί δείχνουν κάρτες του παραδείγματος. Οι πραγματικές ποσότητες θα προκύψουν από την απογραφή.</p></aside>
+<section><div class="title"><h1 id="heading"></h1><button class="primary" id="new">＋ Νέα καταχώριση</button></div><p class="muted" id="sub"></p>
+<div class="bar"><input id="search" type="search" placeholder="Όνομα, κωδικός ή SN…" aria-label="Αναζήτηση εξοπλισμού"><select id="place" aria-label="Τοποθεσία"></select></div>
+<div id="items"></div></section>
+<article id="detail" aria-live="polite"></article>
+</div>
+<footer>Αυτόνομο δείγμα · Οι καταχωρίσεις και οι εργασίες χάνονται με ανανέωση της σελίδας. Δεν υπάρχει σύνδεση με το CMMS ή τη βάση δεδομένων.</footer>
+</main>
+<dialog id="entry" aria-labelledby="entryTitle"><form id="register">
+<header><div><span id="category"></span><h2 id="entryTitle">Νέα καταχώριση</h2></div><button type="button" aria-label="Κλείσιμο" id="dismiss">×</button></header>
+<div class="pad">
+<div class="switch"><button type="button" id="equipment">Μηχάνημα</button><button type="button" id="zone">Περιοχή συντήρησης</button></div>
+<p id="help"></p>
+<div class="title"><span id="code"></span><button type="button" id="demo">Συμπλήρωση παραδείγματος</button></div>
+<div class="grid">
+<label class="full">Ονομασία *<input id="name" required maxlength="85"></label>
+<label>Σύστημα *<select id="sys" required></select></label>
+<label>Τοποθεσία *<input id="location" required list="places" maxlength="70" placeholder="Επιλογή ή νέα θέση"></label>
+<datalist id="places"></datalist>
+<div class="full grid" id="machineFields">
+<label>Τύπος εξοπλισμού *<input id="equipmentType" required maxlength="60" placeholder="π.χ. Ξηραντής"></label>
+<label>Κατασκευαστής<input id="maker" maxlength="60"></label>
+<label>Model<input id="model" maxlength="60"></label>
+<label>Serial Number<input id="serial" maxlength="60"></label>
+<label class="full">Σύνδεση με περιοχή συντήρησης<select id="parent"></select></label>
+</div>
+<label class="full" id="boundsLabel" hidden>Όρια περιοχής *<input id="bounds" maxlength="150" placeholder="Ποιο τμήμα καλύπτει η καρτέλα;"></label>
+<label class="full">Περιγραφή / λειτουργία<input id="descr" maxlength="180"></label>
+</div>
+<p id="previewLine"></p><small>* Υποχρεωτικό πεδίο · Αυτόματος κωδικός δείγματος</small>
+<p role="alert" id="error"></p>
+<div class="bar"><button type="button" id="back">Ακύρωση</button><button class="primary">Δημιουργία κάρτας</button></div>
+</div></form></dialog>
+<dialog id="modal"><form id="form"><h2>Νέα δοκιμαστική εργασία</h2><p id="target"></p>
+<label>Τύπος<select id="type"><option value="PP">PP · Preventive</option><option value="SM">SM · Planned</option><option value="BD">BD · Breakdown</option></select></label>
+<label>Περιγραφή<input id="task" required maxlength="130" pattern=".*\S.*"></label>
+<label>Ημερομηνία<input type="date" id="date" required></label>
+<small>Η εργασία θα εμφανιστεί μόνο στην κάρτα της προεπισκόπησης.</small>
+<div class="bar"><button type="button" id="cancel">Ακύρωση</button><button class="primary">Προσθήκη στο δείγμα</button></div></form></dialog>
+<script>
+const $=id=>document.getElementById(id);
+const areas=['Production','Utilities','Facilities & Fire Protection'];
+const notes=['Η σημερινή δομή παραμένει ως έχει. Ενδεικτική κάρτα παραγωγής.','Επιλέξτε σύστημα ή τοποθεσία και ανοίξτε μια κάρτα.','Κτιριακές εγκαταστάσεις και πυροπροστασία σε ξεχωριστά συστήματα.'];
+const drawings={
+ zone:'M5 5H59V43H5ZM25 5V24H5M25 35V43M40 43V24H59M40 24V15M15 14H17',
+ machine:'M6 38H58V11H6ZM13 38V43M51 38V43M15 24a8 8 0 1 0 16 0a8 8 0 1 0 -16 0M40 19H51M40 25H51M40 31H51',
+ compressor:'M6 38V12H58V38ZM12 38V42M52 38V42M25 12V38M44 12V38M11 18H20M11 22H20M11 26H20M30 18H38V24H30Z',
+ dryer:'M14 37V13Q14 5 21 5Q28 5 28 13V37Q28 42 21 42Q14 42 14 37ZM36 37V13Q36 5 43 5Q50 5 50 13V37Q50 42 43 42Q36 42 36 37ZM21 5V2H43V5M21 42V45H43V42M7 25H14M50 25H57',
+ cool:'M5 11H59V38H5ZM13 38V42M51 38V42M32 11V38M9 24a9 9 0 1 0 18 0a9 9 0 1 0 -18 0M37 24a9 9 0 1 0 18 0a9 9 0 1 0 -18 0M18 15V33M9 24H27M46 15V33M37 24H55',
+ flame:'M32 43C7 43 12 20 24 15Q22 26 29 24Q37 17 30 4C56 16 53 43 32 43ZM32 43Q19 40 33 27Q44 41 32 43Z',
+ ac:'M5 12Q5 9 9 9H55Q59 9 59 12V27H5ZM10 27V21H54V27M47 15H52M20 32L17 39M32 32V42M44 32L47 39',
+ pipe:'M4 20H23V28H4M41 20H60V28H41M23 17L41 31V17L23 31ZM32 24V9M24 9H40M10 15V33M54 15V33',
+ power:'M12 4H52V44H12ZM36 9L22 27H30L27 39L43 20H34Z',
+ lift:'M13 44V12H51V44ZM32 12V44M19 7L24 2L29 7M35 2L40 7L45 2M8 44H56M27 27V30M37 27V30',
+ fire:'M12 4H52V44H12ZM18 24a13 13 0 1 0 26 0a13 13 0 1 0 -26 0M24 24a7 7 0 1 0 14 0a7 7 0 1 0 -14 0M44 24V38H48'
+};
+const rows=[
+[1,'Compressed Air','Αεροσυμπιεστής · DSDX 243','Air Station','compressor','Παροχή πεπιεσμένου αέρα','Υπάρχον asset · SN 1697','Διατηρεί το υπάρχον Asset ID και το ιστορικό του κατά την προτεινόμενη αντιστοίχιση.','PP','Προληπτική συντήρηση αεροσυμπιεστή'],
+[1,'Compressed Air','Ξηραντής αέρα','Air Station','dryer','Ξήρανση πεπιεσμένου αέρα','Δείγμα μονάδας','Στον ίδιο χώρο με τους αεροσυμπιεστές. Προτείνεται ξεχωριστή καρτέλα ανά ξηραντή.','PP','Περιοδικός έλεγχος ξηραντή'],
+[1,'Process Cooling','Κεντρικό chiller','Προς επιβεβαίωση','cool','Ψύξη παραγωγής','Δείγμα μονάδας','Τα κεντρικά chillers εξυπηρετούν την παραγωγή. Καταγράφονται στα Utilities και μπορούν να συνδεθούν με περισσότερες από μία γραμμές.','SM','Προγραμματισμένο service chiller'],
+[1,'Heating','Καυστήρας φυσικού αερίου','Προς επιβεβαίωση','flame','Θέρμανση','Καυστήρας','Τροφοδοτείται από το δίκτυο Φ.Α. Η συντήρηση του καυστήρα καταγράφεται χωριστά από τη συντήρηση του δικτύου.','PP','Ετήσια συντήρηση καυστήρα'],
+[1,'Natural Gas','Δίκτυο φυσικού αερίου','Δίκτυο εγκατάστασης','pipe','Τροφοδοσία καυστήρα','Δίκτυο','Προτείνεται η χρήση εσωτερικού κωδικού δικτύου. Διατηρούμε τις προηγούμενες εγγραφές του δικτύου.','SM','Ενημέρωση φακέλου δικτύου'],
+[1,'HVAC','Κλιματιστική μονάδα γραφείων','Γραφεία','ac','Ψύξη γραφείων','1 μονάδα','Μία καρτέλα για το μοναδικό μηχάνημα που εξυπηρετεί τα γραφεία. Η ψύξη παραγωγής παρακολουθείται χωριστά.','PP','Συντήρηση μονάδας γραφείων'],
+[1,'Electrical Power','Ηλεκτρικές εγκαταστάσεις','Προς επιβεβαίωση','power','Ηλεκτρική τροφοδοσία','Προς απογραφή','Θα επιβεβαιωθούν οι τύποι και οι ποσότητες εξοπλισμού, όπως υποσταθμοί, μετασχηματιστές, Η/Ζ και UPS.','SM','Απογραφή ηλεκτρολογικού εξοπλισμού'],
+[2,'Vertical Transport','Ανελκυστήρας','Προς επιβεβαίωση','lift','Κατακόρυφη μεταφορά','Κτιριακή εγκατάσταση','Προτείνεται ξεχωριστή καρτέλα ανά ανελκυστήρα με θέση, κωδικό εγκατάστασης, συντηρητή και ιστορικό επισκέψεων.','PP','Προγραμματισμένη επίσκεψη συντηρητή'],
+[2,'Fire Protection','Πυροσβεστικό δίκτυο','Δίκτυο εγκατάστασης','fire','Πυροπροστασία','Ενδεικτική υποδομή','Ανεξάρτητο σύστημα πυροπροστασίας στην ίδια κατηγορία με τις κτιριακές εγκαταστάσεις.','SM','Ενημέρωση μητρώου εξοπλισμού'],
+[0,'Crown','PMC250','L1','compressor','Παραγωγή','Υπάρχον asset · SN 437062','Δείγμα υφιστάμενης καρτέλας. Δεν έχει πραγματοποιηθεί αλλαγή ή μεταφορά.','PP','Περιοδική συντήρηση']
+].map(([area,system,title,place,icon,use,kind,info,type,task])=>({area,system,title,place,icon,use,kind,info,tasks:[{type,task}]}));
+const systemsFor=n=>[...new Set([...rows.filter(r=>r.area===n).map(r=>r.system),...(n===2?['Buildings','Fire Station']:[])])];
+let area=1,system='',selected;
+const esc=value=>String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+function button(text,active,click){
+ const b=document.createElement('button');b.textContent=text;b.setAttribute('aria-pressed',active);b.onclick=click;return b;
+}
+function choose(n){
+ area=n;system='';selected=null;$('search').value='';$('place').value='';
+ $('areas').replaceChildren(...areas.map((a,i)=>button(a,i===area,()=>choose(i))));
+ const note=document.createElement('small');note.textContent='PREVIEW · Χωρίς αποθήκευση';$('areas').append(note);
+ $('workspace').hidden=n===0;$('production').hidden=n!==0;
+ if(!n)return;
+ $('heading').textContent=areas[n];$('sub').textContent=notes[n];
+ $('place').replaceChildren(new Option('Όλες οι τοποθεσίες',''),...[...new Set(rows.filter(r=>r.area===n).map(r=>r.place))].map(p=>new Option(p,p)));
+ render();
+}
+function render(){
+ const all=rows.filter(r=>r.area===area);
+ $('systems').replaceChildren(...['',...systemsFor(area)].map(s=>{
+ const b=button(s||'Όλα τα συστήματα',s===system,()=>{system=s;selected=null;$('place').value='';$('search').value='';render()});
+ const count=document.createElement('span');count.textContent=all.filter(r=>!s||r.system===s).length;b.append(count);return b;
+ }));
+ const clean=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+ const list=all.filter(r=>(!system||system===r.system)&&(!$('place').value||$('place').value===r.place)&&clean([r.title,r.place,r.system,r.use,r.kind,r.serial,r.model,r.maker,r.code].join(' ')).includes(clean($('search').value.trim())));
+ if(!list.includes(selected))selected=list[0];
+ $('items').replaceChildren(...list.map(r=>{
+ const b=button('',r===selected,()=>{selected=r;render();if(innerWidth<=740)$('detail').scrollIntoView()});
+ b.innerHTML='<svg aria-hidden="true" viewBox="0 0 64 48"><path d="'+drawings[r.icon]+'" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round"/></svg><span><strong>'+esc(r.title)+'</strong><small>'+esc([r.code,r.system,r.place].filter(Boolean).join(' · '))+'</small></span><em>›</em>';b.className='item';return b;
+ }));
+ const d=$('detail');d.hidden=!selected;
+ if(!selected){$('items').textContent='Δεν υπάρχουν κάρτες με αυτά τα φίλτρα. Επιλέξτε «Νέα καταχώριση».';return}
+ const r=selected;
+ const parent=rows.find(p=>p.code && p.code===r.parent);
+ const fields=[['Κωδικός',r.code],['Σύστημα',r.system],['Τοποθεσία',r.place],['Όρια περιοχής',r.bounds],['Τύπος',r.equipmentType],['Κατασκευαστής',r.maker],['Model',r.model],['Serial Number',r.serial],['Λειτουργία',r.use]];
+ d.innerHTML='<span class="tag">'+esc(r.kind)+'</span><h2>'+esc(r.title)+'</h2><p class="muted">'+esc(r.info)+'</p><dl>'+fields.filter(x=>x[1]).map(([k,v])=>'<dt>'+k+'</dt><dd>'+esc(v)+'</dd>').join('')+'</dl>';
+ const related=parent?[parent]:r.zone?rows.filter(m=>m.parent===r.code):[];
+ for(const link of related){
+ const btn=button((parent?'Περιοχή · ':'Μηχάνημα · ')+link.title,false,()=>{choose(area);selected=link;render()});
+ d.append(btn);
+ }
+ d.insertAdjacentHTML('beforeend','<hr><h3>Εργασίες · '+r.tasks.length+'</h3>');
+ for(const t of r.tasks){
+ const line=document.createElement('div'),tag=document.createElement('span');line.className='task';tag.className='tag '+t.type;tag.textContent=t.type;line.append(tag,t.task+(t.date?' · '+t.date.split('-').reverse().join('/') : ''));d.append(line);
+ }
+ const add=document.createElement('button');add.className='primary';add.textContent='+ Νέα εργασία';add.onclick=()=>{$('form').reset();$('target').textContent=r.system+' / '+r.title;$('modal').showModal()};d.append(add);
+}
+let zone=false;
+const value=id=>$(id).value.trim();
+const norm=s=>s.trim().replace(/\s+/g,' ').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+function preview(){
+ $('previewLine').textContent=[areas[area],value('sys'),value('location'),value('name')].filter(Boolean).join('  ›  ');
+ $('error').textContent='';
+}
+function mode(isZone){
+ zone=isZone;
+ $('equipment').setAttribute('aria-pressed',!zone);$('zone').setAttribute('aria-pressed',zone);
+ $('machineFields').hidden=zone;$('boundsLabel').hidden=!zone;
+ $('equipmentType').required=!zone;$('bounds').required=zone;
+ $('help').textContent=zone?'Χώρος ή τμήμα δικτύου με δικές του εργασίες. Καθορίστε τι καλύπτει η περιοχή.':'Μεμονωμένη μονάδα με δικό της ιστορικό. Συμπληρώστε Model και SN εφόσον υπάρχουν.';
+ $('name').placeholder=zone?'π.χ. Αίθουσα συμπιεστών':'π.χ. Ξηραντής 02';
+ const prefix=(area===1?'U':'F')+(zone?'-Z-':'-M-');
+ $('code').textContent=prefix+String(1+rows.filter(r=>r.code?.startsWith(prefix)).length).padStart(3,'0');
+ preview();
+}
+$('new').onclick=()=>{
+ if(!area)return;
+ $('register').reset();$('category').textContent=areas[area];
+ $('sys').replaceChildren(new Option('Επιλέξτε σύστημα',''),...systemsFor(area).map(x=>new Option(x,x)));
+ $('sys').value=system;
+ const local=rows.filter(r=>r.area===area);
+ $('places').replaceChildren(...[...new Set(local.map(r=>r.place))].filter(p=>p!=='Προς επιβεβαίωση').map(p=>new Option(p,p)));
+ $('parent').replaceChildren(new Option('Χωρίς σύνδεση',''),...local.filter(r=>r.zone).map(r=>new Option(r.code+' · '+r.title,r.code)));
+ $('location').value=$('place').value;
+ mode(false);$('entry').showModal();$('name').focus();
+};
+$('parent').onchange=()=>{
+ const parent=rows.find(p=>p.code && p.code===value('parent'));
+ if(parent)$('location').value=parent.place;
+ preview();
+};
+$('equipment').onclick=()=>mode(false);$('zone').onclick=()=>mode(true);
+$('back').onclick=$('dismiss').onclick=()=>$('entry').close();
+$('register').oninput=preview;
+$('demo').onclick=()=>{
+ const u=area===1;
+ $('sys').value=u?'Compressed Air':zone?'Buildings':'Vertical Transport';
+ $('location').value=u?'Air Station':'Κτίριο Α';
+ $('name').value=u?(zone?'Αίθουσα συμπιεστών':'Ξηραντής 02'):(zone?'Χώρος ανελκυστήρα':'Ανελκυστήρας Α');
+ $('bounds').value=u?'Δάπεδο και διάδρομοι πρόσβασης της αίθουσας':'Πλατύσκαλα και διάδρομοι πρόσβασης του κτιρίου Α';
+ $('equipmentType').value=u?'Ξηραντής':'Ανελκυστήρας';
+ $('descr').value=zone?'Συντήρηση κοινόχρηστου χώρου':u?'Ξήρανση πεπιεσμένου αέρα':'Κατακόρυφη μεταφορά';
+ $('parent').value=rows.find(p=>p.zone&&p.area===area&&p.place===value('location'))?.code||'';
+ for(const key of ['maker','model','serial'])$(key).value='';
+ preview();
+};
+$('register').onsubmit=e=>{
+ e.preventDefault();
+ const fail=text=>$('error').textContent=text;
+ const title=value('name'),place=value('location'),sys=value('sys'),serial=zone?'':value('serial');
+ if(!area||!title||!place||!sys||!value(zone?'bounds':'equipmentType'))return fail('Συμπληρώστε τα υποχρεωτικά πεδία.');
+ if(rows.some(r=>r.area===area&&r.system===sys&&norm(r.title)===norm(title)&&norm(r.place)===norm(place)))return fail('Υπάρχει ήδη καρτέλα με το ίδιο όνομα, σύστημα και θέση.');
+ if(serial&&rows.some(r=>norm(r.serial||r.kind.split('SN ')[1]||'')===norm(serial)))return fail('Το Serial Number υπάρχει ήδη στο δείγμα.');
+ const parent=zone?'':value('parent');
+ if(parent&&rows.find(r=>r.code===parent)?.place!==place)return fail('Η τοποθεσία διαφέρει από την επιλεγμένη περιοχή. Ελέγξτε τη σύνδεση.');
+ const r={area,system:sys,place,title,code:$('code').textContent,zone,parent,serial,kind:zone?'Περιοχή συντήρησης':'Μηχάνημα',info:'Νέα δοκιμαστική καταχώριση',use:value('descr'),icon:zone?'zone':'machine',tasks:[]};
+ if(zone)r.bounds=value('bounds');
+ else for(const key of ['equipmentType','maker','model'])r[key]=value(key);
+ rows.unshift(r);$('entry').close();choose(area);selected=r;render();
+ if(innerWidth<=740)$('detail').scrollIntoView();
+};
+$('form').onsubmit=e=>{e.preventDefault();selected.tasks.unshift({type:$('type').value,task:$('task').value.trim(),date:$('date').value});$('modal').close();render()};
+$('cancel').onclick=()=>$('modal').close();$('search').oninput=render;$('place').onchange=render;choose(1);
+</script>
+</html>

@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ASTIR CMMS · Asset Scoring &amp; Risk Level</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;max-width:1220px;padding:20px;background:#eff4fa;color:#152e4c;font:15px/1.5 "Segoe UI",sans-serif}
+header{background:#102641;color:white;padding:19px 22px;border-radius:12px;border-left:6px solid #53cadb;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-size:26px;margin:0}h2{font-size:20px;margin:20px 0 9px}p{margin:10px 0}
+button,select{padding:8px 12px;border:1px solid #bed3ed;background:white;color:#174e94;border-radius:8px;font:inherit;cursor:pointer}
+button:hover,select:hover{background:#eff7ff}
+.levels{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.stable{--ink:#086049;--soft:#def6eb;--line:#119873}
+.watch{--ink:#724e00;--soft:#fff6c9;--line:#e4b51b}
+.risk{--ink:#924000;--soft:#ffead6;--line:#ed862e}
+.critical{--ink:#a11f34;--soft:#ffe6eb;--line:#d93652}
+.levels article{border-top:4px solid var(--line);background:white;border-radius:9px;padding:11px 15px;display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap}
+.levels strong{font-size:22px;font-variant-numeric:tabular-nums}
+.tag{color:var(--ink);background:var(--soft);border-radius:6px;font-size:13px;font-weight:700;display:inline-block;padding:4px 10px;white-space:nowrap}
+.rule{color:#912038;border-left:4px solid #d93652;padding-left:12px}
+.demo,.sheet{border:1px solid #d5e1ef;background:white;border-radius:10px;overflow:hidden}
+.controls{display:flex;align-items:center;gap:10px 18px;flex-wrap:wrap;padding:12px 16px;background:#f7fbff}
+label{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:600}
+.controls small{margin-left:auto;color:#425e7e}
+.results{padding:0 16px}
+.row{display:grid;grid-template-columns:25px 1.15fr 1.65fr 62px 112px;align-items:center;gap:14px;padding:13px 0;border-bottom:1px solid #e0e9f4}
+.rank{color:#425e7e;font-weight:600}
+.calc{font-size:14px;color:#425e7e}
+.score{font-size:23px;text-align:right;font-weight:700}
+.row .tag{text-align:center}
+#reason{margin:0;padding:12px 16px;color:#164e90;font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;vertical-align:top;padding:9px 14px;border-bottom:1px solid #d5e1ef}
+th{background:#183858;color:white}td:first-child{font-weight:600;color:#164e90;width:22%}
+tr:last-child td{border:0}tr:hover{background:#f6faff}
+footer{color:#425e7e;font-size:13px;margin:13px 0}
+@media(max-width:760px){
+body{padding:12px;font-size:14px}h1{font-size:21px}.levels{grid-template-columns:1fr 1fr}
+.row{grid-template-columns:16px 1fr auto;gap:6px}.calc{grid-column:2/4;grid-row:3}.score{grid-column:3;grid-row:1}.row .tag{grid-column:2/4;justify-self:start}
+.controls small{margin:0}td,th{padding:8px}td{overflow-wrap:anywhere}
+}
+@page{size:A4 portrait;margin:12mm}
+@media print{
+body{padding:0;background:white;font-size:10pt;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+header{padding:12px}h1{font-size:17pt}h2{font-size:13pt;margin-top:12px}button,.controls{display:none}
+.levels{grid-template-columns:repeat(4,1fr);gap:6px}.levels article{padding:6px}.levels strong{font-size:14pt}
+table,.tag,.calc,footer{font-size:9pt}th,td{padding:6px 9px}.row{grid-template-columns:18px 1.1fr 1.5fr 32px 86px;gap:8px;padding:9px 0}
+.row .tag,.calc,.score{grid-column:auto;grid-row:auto}.score{font-size:15pt}.demo,tr{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<header><h1>ASTIR CMMS · Asset Scoring &amp; Risk Level</h1><button onclick="window.print()">Εκτύπωση / PDF</button></header>
+<main>
+<h2>Ποιο μηχάνημα εξετάζουμε πρώτο;</h2>
+<p>Το Dashboard κατατάσσει τα μηχανήματα πρώτα κατά <b>Risk Level</b> και, μέσα στο ίδιο επίπεδο, κατά φθίνουσα βαθμολογία. Το <b>Priority Score</b> μετρά προτεραιότητα συντήρησης σε βαθμούς. Μπορεί να ξεπεράσει το 100 και δεν εκφράζει πιθανότητα βλάβης.</p>
+<div class="levels" aria-label="Όρια βαθμολογίας">
+<article class="critical"><span class="tag">CRITICAL</span><strong>70+</strong></article>
+<article class="risk"><span class="tag">AT RISK</span><strong>35–69</strong></article>
+<article class="watch"><span class="tag">WATCH</span><strong>15–34</strong></article>
+<article class="stable"><span class="tag">STABLE</span><strong>0–14</strong></article>
+</div>
+<p class="rule"><b>Εξαίρεση Safety</b> · Έστω μία εκπρόθεσμη εργασία με ένδειξη Safety κατατάσσει το μηχάνημα σε <b>CRITICAL</b>, ανεξάρτητα από το σκορ.</p>
+<h2>Παράδειγμα βάρδιας · Δύο μηχανήματα, μία εργασία στο καθένα</h2>
+<section class="demo" aria-label="Διαδραστικό παράδειγμα">
+<div class="controls">
+<label>Μηχάνημα Α
+<select id="age"><option value="0">Λήγει σήμερα</option><option value="1" selected>1 ημέρα καθυστέρησης</option><option value="5">5 ημέρες καθυστέρησης</option><option value="7">7 ημέρες καθυστέρησης</option><option value="15">15 ημέρες καθυστέρησης</option></select></label>
+<label>Επίπτωση
+<select id="impact"><option value="none">Καμία</option><option value="safety" selected>Safety</option><option value="quality">Quality</option><option value="both">Safety + Quality</option></select></label>
+<button id="reset">Επαναφορά</button><small>Υποθετικά στοιχεία · Οι άλλοι παράγοντες είναι μηδενικοί</small>
+</div>
+<div aria-live="polite">
+<div class="results" id="results"></div>
+<p id="reason"></p>
+</div>
+</section>
+<h2>Πώς αθροίζονται οι βαθμοί</h2>
+<div class="sheet"><table>
+<thead><tr><th>Παράγοντας</th><th>Κανόνας του Dashboard</th></tr></thead>
+<tbody>
+<tr><td>Προθεσμίες</td><td><b>+6</b> ανά εκπρόθεσμη εργασία και <b>+4</b> ανά εργασία που λήγει από σήμερα έως και σε 7 ημέρες.</td></tr>
+<tr><td>Ημέρες καθυστέρησης</td><td>Προσθέτουμε το ακέραιο μέρος του <b>0,35 × άθροισμα ημερών καθυστέρησης</b> και <b>2 × τη μεγαλύτερη καθυστέρηση</b> σε ημέρες.</td></tr>
+<tr><td>Κλιμάκωση</td><td>Για τη μεγαλύτερη καθυστέρηση προσθέτουμε <b>+10</b> στις 7 ημέρες, επιπλέον <b>+20</b> στις 14 και επιπλέον <b>+40</b> στις 30. Από τις 30 ημέρες το σύνολο της κλιμάκωσης είναι <b>+70</b>.</td></tr>
+<tr><td>Safety / Quality</td><td>Ανά εκπρόθεσμη εργασία προστίθενται <b>+50 Safety</b> και <b>+30 Quality</b>. Για λήξη σε 0–7 ημέρες προστίθενται <b>+25</b> και <b>+15</b> αντίστοιχα. Με διπλή ένδειξη μετρούν και οι δύο.</td></tr>
+<tr><td>Ιστορικό βλαβών</td><td><b>+10</b> αν ο μέσος χρόνος επισκευής (MTTR), στρογγυλοποιημένος σε λεπτά, ξεπερνά τα 60 λεπτά. <b>+8</b> αν η τελευταία εκτέλεση αποκατάστασης ή έκτακτης εργασίας απέχει έως 7 ημέρες.</td></tr>
+<tr><td>Planned (Manual)</td><td>Για ανοιχτές χειροκίνητα προγραμματισμένες εργασίες με προθεσμία έως 30 ημέρες πριν ή μετά το σήμερα, <b>+4</b> από τις 5 εργασίες και επιπλέον <b>+8</b> από τις 10.</td></tr>
+</tbody></table></div>
+<p>Η αρχική λίστα εμφανίζει έως <b>12 μηχανήματα με θετικό σκορ</b>. Η απουσία ενός μηχανήματος από τη λίστα δεν σημαίνει απαραίτητα ότι έχει μηδενικό σκορ.</p>
+</main>
+<footer>ASTIR CMMS · Dashboard · 23/12/2026 · Έκδοση 6caed66 · Πηγές υπολογισμού <b>assetDashboard.js</b> και <b>utils.js</b></footer>
+<script>
+const el = id => document.getElementById(id);
+function example(name, days, impact) {
+  const safety = impact === 'safety' || impact === 'both';
+  const quality = impact === 'quality' || impact === 'both';
+  const override = days > 0 && safety;
+  const terms = days ? [[6,'εκπρόθεσμη'],[Math.floor(days * .35),'άθροισμα ημερών'],[days * 2,'μέγιστη καθυστέρηση'],
+    [(days >= 7 ? 10 : 0) + (days >= 14 ? 20 : 0) + (days >= 30 ? 40 : 0),'κλιμάκωση']] : [[4,'λήξη σήμερα']];
+  if (safety) terms.push([days ? 50 : 25,'Safety']);
+  if (quality) terms.push([days ? 30 : 15,'Quality']);
+  const score = terms.reduce((sum,[value]) => sum + value,0);
+  const level = override || score >= 70 ? 0 : score >= 35 ? 1 : score >= 15 ? 2 : 3;
+  const age = days === 0 ? 'λήγει σήμερα' : days === 1 ? '1 ημέρα καθυστέρησης' : days + ' ημέρες καθυστέρησης';
+  return {name, age, score, level, override, formula:terms.filter(([n])=>n).map(([n,t])=>n+' '+t).join(' + ')};
+}
+function render() {
+  const a = example('Α',Number(el('age').value),el('impact').value);
+  const b = example('Β',14,'none');
+  const rows = [a,b].sort((x,y) => x.level-y.level || y.score-x.score);
+  const levels = ['CRITICAL','AT RISK','WATCH','STABLE'];
+  el('results').innerHTML = rows.map((r,i) => `<div class="row"><span class="rank">${i+1}.</span>
+  <div><b>Μηχάνημα ${r.name}</b> · ${r.age}</div><div class="calc">${r.formula}</div>
+  <div class="score">${r.score}</div><span class="tag ${['critical','risk','watch','stable'][r.level]}">${levels[r.level]}</span></div>`).join('');
+  el('reason').textContent = a.override && a.score < 70
+    ? 'Το Α προηγείται με '+a.score+' βαθμούς έναντι 68 του Β, επειδή η εκπρόθεσμη εργασία Safety το κατατάσσει σε CRITICAL.'
+    : a.level === b.level ? 'Και τα δύο μηχανήματα είναι AT RISK. Προηγείται το '+rows[0].name+' με το υψηλότερο σκορ.'
+    : 'Προηγείται το '+rows[0].name+' επειδή το επίπεδο '+levels[rows[0].level]+' έχει προτεραιότητα έναντι του '+levels[rows[1].level]+'.';
+}
+el('age').onchange = el('impact').onchange = render;
+el('reset').onclick = () => { el('age').value='1'; el('impact').value='safety'; render(); };
+render();
+</script>
+</body></html>

@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="el"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'">
+<title>ASTIR CMMS · Utilities | Φάση 1</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1220px;padding:20px;background:#eff4fa;color:#152e4c;font:15px/1.53 "Segoe UI",sans-serif}header{background:#102641;color:#fff;padding:22px 26px;border-radius:12px;border-left:6px solid #53cadb}small,footer,dt{font-size:13px;color:#516b89}header small{color:#8edce9;letter-spacing:1.6px;font-weight:700}header p{margin-bottom:0;color:#d4e4f7}h1{font-size:28px;margin:6px 0}h2{font-size:21px;margin:26px 0 10px}h3{font-size:17px;margin:0 0 9px}p{margin:8px 0}a{color:#1454aa}nav,.bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}nav{margin:14px 0}button,input,select,nav a{font:inherit;color:#154984;border:1px solid #bed3ed;background:white;padding:9px 13px;border-radius:8px;min-width:0;max-width:100%;text-decoration:none}button,nav a{cursor:pointer;font-weight:600}button:hover,nav a:hover{background:#e5f2ff}button:disabled{opacity:.55;cursor:default}nav button{margin-left:auto}button.primary{background:#165dcc;color:white}button.primary:hover{background:#144fa9}.cards,.grid,.flow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}article,details,.box{background:white;border:1px solid #d6e2f1;border-radius:12px;padding:16px;min-width:0;overflow-wrap:anywhere}article b{color:#1353a2}.cards article:first-child b{color:#087356}.cards article:last-child b{color:#8a5002}.box{padding:0;overflow:auto}table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;vertical-align:top;padding:11px 14px;border-bottom:1px solid #d5e1ef}th{background:#183858;color:white}td:first-child{font-weight:600;color:#164e90;width:19%}td:last-child{width:32%;color:#405e7f}tbody tr:last-child td{border:0}tbody tr:hover{background:#f6faff}code{font:13px Consolas,monospace;overflow-wrap:anywhere}details{margin-top:12px}summary{cursor:pointer;color:#1454aa;font-weight:650}li{margin:6px 0}footer{margin:20px 0}.grid{grid-template-columns:1fr 1.15fr 1fr}.grid h3{color:#13498b}.grid label{display:grid;font-size:14px;font-weight:600;gap:5px;margin:10px 0}.grid input,.grid select{width:100%;color:#152e4c;font-weight:400}.grid .bar{flex-wrap:nowrap;gap:6px}.grid .bar button{font-size:14px;padding:9px}.grid .bar select{flex:1}.grid .checks label{display:flex;align-items:start;gap:10px;font-weight:400;padding:9px 0;border-bottom:1px solid #e1e9f4;margin:0}.checks input{width:18px;height:18px;flex:none;accent-color:#1661cd}.badge{display:inline-block;background:#e6efff;color:#1558be;font-weight:650;border-radius:6px;padding:4px 9px;font-size:13px}progress{width:100%;accent-color:#165dcc;height:12px}.path{font-weight:600;background:#eaf4ff;color:#184f87;border-radius:8px;padding:10px;margin:12px 0}.flow article{display:flex;gap:8px;flex-direction:column;text-align:center}.flow strong{background:#e9f3ff;color:#10498c;padding:9px;border-radius:7px}.flow span{font-size:14px}.hint{padding:12px 16px;background:#fff6de;border-left:4px solid #e2a330;border-radius:6px;margin:14px 0}#msg{color:#124f90;font-weight:600;overflow-wrap:anywhere}#notice{min-height:24px;color:#994713}.links{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.links button{font-size:13px;padding:5px 9px;overflow-wrap:anywhere}.links button[aria-pressed=true]{background:#e2eeff;border-color:#427fcb}.sub{color:#486480}
+@media(max-width:900px){.grid,.cards,.flow{grid-template-columns:1fr}body{padding:12px}h1{font-size:23px}table{min-width:650px}nav button{margin:0}}
+@page{size:A4;margin:12mm}
+@media print{body{padding:0;background:white;font-size:10pt;print-color-adjust:exact}nav,button,form,.links,#notice,details:not([open]){display:none}header{padding:10px}h1{font-size:17pt}h2{font-size:14pt;break-after:avoid;margin:12px 0 6px}h3{font-size:11pt}tr,article{break-inside:avoid}table{font-size:9pt;min-width:0}td,th{padding:6px}code,small{font-size:8pt}.grid,.cards,.flow{grid-template-columns:repeat(3,1fr)}article{padding:9px}.box{overflow:visible}#audit,#plan{break-before:page}.grid .checks label,.flow span{font-size:9pt}.grid .checks label{padding:4px}details{padding:8px}}
+</style></head>
+<body>
+<header><small>ASTIR CMMS　 /　 FACTORY HIERARCHY　 /　 01</small>
+<h1>Utilities · Από το σύστημα στην επίσκεψη PP</h1>
+<p>Μελέτη αρχιτεκτονικής και τοπική δοκιμή · 23/12/2026 · main / 6caed66</p></header>
+<nav><a href="#demo">Δοκιμή Air Station</a><a href="#audit">Εξαρτήσεις</a><a href="#plan">Νέα δομή</a><a href="#rollback">Επαναφορά</a><button id="print">Εκτύπωση / PDF</button></nav>
+<section class="cards">
+<article><b>Production · Κλειδωμένο</b><p>Crown, Litho, Zenon και όλα τα σημερινά δεδομένα παραμένουν στη θέση τους. Οι τεχνικοί συνεχίζουν στην ίδια εφαρμογή.</p></article>
+<article><b>Utilities · Τοπική δοκιμή</b><p>Δημιουργήστε σύστημα, τοποθεσία και καρτέλα. Δοκιμάστε πέντε εργασίες ανά επίσκεψη χωρίς σύνδεση με το εργοστάσιο.</p></article>
+<article><b>Μεταφορά · Σε αναμονή</b><p>Οι υπάρχοντες συμπιεστές παραμένουν στο σημερινό μητρώο. Η μεταφορά ή η σύνδεσή τους απαιτεί χωριστή έγκριση.</p></article>
+</section>
+<h2 id="demo">01　Δοκιμή μιας εγκατάστασης</h2>
+<p class="sub">Αρχικό παράδειγμα με υποθετικά δεδομένα. Προσθέστε πρώτα μια περιοχή και έπειτα ένα μηχάνημα στην ίδια θέση. Επιλέξτε καρτέλα για να δείτε τη δική της επίσκεψη. Όλες οι αλλαγές χάνονται με ανανέωση της σελίδας.</p>
+<div class="grid">
+<article><h3>1 · Σύστημα και θέση</h3>
+<form id="catalog">
+<label for="system">Λειτουργικό σύστημα</label><div class="bar"><select id="system"></select><button type="button" id="newSystem" aria-label="Νέο σύστημα">＋ Νέο</button></div>
+<label for="location">Φυσική τοποθεσία</label><div class="bar"><select id="location"></select><button type="button" id="newPlace" aria-label="Νέα τοποθεσία">＋ Νέα</button></div>
+<div id="add" hidden><label><span id="what"></span><input id="name" maxlength="60" autocomplete="off"></label>
+<div class="bar"><button class="primary">Προσθήκη</button><button type="button" id="cancel">Άκυρο</button></div></div></form>
+<p id="selection" class="path"></p><small>Ένας ηλεκτρικός πίνακας μπορεί να βρίσκεται στο Air Station και να ανήκει στο Electrical Power. Η θέση είναι κοινή για πολλά συστήματα.</small></article>
+<article><h3>2 · Καρτέλα συντήρησης</h3>
+<form id="register">
+<label>Είδος<select id="kind"><option value="area">Περιοχή συντήρησης</option><option value="machine">Μηχάνημα</option></select></label>
+<label>Ονομασία *<input id="title" maxlength="70" required placeholder="π.χ. Διάδρομος Air Station"></label>
+<div id="areaFields"><label>Όρια περιοχής *<input id="bounds" maxlength="100" required placeholder="Δάπεδο και διάδρομοι πρόσβασης"></label></div>
+<div id="equipment" hidden>
+<label>Περιοχή στην ίδια θέση<select id="parent"></select></label>
+<label>Τύπος *<input id="type" maxlength="50" placeholder="π.χ. Ξηραντής"></label>
+<div class="bar"><input id="model" maxlength="50" placeholder="Model" aria-label="Model"><input id="sn" maxlength="50" placeholder="SN" aria-label="SN"></div><small>Model και SN προαιρετικά.</small></div>
+<p><button class="primary">＋ Δημιουργία στο δείγμα</button></p></form>
+<small>Καρτέλες στη συγκεκριμένη επιλογή</small><div id="registry" class="links"></div>
+</article>
+<article><h3>3 · Επίσκεψη συντήρησης</h3>
+<div id="visit"><span class="badge" id="pack"></span><p id="asset"></p><small id="meta"></small><div id="checks" class="checks"></div>
+<p id="msg" aria-live="polite"></p><progress id="progress" max="5" aria-label="Ολοκλήρωση επίσκεψης"></progress>
+<small>Η προσομοίωση καλύπτει την πρόοδο. Δεν καταχωρίζει εκτέλεση, υπογραφή ή επόμενο κύκλο.</small></div>
+<p id="empty" hidden>Δημιουργήστε την πρώτη καρτέλα για αυτόν τον συνδυασμό συστήματος και θέσης.</p></article></div>
+<p id="notice" role="status"></p>
+<h3>Προτεινόμενη απογραφή Utilities</h3>
+<div class="box"><table><thead><tr><th>Σύστημα</th><th>Αντικείμενο</th><th>Τι χρειάζεται επιβεβαίωση</th></tr></thead><tbody>
+<tr><td>Compressed Air</td><td>Αεροσυμπιεστές και ξηραντές στο Air Station</td><td>Υφιστάμενα IDs, μονάδες και τυχόν διπλοεγγραφές</td></tr>
+<tr><td>Process Cooling</td><td>Κεντρικά chillers που εξυπηρετούν την παραγωγή</td><td>Θέσεις και πλήθος μονάδων</td></tr>
+<tr><td>Heating / Natural Gas</td><td>Καυστήρας θέρμανσης με τροφοδοσία Φ.Α. και διακριτό δίκτυο</td><td>Θέση καυστήρα και όρια δικτύου</td></tr>
+<tr><td>HVAC</td><td>Μία μονάδα ψύξης γραφείων</td><td>Στοιχεία αναγνώρισης μονάδας</td></tr>
+<tr><td>Electrical Power</td><td>Ηλεκτρολογικός εξοπλισμός</td><td>Αναλυτική απογραφή ανά τύπο και θέση</td></tr>
+</tbody></table></div>
+<p><small>Ο ανελκυστήρας παραμένει στο μελλοντικό Facilities &amp; Fire Protection → Vertical Transport.</small></p>
+<h2 id="audit">02　Τι επηρεάζει το Production</h2>
+<p class="hint"><b>Απόφαση σχεδιασμού για την πιλοτική φάση.</b> Τοποθετούμε τα Utilities σε ξεχωριστό περιβάλλον με δική του βάση και δοκιμαστικούς χρήστες. Ακόμη και μια νέα γραμμή με όνομα Utilities στον σημερινό πίνακα θα παραβίαζε το συμφωνημένο πάγωμα.</p>
+<div class="box"><table><thead><tr><th>Πεδίο</th><th>Εύρημα και συνέπεια</th><th>Αναφορά στον κώδικα</th></tr></thead><tbody>
+<tr><td>Assets / Lines</td><td>Το GET /assets εμφανίζει ενεργά assets με γραμμή. Η εισαγωγή απαιτεί γραμμή, Model και SN. Η καταχώριση ενεργού δοκιμαστικού asset θα το έβαζε στο σημερινό μητρώο.</td><td><code>backend/index.js 23033–23119 · init.sql 5–33</code></td></tr>
+<tr><td>Θέσεις</td><td>Το /assets/:id/locations αντλεί Section και Unit από εργασίες. Δεν είναι κατάλογος φυσικών χώρων. Το Air Station χρειάζεται ανεξάρτητο Location ID.</td><td><code>index.js 24162–24199</code></td></tr>
+<tr><td>Tasks / Executions</td><td>Η λίστα εργασιών συνδέει mt.asset_id με assets και lines. Το ιστορικό συνδέει την εκτέλεση με το task και το e.asset_id με το asset. Αλλαγή γραμμής μπορεί να αλλάξει την παρουσίαση παλιών εκτελέσεων.</td><td><code>index.js 16633–16731, 21048–21196</code></td></tr>
+<tr><td>Asset View</td><td>Η καρτέλα συγκρίνει serial_number για εργασίες και ιστορικό. Κενό SN δεν επιλέγει περιοχή. Νέες καρτέλες μόνο με σταθερό ID.</td><td><code>js/features/assetView.js 16–64, 73–110</code></td></tr>
+<tr><td>BD / SM</td><td>Το ιστορικό συμβάντων ανά asset ενώνει βλάβες και προγραμματισμένες συντηρήσεις μέσω asset_id. Οι σημερινές εγγραφές παραμένουν εκεί.</td><td><code>index.js 5261–5325, 5405–5410, 10376–10410</code></td></tr>
+<tr><td>Library / PP</td><td>Τα πρότυπα του Library οργανώνονται ανά Model. Η φόρμα PP επιλέγει ενεργά assets με Model. Για περιοχή χρειάζεται πρότυπο ανά τύπο ή σύστημα.</td><td><code>preventiveLibrary.js 87–116 · preventivePackages.js 218–315</code></td></tr>
+<tr><td>Επίσκεψη PP</td><td>Η ανάθεση συνδέει πακέτο και asset. Η επίσκεψη συνδέεται με τις εργασίες μέσω visit_id και task_id. Για 4/5 δεν πληρούται ο κανόνας ολοκλήρωσης. Για νέο κύκλο ελέγχονται και οι πραγματικές εκτελέσεις.</td><td><code>index.js 17796–17899, 20188–20358 · tasks.js 2823–2828</code></td></tr>
+<tr><td>KPI / Management</td><td>Το Dashboard ομαδοποιεί με γραμμή, μηχάνημα και SN. Το Management διαβάζει και εκτελέσεις από τη βάση. Η απόκρυψη μόνο στο UI δεν απομονώνει τα KPI.</td><td><code>assetDashboard.js 46–61, 229–245, 467–494, 544–701 · core/utils.js 214–265 · index.js 14204–14216</code></td></tr>
+<tr><td>Reports / Print</td><td>Υπάρχουν αναζητήσεις με SN, ομαδοποίηση με όνομα και SN και εκτύπωση PP με Model, SN και Line. Για τα Utilities προτείνεται δική τους κεφαλίδα με κωδικό και θέση.</td><td><code>reports.js 438, 772, 3862 · printPreventivePackageVisit.js 60</code></td></tr>
+<tr><td>Συνημμένα</td><td>Τα συνημμένα χρησιμοποιούν τύπο και ID οντότητας. Στο ιστορικό υπάρχει αντιστοίχιση τύπου TASK. Διαχωρίζουμε τύπους, αρχεία και μεταδεδομένα του νέου χώρου.</td><td><code>index.js 245–270, 766–875, 21146</code></td></tr>
+<tr><td>Ρόλοι</td><td>Οι υφιστάμενοι έλεγχοι παραμένουν ανέπαφοι. Το νέο πιλοτικό περιβάλλον χρειάζεται δικό του έλεγχο της συνδεδεμένης ταυτότητας και του δικαιώματος Admin στον server.</td><td><code>auth.js 80–108 · index.js 2896–2904</code></td></tr>
+<tr><td>Mobile / Foreman</td><td>Το Mobile Pilot φορτώνει ενεργά assets και διαβάζει εργασίες από το ίδιο μητρώο. Η επιλογή εξοπλισμού στις αναφορές παραγωγής διαβάζει επίσης assets. Καμία νέα εγγραφή στις κοινές πηγές.</td><td><code>index.js 24794–24811, 28146–28151, 28322–28351</code></td></tr>
+</tbody></table></div>
+<p class="sub">Οι αναφορές αφορούν τα backend/index.js, backend/init.sql και frontend/js/features, εκτός από το frontend/js/core/utils.js. Οι γραμμές ισχύουν για την έκδοση 6caed66.</p>
+<h3>Τι γνωρίζουμε για τα ξένα κλειδιά</h3>
+<p>Στο init.sql η σχέση assets.line_id → lines.id έχει ON DELETE RESTRICT. Για το maintenance_tasks.asset_id το CREATE ορίζει RESTRICT και το ADD COLUMN IF NOT EXISTS ορίζει CASCADE μόνο αν η στήλη λείπει. Η δεύτερη εντολή δεν αλλάζει υπάρχον περιορισμό. Το αρχείο δεν περιγράφει ολόκληρη τη σημερινή βάση.</p>
+<p><b>Όριο ελέγχου.</b> Εξετάστηκε το αποθετήριο τοπικά. Οι συνδέσεις στα ερωτήματα δείχνουν πώς χρησιμοποιούνται τα IDs. Τα πραγματικά foreign keys, οι κανόνες διαγραφής, τα triggers, οι ποσότητες και η ποιότητα των δεδομένων στο Render παραμένουν ανεπιβεβαίωτα. Πριν από mapping χρειάζεται χωριστός έλεγχος μόνο ανάγνωσης.</p>
+<h2 id="plan">03　Προτεινόμενη δομή του πιλοτικού Utilities</h2>
+<div class="flow">
+<article><h3>Υπάρχουσα δομή</h3><strong>Line → Asset</strong><span>↓</span><strong>Task → Execution</strong><span>Διατήρηση των σημερινών IDs και της συμπεριφοράς σε Dark / Modern.</span></article>
+<article><h3>Νέο μητρώο</h3><strong>System + Location</strong><span>↓ δύο ανεξάρτητες επιλογές</span><strong>Καρτέλα με δικό της ID</strong><span>Περιοχή ή μηχάνημα. Προαιρετική σύνδεση του μηχανήματος με περιοχή της ίδιας θέσης.</span></article>
+<article><h3>Μελλοντική λειτουργία PP</h3><strong>Πρότυπο → Ανάθεση σε καρτέλα</strong><span>↓</span><strong>Επίσκεψη → 5 εργασίες</strong><span>Κάθε εργασία έχει δικό της ID και ιστορικό εκτέλεσης. Η πρόοδος ανήκει στην επίσκεψη.</span></article>
+</div>
+<h3 style="margin-top:16px">Κανόνες καταχώρισης προς έγκριση</h3>
+<ul>
+<li>Σταθερή κατηγορία Utilities. Δυναμικά συστήματα και τοποθεσίες με μοναδικό κωδικό, μετονομασία και αρχειοθέτηση. Μια θέση μπορεί να φιλοξενεί πολλά συστήματα.</li>
+<li>Κάθε καρτέλα διαθέτει αμετάβλητο εσωτερικό ID και μοναδικό κωδικό εμφάνισης. U-M για μηχάνημα και U-Z για περιοχή. Η ονομασία, το σύστημα και η θέση είναι υποχρεωτικά.</li>
+<li>Μηχάνημα με υποχρεωτικό τύπο και προαιρετικά Model και SN. Περιοχή με σαφή όρια. Οι εργασίες μιας περιοχής δεν αντιγράφονται αυτόματα στα μηχανήματά της.</li>
+<li>Το πρώτο πιλοτικό περιβάλλον θα έχει ξεχωριστή διεύθυνση, δικαιώματα μόνο για Admin και ανεξάρτητη αποθήκευση. Δεν προστίθεται επιλογέας στο σημερινό CMMS. Στόχος είναι αργότερα η ίδια συμπεριφορά BD, SM, PP, Undo και Print, με δοκιμές πριν από πραγματική χρήση.</li>
+</ul>
+<h3>Πύλες ελέγχου για την ανάπτυξη</h3>
+<div class="box"><table><thead><tr><th>Βήμα</th><th>Κριτήριο αποδοχής</th><th>Κατάσταση</th></tr></thead><tbody>
+<tr><td>1 · Τεκμηρίωση</td><td>Αποτύπωση εξαρτήσεων και τοπική προσομοίωση χωρίς αιτήματα δικτύου.</td><td>Παρόν παραδοτέο</td></tr>
+<tr><td>2 · Μητρώο</td><td>Σχεδιασμός πινάκων και API. Δοκιμή σε ανεξάρτητη βάση για διπλότυπα, ταυτόχρονη δημιουργία, μετονομασία, αρχειοθέτηση και ανάκτηση.</td><td>Απαιτεί έγκριση</td></tr>
+<tr><td>3 · Εργασίες</td><td>Έλεγχος 4/5, 5/5, μίας μόνο επόμενης επίσκεψης, Undo, συνημμένων, ημερομηνιών και εκτύπωσης ανά καρτέλα.</td><td>Μετά το μητρώο</td></tr>
+<tr><td>4 · Σύγκριση</td><td>Σε εγκεκριμένο αντίγραφο με ίδια ημερομηνία αναφοράς συγκρίνουμε IDs, ιστορικό, πλήθη, προθεσμίες, Risk, KPI, εκτυπώσεις και δικαιώματα ανά ρόλο. Αποδεκτή απόκλιση Production μηδέν.</td><td>Πριν από οποιαδήποτε διασύνδεση</td></tr>
+</tbody></table></div>
+<h3 id="rollback" style="margin-top:16px">Mapping και επαναφορά</h3>
+<p>Για κάθε υπάρχον μηχάνημα, π.χ. DSDX 243 / SN 1697, καταγράφουμε το υφιστάμενο ID, τον προτεινόμενο προορισμό και την αιτιολόγηση. Αμφίβολες αντιστοιχίσεις, κοινά δίκτυα και εργασίες χωρίς σαφές asset μένουν για χειροκίνητο έλεγχο. Πρώτα δοκιμή σε αντίγραφο, έλεγχος συνδέσεων και σχέδιο αποφυγής διπλών κύκλων PP. Καμία μαζική ταξινόμηση βάσει του 99%.</p>
+<p><b>Σήμερα</b> αρκεί κλείσιμο του HTML. <b>Στο απομονωμένο πιλοτικό</b> σταματάμε τη νέα υπηρεσία και κρατάμε τα δεδομένα της για έλεγχο. <b>Πριν από πιθανή μεταφορά</b> απαιτούνται ρητή άρση του παγώματος για συγκεκριμένο εύρος, δοκιμασμένο αντίγραφο ασφαλείας, καταγραφή αλλαγών ανά ID και δοκιμή αντιστροφής που διατηρεί νεότερες εκτελέσεις. Η επαναφορά έκδοσης εφαρμογής δεν αναιρεί εγγραφές βάσης.</p>
+<footer>ASTIR CMMS · Utilities / Φάση 1 · Αυτοτελής μελέτη · Χωρίς σύνδεση στο Render</footer>
+<script>
+const el=id=>document.getElementById(id);
+const read=id=>el(id).value.trim();
+const key=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim();
+const systems=['Compressed Air','Process Cooling','Heating','Natural Gas','HVAC','Electrical Power'];
+const places=['Air Station','Γραφεία'];
+const records=[];
+const names={area:['Δάπεδο','Διάδρομοι πρόσβασης','Σήμανση','Φωτισμός','Καταγραφή παρατηρήσεων'],machine:['Ταυτοποίηση μονάδας','Οπτικός έλεγχος','Καταγραφή ενδείξεων','Έλεγχος δελτίου service','Καταγραφή παρατηρήσεων']};
+function create(fields){
+ const code='U-'+(fields.kind==='area'?'Z':'M')+'-'+String(records.filter(r=>r.kind===fields.kind).length+1).padStart(3,'0');
+ const r={...fields,code,pack:'PP-DEMO-'+String(records.length+1).padStart(2,'0'),done:Array(5).fill(false)};
+ records.push(r);return r;
+}
+const sampleArea=create({kind:'area',title:'Αίθουσα συμπιεστών',bounds:'Δάπεδο και διάδρομοι',system:0,location:0});
+const sample=create({kind:'machine',title:'Ξηραντής · δείγμα',type:'Ξηραντής',parent:sampleArea.code,system:0,location:0});
+sample.done=[true,true,true,true,false];
+let active=sample,edit;
+const idx=id=>Number(el(id).value);
+function options(id,values){el(id).replaceChildren(...values.map((v,i)=>new Option(v,i)))}
+options('system',systems);options('location',places);
+function display(){
+ const set=records.filter(r=>r.system===idx('system')&&r.location===idx('location'));
+ if(!set.includes(active))active=set[0];
+ el('selection').textContent=systems[idx('system')]+' / '+places[idx('location')];
+ el('registry').replaceChildren(...set.map(r=>{
+ const b=document.createElement('button');b.textContent=r.code+' · '+r.title;
+ b.setAttribute('aria-pressed',String(r===active));b.onclick=()=>{active=r;display()};return b;
+ }));
+ el('visit').hidden=!active;el('empty').hidden=!!active;
+ if(!active)return;
+ const r=active;
+ el('pack').textContent=r.pack+' · Preventive';
+ el('asset').textContent=r.code+' · '+r.title;
+ const parent=records.find(p=>p.code===r.parent);
+ el('meta').textContent=[r.bounds,r.type,r.model,r.sn&&'SN '+r.sn,parent&&'Περιοχή '+parent.title].filter(Boolean).join(' · ');
+ function progress(){
+ const n=r.done.filter(Boolean).length;
+ el('progress').value=n;
+ el('msg').textContent=n+'/5 · '+(n===5?'Όλες οι εργασίες ολοκληρώθηκαν':'Ανοικτή επίσκεψη');
+ }
+ el('checks').replaceChildren(...names[r.kind].map((name,i)=>{
+ const check=document.createElement('input'),label=document.createElement('label');
+ check.type='checkbox';check.checked=r.done[i];
+ check.onchange=()=>{r.done[i]=check.checked;progress()};
+ label.append(check,name);return label;
+ }));progress();
+}
+function parents(){
+ const old=read('parent');
+ const list=records.filter(r=>r.kind==='area'&&r.location===idx('location'));
+ el('parent').replaceChildren(new Option('Χωρίς σύνδεση',''),...list.map(r=>new Option(r.title,r.code)));
+ if(list.some(r=>r.code===old))el('parent').value=old;
+}
+function mode(){
+ const m=read('kind')==='machine';
+ el('equipment').hidden=!m;el('areaFields').hidden=m;
+ el('bounds').required=!m;el('type').required=m;el('title').placeholder=m?'π.χ. Ξηραντής 02':'π.χ. Διάδρομος Air Station';
+}
+function changed(){el('notice').textContent='';parents();display()}
+el('system').onchange=el('location').onchange=changed;
+el('kind').onchange=mode;
+function start(id){
+ edit=id;el('add').hidden=false;el('what').textContent=id==='system'?'Νέο σύστημα':'Νέα τοποθεσία';
+ el('name').value='';el('name').focus();el('notice').textContent='';
+}
+el('newSystem').onclick=()=>start('system');el('newPlace').onclick=()=>start('location');
+el('cancel').onclick=()=>{el('add').hidden=true;edit=null;el('notice').textContent=''};
+const warn=s=>{el('notice').textContent=s};
+el('catalog').onsubmit=e=>{
+ e.preventDefault();if(!edit)return;
+ const values=edit==='system'?systems:places,v=read('name');
+ if(!key(v)||values.some(x=>key(x)===key(v)))return warn('Επιλέξτε διαφορετική, μη κενή ονομασία.');
+ values.push(v);el(edit).add(new Option(v,values.length-1));el(edit).value=String(values.length-1);
+ el('cancel').click();changed();
+};
+el('register').onsubmit=e=>{
+ e.preventDefault();
+ const kind=read('kind'),title=read('title'),system=idx('system'),location=idx('location');
+ const item={kind,title,system,location};
+ if(!key(title)||!key(read(kind==='area'?'bounds':'type')))return warn('Συμπληρώστε τα πεδία με αστερίσκο.');
+ if(records.some(r=>r.system===system&&r.location===location&&key(r.title)===key(title)))return warn('Υπάρχει ήδη καρτέλα με αυτό το όνομα στο ίδιο σύστημα και θέση.');
+ if(kind==='area')item.bounds=read('bounds');
+ else{
+ for(const id of ['type','model','sn','parent'])item[id]=read(id);
+ if(item.sn&&records.some(r=>r.sn&&key(r.sn)===key(item.sn)))return warn('Το SN υπάρχει ήδη στο δείγμα.');
+ }
+ active=create(item);
+ for(const id of ['title','bounds','type','model','sn','parent'])el(id).value='';
+ parents();display();warn('Δημιουργήθηκε η καρτέλα '+active.code+' με πέντε ενδεικτικές εργασίες μόνο για τη δοκιμή.');
+};
+el('print').onclick=()=>window.print();mode();changed();
+</script></body></html>
