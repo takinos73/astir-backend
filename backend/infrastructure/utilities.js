@@ -3,6 +3,39 @@ import { randomBytes } from "node:crypto";
 const READER = "astir_utilities_reader";
 const TTL = 60 * 60 * 1000;
 
+// Never print raw driver messages, connection settings, SQL, tokens or stacks.
+const failureCodes = new Map([
+  ["dns", ["ENOTFOUND", "EAI_AGAIN"]],
+  ["network", ["ECONNREFUSED", "ECONNRESET", "ENETUNREACH", "EHOSTUNREACH", "EPIPE", "08006", "08001"]],
+  ["connect_timeout", ["ETIMEDOUT"]],
+  ["tls", ["ERR_TLS_CERT_ALTNAME_INVALID", "SELF_SIGNED_CERT_IN_CHAIN", "DEPTH_ZERO_SELF_SIGNED_CERT",
+    "UNABLE_TO_VERIFY_LEAF_SIGNATURE", "UNABLE_TO_GET_ISSUER_CERT_LOCALLY", "CERT_HAS_EXPIRED", "CERT_NOT_YET_VALID"]],
+  ["password", ["28P01"]],
+  ["authorization", ["28000"]],
+  ["permissions", ["42501"]],
+  ["connection_limit", ["53300"]],
+  ["database_unavailable", ["57P03", "57P01", "3D000"]],
+  ["query_canceled", ["57014"]],
+  ["sql", ["42P01", "42703", "42883", "42601", "3F000"]],
+  ["driver", ["ERR_MODULE_NOT_FOUND", "MODULE_NOT_FOUND"]]
+].flatMap(([category, codes]) => codes.map(code => [code, category])));
+
+function logFailure(stage, error, started) {
+  const code = error?.code;
+  let category = failureCodes.get(code);
+  if (!category) {
+    const message = typeof error?.message === "string" ? error.message : "";
+    if (/connection timeout|timeout expired|timeout exceeded when trying to connect/i.test(message)) category = "connect_timeout";
+    else if (/query read timeout/i.test(message)) category = "query_timeout";
+    else if (/SSL|TLS|certificate/i.test(message)) category = "tls";
+    else if (/connection terminated|connection closed/i.test(message)) category = "disconnected";
+    else if (error?.severity) category = "database";
+    else category = "unknown";
+  }
+  const elapsed = started === undefined ? "" : ` elapsed_ms=${Date.now() - started}`;
+  console.warn(`[utilities] stage=${stage} category=${category} code=${failureCodes.has(code) ? code : "unlisted"}${elapsed}`);
+}
+
 export const systemsSQL = `
   SELECT code, name, description, equipment_count, area_count, location_count
   FROM infrastructure.utility_systems
@@ -43,6 +76,8 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
       sessions.delete(token);
       return res.status(401).json({ error: "Login required" });
     }
+    const started = Date.now();
+    let stage = "admin_check";
     try {
       // Only the existing identity lookup uses the CMMS pool.
       const user = await identityPool.query({
@@ -54,13 +89,18 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
         sessions.delete(token);
         return res.status(403).json({ error: "Admin only" });
       }
+      stage = "reader_init";
       reader ??= makePool(config).then(pool => {
-        pool.on("error", () => console.warn("Utilities reader disconnected"));
+        pool.on("error", error => logFailure("reader_idle", error));
         return pool;
       }).catch(error => { reader = undefined; throw error; });
-      const { rows } = await (await reader).query(systemsSQL);
+      const pool = await reader;
+      stage = "reader_query";
+      const { rows } = await pool.query(systemsSQL);
+      stage = "response";
       return res.json({ systems: rows });
-    } catch {
+    } catch (error) {
+      logFailure(stage, error, started);
       return res.status(503).json({ error: "Utilities unavailable" });
     }
   });
