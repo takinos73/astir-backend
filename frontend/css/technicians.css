@@ -29,6 +29,33 @@
   gap: 12px;
 }
 
+/* Dark presentation for the shared execution log. */
+body:not([data-workspace-theme="modern"]) #technicianActivityOverlay {
+  & [hidden] { display: none !important; }
+  & #techActivityScope { color: #b6c8df; font-size: 13px; margin: 0 0 14px; }
+  & .modal-history { box-sizing: border-box; max-width: 96vw; overflow: auto; }
+  & .history-filter-group { flex-wrap: wrap; min-width: 0; max-width: 100%; }
+  & .history-date-filter { flex-wrap: nowrap; }
+  & .history-filters :is(input, select) { min-width: 0; max-width: 100%; box-sizing: border-box; }
+  & .table-card { min-height: 180px; overflow: auto; }
+  & table { width: 100%; min-width: 790px; }
+  & td { padding: 11px 10px; }
+  & summary { color: #9dcaff; cursor: pointer; }
+  & details[open] { min-width: 180px; overflow-wrap: anywhere; }
+  & .tech-pill { padding: 4px 8px; border-radius: 6px; white-space: nowrap; }
+  & .tech-pill.red { background: #47232e; color: #ffacb9; }
+  & .tech-pill.amber { background: #403218; color: #ffcf79; }
+  & .tech-pill.blue { background: #19385c; color: #add4ff; }
+  & :is(#clearTechDates, #moreTechActivity) {
+    background: #23446a;
+    color: #edf6ff;
+    border: 1px solid #5077a1;
+    border-radius: 7px;
+    padding: 7px 12px;
+    cursor: pointer;
+  }
+}
+
 
 /* =====================
    PASSWORD FIELD

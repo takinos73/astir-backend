@@ -3282,7 +3282,7 @@ body.cmms-authenticated[data-workspace-theme="modern"] :is(#tab-technicians,#tec
   color-scheme: light;
   color: #142d4b;
   scrollbar-color: #9cb2cb #f2f6fb;
-  & [hidden], & #activityActionFilter { display: none !important; }
+  & [hidden] { display: none !important; }
   &#tab-technicians {
     background: #eff4fa;
     padding: clamp(12px,1.6vw,26px);

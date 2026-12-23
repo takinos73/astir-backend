@@ -460,37 +460,15 @@ async function deleteTechnician(id) {
 
 }
 // =====================
-// ACTIVITY LOG – TEMPORARY UI HANDLERS
+// Both themes use the same execution history and Admin check.
 // =====================
 
 function openAllTechnicianActivity() {
-  if (technicianDirectory.modern) return technicianDirectory.activity();
-
-  document.getElementById("technicianActivityTitle").textContent =
-    "📋 Technician Activity";
-
-  document.getElementById("technicianActivityOverlay").style.display =
-    "flex";
-
+  return technicianDirectory.activity();
 }
 
 function openTechnicianActivity(technicianId) {
-  if (technicianDirectory.modern) return technicianDirectory.activity(technicianId);
-
-  const technician =
-    state.techniciansData.find(t => t.id === technicianId);
-
-  if (!technician) {
-    alert("Technician not found");
-    return;
-  }
-
-  document.getElementById("technicianActivityTitle").textContent =
-    `📋 Activity - ${technician.name}`;
-
-  document.getElementById("technicianActivityOverlay").style.display =
-    "flex";
-
+  return technicianDirectory.activity(technicianId);
 }
 
 function closeTechnicianActivity() {
@@ -528,7 +506,7 @@ document
   .getElementById("closeTechnicianActivityBtn")
   ?.addEventListener("click", closeTechnicianActivity);
 
-// Modern presentation only. The existing editor and CRUD handlers remain shared.
+// The directory layout varies by theme. Activity data and filters are shared.
 const technicianDirectory = (() => {
   const el = id => document.getElementById(id);
   const filters = el("techDirectory");
@@ -639,7 +617,7 @@ const technicianDirectory = (() => {
     log.replaceChildren();
   }
   function showRecords(extend = false) {
-    if (!records || !modern) return;
+    if (!records || !hasRole("admin")) return;
     const dates = picker?.selectedDates || [];
     period.disabled = dates.length > 0;
     el("clearTechDates").hidden = !dates.length;
@@ -680,7 +658,7 @@ const technicianDirectory = (() => {
   more.onclick = ()=>showRecords(true);
   el("clearTechDates").onclick = ()=>picker?.clear();
   async function activity(id) {
-    if (!modern || !hasRole("admin")) return;
+    if (!hasRole("admin")) return;
     clearActivity();
     const controller = new AbortController();
     request = controller;
@@ -699,7 +677,7 @@ const technicianDirectory = (() => {
       const res = await fetch(API+"/executions",{signal:controller.signal});
       if (!res.ok) throw new Error("Execution history unavailable");
       const data = await res.json();
-      if (controller.signal.aborted) return;
+      if (controller.signal.aborted || !hasRole("admin")) return;
       records = data.map(h=>{
         const code = (prefix,value)=>prefix+String(value).padStart(5,"0");
         const parent = h.breakdown_id ? code("BD-",h.breakdown_id) :
@@ -713,10 +691,11 @@ const technicianDirectory = (() => {
     }
   }
   function sync(enabled) {
+    // Close on sign-out or role change, not on a presentation change.
+    if (request && !hasRole("admin")) closeTechnicianActivity();
     if (modern === enabled) return;
     modern = enabled;
     filters.hidden = count.hidden = !modern;
-    if (request) closeTechnicianActivity();
     if (modern) reset();
     else if (Array.isArray(state.techniciansData)) renderTechniciansTable();
   }
