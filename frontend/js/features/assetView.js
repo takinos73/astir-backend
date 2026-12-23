@@ -78,7 +78,6 @@ async function openAssetViewBySerial(serial, initialTab = "active") {
     state.assetAllTasks = [];
     state.assetActiveTasks = [];
     state.assetHistoryTasks = [];
-    state.currentAssetSerial = serial;
     state.assetHistoryTypeFilter = "all";   // 🔥 IMPORTANT
 
     if (!serial) {
@@ -103,16 +102,8 @@ async function openAssetViewBySerial(serial, initialTab = "active") {
       return;
     }
 
-    // =====================
-    // Refresh the source data on entry, including changes by other users.
-    const user = workspaceRefresh.session();
-    const current = () => user && workspaceRefresh.session() === user && state.currentAssetSerial === serial;
-    const [allBreakdowns] = await Promise.all([
-      workspaceRefresh.readArray(API + "/breakdowns"),
-      workspaceRefresh.snapshot(["tasks", "executions"], undefined, current)
-        .catch(error => console.warn("Using cached asset data", error))
-    ]);
-    if (!current()) return;
+    // Paint from the workspace snapshot before waiting for the network.
+    if (!workspaceRefresh.session()) return;
     buildAssetViewData(serial);
     updateAssetHistoryLegendCounts(state.assetHistoryTasks);
 
@@ -165,15 +156,10 @@ async function openAssetViewBySerial(serial, initialTab = "active") {
       bindAssetOverviewActions(currentAsset);
     }
 
-    const assetBreakdowns =
-      Array.isArray(allBreakdowns) && currentAsset
-        ? allBreakdowns.filter(b =>
-            Number(b.asset_id) ===
-            Number(currentAsset.id)
-          )
-        : [];
-      state.assetBreakdowns = assetBreakdowns;
-      renderAssetBreakdowns();
+    const cached = workspaceRefresh.cachedBreakdowns();
+    state.assetBreakdowns = cached && currentAsset
+      ? cached.filter(row => Number(row.asset_id) === Number(currentAsset.id))
+      : [];
 
     if (
       state.assetAllTasks.length === 0 &&
@@ -242,18 +228,6 @@ async function openAssetViewBySerial(serial, initialTab = "active") {
       state.currentAssetSerial
     );
 
-    // 🖨 PRINT PREVENTIVE PLAN BUTTON
-    const printBtn = document.getElementById("printAssetPreventiveBtn");
-    if (printBtn) {
-      const hasPreventive = state.assetAllTasks.some(
-        t =>
-          isPreventive(t) &&
-          t.deleted_at == null
-      );
-
-      printBtn.style.display = hasPreventive ? "inline-flex" : "none";
-    }
-
     bindAssetTabs();
 
     overlay.style.display = "flex";
@@ -264,6 +238,16 @@ async function openAssetViewBySerial(serial, initialTab = "active") {
     renderAssetMtbf(state.currentAssetSerial);
 
     renderAssetDown30Days();
+
+    // Unknown downtime is not zero. Show placeholders until the first read.
+    if (!cached) {
+      for (const id of ["assetMtbfValue", "assetMttrValue", "assetDown30Value",
+                        "assetLatestBreakdownTitle", "assetLatestBreakdownDate",
+                        "assetLatestBreakdownDowntime"]) {
+        document.getElementById(id).textContent = "\u2014";
+      }
+    }
+    workspaceRefresh.openAsset();
 
   } catch (err) {
     console.error("💥 openAssetViewBySerial crashed:", err);
@@ -1958,6 +1942,7 @@ function closeAssetView() {
 
   if (overlay) {
     overlay.style.display = "none";
+    workspaceRefresh.screen();
   }
 
   // =====================
@@ -2300,8 +2285,14 @@ async function completeBulkTasks({
 }
 
 // =====================
-// ACTIVATE ASSET TAB (STABLE VERSION)
-// =====================
+// Shared by tab changes and background task updates.
+function updateAssetPrintButton(tabName) {
+  const button = document.getElementById("printAssetPreventiveBtn");
+  if (!button) return;
+  const show = tabName === "active" &&
+    state.assetAllTasks?.some(task => isPreventive(task) && task.deleted_at == null);
+  button.style.display = show ? "inline-flex" : "none";
+}
 
 function activateAssetTab(tabName) {
   document.getElementById("assetOverviewFilter")?.remove();
@@ -2455,31 +2446,7 @@ function activateAssetTab(tabName) {
   // ACTION BUTTON VISIBILITY
   // =====================
 
-  const printBtn =
-    document.getElementById(
-      "printAssetPreventiveBtn"
-    );
-
-
-  if (printBtn) {
-
-    const hasPreventive =
-      Array.isArray(state.assetAllTasks) &&
-      state.assetAllTasks.some(
-        t =>
-          isPreventive(t) &&
-          t.deleted_at == null
-      );
-
-
-    printBtn.style.display =
-      tabName === "active" &&
-      hasPreventive
-        ? "inline-flex"
-        : "none";
-
-  }
-
+  updateAssetPrintButton(tabName);
 
   // =====================
   // ACTIVE TASKS
@@ -4905,6 +4872,7 @@ function renderRefreshedAsset(serial, allBreakdowns, background = false) {
       ".asset-tab.active"
     )?.dataset.tab || "active";
 
+  if (background) updateAssetPrintButton(activeTab);
   if (!background) activateAssetTab(activeTab);
   else if (activeTab === "active") renderAssetTasksTable(state.assetActiveTasks);
   else if (activeTab === "history") renderAssetHistoryTable(state.assetHistoryTasks);

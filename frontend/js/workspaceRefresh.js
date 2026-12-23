@@ -15,6 +15,20 @@ window.workspaceRefresh = (() => {
     return role + "/" + id;
   }
 
+  // Only reuse breakdowns from the current signed-in workspace.
+  let breakdownOwner;
+  let openingAsset = false;
+  function cachedBreakdowns() {
+    return breakdownOwner && breakdownOwner === session() ? state.breakdownsData : null;
+  }
+
+  function openAsset() {
+    openingAsset = true;
+    el("assetRefreshStatus").textContent = navigator.onLine ? "Refresh pending" : "Offline";
+    // Reuse the polling channel so switching assets cancels the previous read.
+    screen(true);
+  }
+
   function context() {
     const user = session();
     if (!user) return null;
@@ -34,7 +48,12 @@ window.workspaceRefresh = (() => {
     if (name === "assetView" && (state.assetSelectedTaskIds?.size || el("assetOverviewFilter"))) return true;
     if (name === "tasks" && document.querySelector('.task-pack-row-toggle[aria-expanded="true"]')) return true;
     return [...document.querySelectorAll(".modal-overlay, .management-widget-picker-overlay, .asset-card-menu")]
-      .some(node => node.id !== "assetViewOverlay" && visible(node));
+      .some(node => {
+        if (node.id === "assetViewOverlay") return false;
+        // These read-only views can remain underneath an opened asset.
+        if (name === "assetView" && ["dailyBriefOverlay", "analyticsOverlay"].includes(node.id)) return false;
+        return visible(node);
+      });
   }
 
   // Stage all reads before replacing any cached arrays. Late responses must
@@ -79,6 +98,8 @@ window.workspaceRefresh = (() => {
       if (!valid() || previous !== breakdownsData || previousSM !== scheduledMaintenanceData) return;
       const restore = rememberScroll(panel);
       breakdownsData = bd;
+      state.breakdownsData = bd;
+      breakdownOwner = session();
       scheduledMaintenanceData = sm;
       populateBreakdownLineFilter();
       applyBreakdownFilters();
@@ -91,12 +112,26 @@ window.workspaceRefresh = (() => {
     }
     if (name === "assetView") {
       const tab = document.querySelector(".asset-tab.active")?.dataset.tab;
-      if (tab === "breakdowns") return loadAssetIncidents({signal, valid});
-      const bd = await readArray(API + "/breakdowns", signal);
-      if (!valid() || !await snapshot(["assets", "tasks", "executions"], signal, valid)) return;
-      const restore = rememberScroll(panel);
-      renderRefreshedAsset(serial, bd, true);
-      restore();
+      if (!openingAsset && tab === "breakdowns") return loadAssetIncidents({signal, valid});
+      const status = el("assetRefreshStatus");
+      status.textContent = "Updating...";
+      const keys = ["tasks", "executions", "breakdowns"];
+      if (!openingAsset || !assetIncidentsCurrentId()) keys.push("assets");
+      try {
+        if (!await snapshot(keys, signal, valid)) {
+          if (!signal.aborted) status.textContent = "Refresh pending";
+          return;
+        }
+        breakdownOwner = session();
+        const restore = rememberScroll(panel);
+        renderRefreshedAsset(serial, state.breakdownsData, true);
+        restore();
+        openingAsset = false;
+        status.textContent = "";
+      } catch (error) {
+        if (valid()) status.textContent = "Update failed";
+        throw error;
+      }
       return;
     }
     try {
@@ -125,6 +160,10 @@ window.workspaceRefresh = (() => {
     read: (_, signal, valid) => loadMaintenanceReportsBadge({signal, valid})
   });
   function syncSession() {
+    if (breakdownOwner !== session()) {
+      state.breakdownsData = null;
+      breakdownOwner = null;
+    }
     screen();
     badge(true);
   }
@@ -137,5 +176,5 @@ window.workspaceRefresh = (() => {
   new MutationObserver(() => screen()).observe(el("assetViewOverlay"), {
     attributes: true, attributeFilter: ["style"]
   });
-  return {screen, snapshot, session, readArray};
+  return {screen, snapshot, session, readArray, openAsset, cachedBreakdowns};
 })();

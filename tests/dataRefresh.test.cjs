@@ -40,6 +40,52 @@ function fixture() {
 
 const settle = () => new Promise(resolve => setImmediate(resolve));
 
+test("asset refresh ignores a slow previous asset and isolates cached breakdowns by user", async () => {
+  const pending = [];
+  const rendered = [];
+  const status = {};
+  const panel = {getClientRects: () => [1], querySelectorAll: () => []};
+  const state = {currentAssetSerial: "A", tasksData: [], executionsData: []};
+  const user = {cmmsRole: "technician", cmmsTechnicianId: "1"};
+  const browser = {
+    state, API: "", currentUserRole: "technician", navigator: {onLine: true},
+    localStorage: {getItem: key => user[key]},
+    normalizeTechnicianRole: role => role,
+    document: {
+      body: {classList: {contains: () => true}},
+      getElementById: id => ({assetViewOverlay: panel, assetRefreshStatus: status})[id],
+      querySelector: () => null, querySelectorAll: () => [], addEventListener() {}
+    },
+    MutationObserver: class { observe() {} },
+    assetIncidentsCurrentId: () => 1,
+    renderRefreshedAsset: (serial, rows) => rendered.push([serial, rows[0].title]),
+    fetch: url => new Promise(resolve => pending.push({
+      url, finish: title => resolve({ok: true, json: async () => [{title}]})
+    })),
+    AbortController, addEventListener() {}, setTimeout() {}, clearTimeout() {}
+  };
+  browser.window = browser;
+  const context = vm.createContext(browser);
+  for (const file of ["core/dataRefresh.js", "workspaceRefresh.js"]) {
+    vm.runInContext(fs.readFileSync(path.join(__dirname, "../frontend/js", file), "utf8"), context);
+  }
+  const refresh = browser.workspaceRefresh;
+  refresh.openAsset();
+  assert.deepEqual(pending.map(call => call.url), ["/tasks", "/executions", "/breakdowns"]);
+  const old = pending.splice(0);
+  state.currentAssetSerial = "B";
+  refresh.openAsset();
+  pending.forEach(call => call.finish("new"));
+  await settle();
+  old.forEach(call => call.finish("old"));
+  await settle();
+  assert.deepEqual(rendered, [["B", "new"]]);
+  assert.equal(refresh.cachedBreakdowns()[0].title, "new");
+  assert.equal(status.textContent, "");
+  user.cmmsTechnicianId = "2";
+  assert.equal(refresh.cachedBreakdowns(), null);
+});
+
 test("no overlapping reads, stale tab responses or timers after logout", async () => {
   const f = fixture();
   f.sync();
