@@ -54,6 +54,44 @@ async function run(){
  const writeApp=express();
  writeApp.use(express.json());
  const writeEnv={...env,UTILITIES_SYSTEM_WRITES:"true",UTILITIES_WRITER_DATABASE_URL:env.UTILITIES_DATABASE_URL.replace("_reader","_writer")};
+ const {mappingSQL,applyMappingSQL}=await import("../mapping.js");
+ const mappingApp=express();
+ mappingApp.use(express.json());
+ let saves=0;
+ const mapping=mountUtilities(mappingApp,{async query(){return {rowCount:admin?1:0}}},{...writeEnv,UTILITIES_MAPPING_ENABLED:"true"},
+   async config=>({on(){},async query(sql,args){
+     if(sql===systemsSQL)return {rows:[{code:"U-SYS-001"}]};
+     if(sql===mappingSQL){
+       assert.equal(config.user,"astir_utilities_reader");
+       return {rows:[{locations:[{code:"LOC-001"},{code:"LOC-002"}],systems:{"U-SYS-001":{links:{"LOC-001":{equipment:1,areas:0}}}}}]};
+     }
+     assert.equal(config.user,"astir_utilities_writer");
+     assert.equal(sql,applyMappingSQL);
+     assert.equal(args[3],"technician:42");
+     saves++;
+     return {rows:[{code:"U-Z-001"}]};
+   }}));
+ const ms=mappingApp.listen(0,"127.0.0.1");
+ try{
+   await once(ms,"listening");
+   const base="http://127.0.0.1:"+ms.address().port+"/api/utilities/systems";
+   const headers={"Content-Type":"application/json",Authorization:"Bearer "+mapping.issue(42).utilitiesToken};
+   const send=body=>fetch(base+"/U-SYS-001/mapping",{method:"POST",headers,body:JSON.stringify(body)});
+   const area={op:"AREA",name:"Air",location:"LOC-001",bounds:"Network"};
+   admin=true;
+   assert.equal((await (await fetch(base,{headers})).json()).systems[0].location_count,1);
+   assert.equal((await send({...area,actor:"fake"})).status,400);
+   assert.equal((await send({...area,location:"LOC-002"})).status,409);
+   assert.equal((await send({op:"LINKS",locations:[],previous:["LOC-001"]})).status,409);
+   assert.equal((await send({op:"LINKS",locations:["LOC-002"],previous:[]})).status,409);
+   assert.equal((await send(area)).status,200);
+   assert.equal((await send({op:"LOCATION",name:"Crown"})).status,200);
+   assert.equal((await send({op:"LINKS",locations:["LOC-001","LOC-002"],previous:["LOC-001"]})).status,200);
+   admin=false;
+   assert.equal((await send(area)).status,403);
+   assert.equal(saves,3);
+   console.log("PASS mapping permissions, approval, DTO validation, stale and in-use links");
+ }finally{ms.close();}
  let calls=0;
  admin=true;
  const writer=mountUtilities(writeApp,{async query(){return {rowCount:admin?1:0}}},writeEnv,
@@ -73,6 +111,7 @@ async function run(){
    await once(live,"listening");
    const url="http://127.0.0.1:"+live.address().port+"/api/utilities/systems";
    const token=writer.issue(42).utilitiesToken;
+   assert.equal((await fetch(url+"/U-SYS-001/mapping",{method:"POST"})).status,404);
    const payload={name:"Water",description:""};
    const send=(data,path="",auth=token)=>fetch(url+path,{method:path?"PATCH":"POST",
      headers:{Authorization:"Bearer "+auth,"Content-Type":"application/json"},body:JSON.stringify(data)});

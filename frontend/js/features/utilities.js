@@ -1,5 +1,5 @@
 // The preview and the authenticated workspace use the same presentation.
-function createUtilitiesPanel(load, loadAssets, saveSystem) {
+function createUtilitiesPanel(load, loadAssets, saveSystem, saveMapping) {
   const panel = document.createElement("dialog");
   panel.id = "utility-panel";
   panel.setAttribute("aria-labelledby", "utility-title");
@@ -53,7 +53,10 @@ function createUtilitiesPanel(load, loadAssets, saveSystem) {
   const overview = el(".ut-overview"), detail = el(".ut-detail");
   let selected, assetsRequest, activeKind = "EQUIPMENT";
 
+  let registry, mapping, mappingTab = "LOCATIONS", notice = "";
   function back() {
+    if (mapping && !mapping.leave()) return;
+    mapping = null;
     assetsRequest?.abort();
     assetsRequest = null;
     detail.hidden = true;
@@ -67,8 +70,16 @@ function createUtilitiesPanel(load, loadAssets, saveSystem) {
   }
 
   function showSystem(row) {
+    if (mapping && !mapping.leave()) {
+      el("nav select").value = selected;
+      return;
+    }
+    mapping = null;
     assetsRequest?.abort();
-    if (selected !== row.code) activeKind = "EQUIPMENT";
+    if (selected !== row.code) {
+      activeKind = "EQUIPMENT";
+      mappingTab = "LOCATIONS";
+    }
     selected = row.code;
     overview.hidden = true;
     detail.hidden = false;
@@ -179,8 +190,23 @@ function createUtilitiesPanel(load, loadAssets, saveSystem) {
     kinds[0].onclick = () => chooseKind("EQUIPMENT");
     kinds[1].onclick = () => chooseKind("AREA");
     input.oninput = location.onchange = renderAssets;
-    again.onclick = refresh;
+    again.onclick = () => refresh();
     chooseKind(activeKind);
+    if (registry) {
+      mapping = window.createUtilityMapping({
+        panel, detail, row, systems, registry, icon, put, showSystem,
+        tab:mappingTab, notice, setTab:tab=>{mappingTab=tab;},
+        selectKind:chooseKind, getItems:()=>items, refresh:()=>refresh(),
+        save:async data=>{
+          const result = await saveMapping(row.code,data);
+          if (!panel.open) return;
+          notice = data.op === "LINKS" ? "Οι συσχετίσεις αποθηκεύτηκαν." : result.code+" · Αποθηκεύτηκε";
+          mapping = null;
+          await refresh();
+        }
+      });
+      notice = "";
+    }
     if (!row.equipment_count && !row.area_count) {
       input.disabled = location.disabled = true;
       return;
@@ -191,6 +217,7 @@ function createUtilitiesPanel(load, loadAssets, saveSystem) {
     const controls = [input,location,...kinds];
     controls.forEach(control => control.disabled = true);
     message.textContent = "Φόρτωση εγγραφών…";
+    const view = mapping;
     (async () => {
       try {
         const records = await loadAssets?.(controller.signal,row.code);
@@ -200,6 +227,7 @@ function createUtilitiesPanel(load, loadAssets, saveSystem) {
         const places = new Map(items.map(item => [item.location_code,item.location_name]));
         for (const [code,name] of places) location.add(new Option(name,code));
         controls.forEach(control => control.disabled = false);
+        view?.loaded();
         renderAssets();
       } catch (error) {
         if (assetsRequest === controller) message.textContent = [401,403].includes(error.status)
@@ -345,6 +373,7 @@ function createUtilitiesPanel(load, loadAssets, saveSystem) {
       if (!Array.isArray(rows)) throw Error();
       systems = rows;
       canManage = !!saveSystem && result.canManageSystems === true;
+      registry = canManage && saveMapping && window.createUtilityMapping && result.registry;
       if (canManage) {
         el("header span").textContent = "Admin";
         add = put(reload.parentElement,"button","＋ New System");
@@ -357,6 +386,7 @@ function createUtilitiesPanel(load, loadAssets, saveSystem) {
         put(put(summary,"div",label),"strong",count);
       }
       render();
+      if (result.registry === null) status.textContent += " · Οι συσχετίσεις δεν είναι διαθέσιμες. Δοκίμασε Ανανέωση.";
       search.disabled = false;
       if (savedCode) {
         status.textContent = savedCode + " · Αποθηκεύτηκε";
@@ -374,7 +404,8 @@ function createUtilitiesPanel(load, loadAssets, saveSystem) {
     } catch (error) {
       if (request === controller) selected = null;
       if (request === controller) status.textContent = [401,403].includes(error.status)
-        ? "Απαιτείται νέα σύνδεση ως Admin." : "Αδυναμία φόρτωσης Utilities. Δοκίμασε ξανά με Ανανέωση.";
+        ? "Απαιτείται νέα σύνδεση ως Admin." : (notice ? notice+" " : "")+"Αδυναμία φόρτωσης Utilities. Δοκίμασε ξανά με Ανανέωση.";
+      notice = "";
     } finally {
       clearTimeout(timer);
       if (request === controller) reload.disabled = false;
@@ -382,7 +413,8 @@ function createUtilitiesPanel(load, loadAssets, saveSystem) {
   }
   search.oninput = render;
   reload.onclick = () => refresh();
-  el("header button").onclick = () => panel.close();
+  el("header button").onclick = () => { if (!mapping || mapping.leave()) panel.close(); };
+  panel.oncancel = event => { if (mapping && !mapping.leave()) event.preventDefault(); };
   panel.onclose = () => {
     editor?.close();
     request?.abort();
@@ -427,20 +459,21 @@ function createUtilitiesPanel(load, loadAssets, saveSystem) {
         if (!response.ok) throw Object.assign(Error(), {status:response.status});
         return response.json();
       };
-      panel = createUtilitiesPanel(
-        read,
-        async (signal,code) => (await read(signal,"/" + encodeURIComponent(code) + "/assets")).assets,
-        async (code,data) => {
+      const write = async (code,data,mapping=false) => {
           if (!allowed() || auth !== session) throw Object.assign(Error(),{status:403});
-          const response = await fetch(API + "/api/utilities/systems" + (code ? "/" + encodeURIComponent(code) : ""), {
-            method:code ? "PATCH" : "POST", redirect:"error", signal:AbortSignal.timeout(15000),
+          const response = await fetch(API + "/api/utilities/systems" + (code ? "/" + encodeURIComponent(code) : "") + (mapping?"/mapping":""), {
+            method:code && !mapping ? "PATCH" : "POST", redirect:"error", signal:AbortSignal.timeout(15000),
             headers:{"Content-Type":"application/json",Authorization:"Bearer " + session.token},
             body:JSON.stringify(data)
           });
           const result = await response.json().catch(()=>null);
           if (!response.ok || !result?.code) throw Object.assign(Error(),{status:response.status,reason:result?.error});
           return result;
-        }
+      };
+      panel = createUtilitiesPanel(
+        read,
+        async (signal,code) => (await read(signal,"/" + encodeURIComponent(code) + "/assets")).assets,
+        write, (code,data)=>write(code,data,true)
       );
     };
     menu.append(entry);

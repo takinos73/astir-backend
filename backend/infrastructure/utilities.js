@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import {mappingSQL,applyMappingSQL,mappingValues,mappingConflict} from "./mapping.js";
 
 const READER = "astir_utilities_reader";
 const WRITER = "astir_utilities_writer";
@@ -94,11 +95,20 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
   let reader, writer;
   const candidate = env.UTILITIES_SYSTEM_WRITES === "true" && connection(env.UTILITIES_WRITER_DATABASE_URL, WRITER);
   const writable = !!candidate && candidate.host === config.host && candidate.port === config.port;
+  const mapping = writable && env.UTILITIES_MAPPING_ENABLED === "true";
+  function getReader() {
+    reader ??= makePool(config).then(pool => {
+      pool.on("error", error => logFailure("reader_idle", error));
+      return pool;
+    }).catch(error => { reader = undefined; throw error; });
+    return reader;
+  }
   const route = "/api/utilities/systems";
   app.get([route, route + "/:code/assets"], handle);
   if (writable) {
     app.post(route, handle);
     app.patch(route + "/:code", handle);
+    if (mapping) app.post(route + "/:code/mapping", handle);
   }
   async function handle(req, res) {
     res.set("Cache-Control", "private, no-store");
@@ -126,8 +136,15 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
         return res.status(403).json({ error: "Admin only" });
       }
       if (req.method === "POST" || req.method === "PATCH") {
-        const values = systemValues(req.body,code,session.id);
+        const mapped = req.method === "POST" && code !== undefined;
+        const values = mapped ? mappingValues(req.body,code,session.id) : systemValues(req.body,code,session.id);
         if (!values || !req.is("application/json")) return res.status(400).json({error:"Invalid fields"});
+        if (mapped) {
+          stage = "mapping_check";
+          const snapshot = (await (await getReader()).query(mappingSQL)).rows[0];
+          const conflict = mappingConflict(values,snapshot);
+          if (conflict) return res.status(409).json({error:conflict});
+        }
         stage = "writer_init";
         writer ??= makePool(candidate).then(pool => {
           pool.on("error", error => logFailure("writer_idle",error));
@@ -135,16 +152,12 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
         }).catch(error => { writer = undefined; throw error; });
         const pool = await writer;
         if (sessions.get(token) !== session || session.expiry <= Date.now()) return res.sendStatus(401);
-        stage = "system_save";
-        const { rows } = await pool.query(saveSystemSQL,values);
+        stage = mapped ? "mapping_save" : "system_save";
+        const { rows } = await pool.query(mapped ? applyMappingSQL : saveSystemSQL,values);
         return res.status(code ? 200 : 201).json({code:rows[0].code});
       }
       stage = "reader_init";
-      reader ??= makePool(config).then(pool => {
-        pool.on("error", error => logFailure("reader_idle", error));
-        return pool;
-      }).catch(error => { reader = undefined; throw error; });
-      const pool = await reader;
+      const pool = await getReader();
       if (code !== undefined) {
         stage = "assets_query";
         const { rows } = await pool.query(systemAssetsSQL, [code]);
@@ -153,8 +166,25 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
       stage = "reader_query";
       const { rows } = await pool.query(systemsSQL);
       stage = "response";
-      return res.json({ systems: rows, canManageSystems: writable });
+      let registry;
+      if (mapping) {
+        try {
+          registry = (await pool.query(mappingSQL)).rows[0];
+          if (!registry || rows.some(s=>!registry.systems[s.code])) throw Error();
+          for (const row of rows) row.location_count = Object.keys(registry.systems[row.code].links).length;
+        } catch (error) {
+          logFailure("mapping_read",error,started);
+          registry = null;
+        }
+      }
+      return res.json({ systems: rows, canManageSystems: writable, registry });
     } catch (error) {
+      if (stage === "mapping_save") {
+        const reason = {P5201:"stale",P5301:"unapproved","23503":"in_use",
+          "23505":error.constraint==="assets_serial_uq"?"serial":"duplicate"}[error.code];
+        if (reason) return res.status(409).json({error:reason});
+        if (["22023","23514","23502"].includes(error.code)) return res.status(400).json({error:"Invalid fields"});
+      }
       if (stage === "system_save") {
         if (error.code === "23505" && error.constraint === "systems_name_uq") return res.status(409).json({error:"duplicate"});
         if (error.code === "P5201") return res.status(409).json({error:"stale"});
