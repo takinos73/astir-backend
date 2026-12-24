@@ -132,9 +132,13 @@ window.openUtilityProfile=function openUtilityProfile({panel,row,item,items,syst
     const b=button(tabs,name,()=>{tab=i;render()});
     b.insertAdjacentHTML("afterbegin",glyph(["grid","tech","box"][i]));
   });
+  let orders;
   function render(){
     [...tabs.children].forEach((b,i)=>b.setAttribute("aria-pressed",String(tab===i)));
     body.replaceChildren();
+    body.classList.toggle("ut-orders",tab>=choices.length);
+    orders?.stop();
+    if(tab>=choices.length)return orders.show(tab>choices.length);
     if(tab===0){
       const c=card(area?"area":"list",area?"Περιοχή συντήρησης":"Στοιχεία εξοπλισμού");
       fields(c,area?[
@@ -187,6 +191,13 @@ window.openUtilityProfile=function openUtilityProfile({panel,row,item,items,syst
         change.disabled=true;return;
       }
       profile=data;
+      if(profile.planned && window.utilityPlanned && !orders){
+        orders=window.utilityPlanned({d,body,row,item,put,button,request,readOnly,
+          select(history){tab=choices.length+Number(history);render()}});
+        for(const [i,title] of ["Planned Tasks","History"].entries()){
+          button(tabs,title,()=>{tab=choices.length+i;render()});
+        }
+      }
       paint(profile.photo);camera.hidden=readOnly;render();status.textContent=readOnly?"Μόνο ανάγνωση · Επεξεργασία από το System View":"Απογραφή Utilities";
     }catch{
       status.textContent="Δεν φορτώθηκαν τα πρόσθετα τεχνικά στοιχεία.";retry.hidden=false;
@@ -268,7 +279,7 @@ window.openUtilityProfile=function openUtilityProfile({panel,row,item,items,syst
     };
     modal.showModal();
   }
-  d.onclose=()=>{controller?.abort();d.remove()};
+  d.onclose=()=>{controller?.abort();orders?.stop();d.remove()};
   render();d.showModal();load();
 };
 })();

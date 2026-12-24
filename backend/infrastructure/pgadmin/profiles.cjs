@@ -82,6 +82,7 @@ UNION ALL SELECT '17 profile writer', EXISTS (
  AND proargtypes='25 25 3802 25'::oidvector AND prosecdef AND proconfig=ARRAY['search_path=pg_catalog, pg_temp']
  AND has_function_privilege('astir_utilities_writer',oid,'EXECUTE')
  AND NOT has_function_privilege('astir_utilities_reader',oid,'EXECUTE'))`;
+  require('./planned.cjs')({bundle,output,previous:after});
   output('061_profiles.up.sql',bundle(false,{title:'Install Utilities profiles',rotated:true,pre:previous,sql,after}));
   output('062_profiles.verify.sql',`-- Read only. PROD NEW after 061. Expect 22 OK.
 SELECT check_name,CASE WHEN passed THEN 'OK' ELSE 'REVIEW' END AS flag FROM (

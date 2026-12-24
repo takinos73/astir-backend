@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import {plannedSQL,savePlannedSQL,validOrder,roster} from "./planned.js";
 import {profileSQL,saveProfileSQL,validProfile} from "./profiles.js";
 import {mappingSQL,applyMappingSQL,mappingValues,mappingConflict,manageSQL,inventorySQL,iconsSQL,revision} from "./mapping.js";
 
@@ -99,6 +100,7 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
   const mapping = writable && env.UTILITIES_MAPPING_ENABLED === "true";
   const inventory = mapping && env.UTILITIES_INVENTORY_ENABLED === "true";
   const profiles = inventory && env.UTILITIES_PROFILES_ENABLED === "true";
+  const planned = profiles && env.UTILITIES_PLANNED_ENABLED === "true";
   function getReader() {
     reader ??= makePool(config).then(pool => {
       pool.on("error", error => logFailure("reader_idle", error));
@@ -107,6 +109,11 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
     return reader;
   }
   const route = "/api/utilities/systems";
+  const plannedRoute=route+"/:code/assets/:asset/planned";
+  if(planned){
+    app.get(plannedRoute,handle);
+    app.post(plannedRoute,handle);
+  }
   app.get([route, route + "/:code/assets"], handle);
   if(profiles){
     const profileRoute=route+"/:code/assets/:asset/profile";
@@ -128,6 +135,7 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
     }
     const code = req.params.code;
     const asset=req.params.asset;
+    const orders=planned && req.route.path===plannedRoute;
     if(asset!==undefined && !/^U-[MZ]-[0-9]{3,19}$/.test(asset))return res.sendStatus(400);
     if (code !== undefined && !/^U-SYS-[0-9]{3,19}$/.test(code)) {
       return res.status(400).json({ error: "Invalid system code" });
@@ -135,7 +143,7 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
     const started = Date.now();
     let stage = "admin_check";
     try {
-      // Only the existing identity lookup uses the CMMS pool.
+      // Only identity and the active technician roster use the CMMS pool.
       const user = await identityPool.query({
         text: `SELECT 1 FROM public.technicians WHERE id=$1 AND active IS TRUE
           AND is_user IS TRUE AND lower(trim(role::text))='admin'`,
@@ -146,11 +154,17 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
         return res.status(403).json({ error: "Admin only" });
       }
       if (req.method === "POST" || req.method === "PATCH") {
-        const mapped = req.method === "POST" && code !== undefined;
+        const mapped = req.method === "POST" && code !== undefined && !orders;
         const styled = inventory && !mapped && req.body?.icon !== undefined;
         const managed = styled || (mapped && ["EDIT","ARCHIVE","RESTORE"].includes(req.body?.op));
         let values;
-        if(asset){
+        if(orders){
+          const p=req.body;
+          if(!req.is("application/json")||!validOrder(p))return res.status(400).json({error:"Invalid order"});
+          const name=p.person?(await roster(identityPool,p.person))[0]?.name:null;
+          if(p.person&&!name)return res.status(400).json({error:"technician"});
+          values=[code,asset,{...p,name},"technician:"+session.id];
+        }else if(asset){
           if(!validProfile(req.body,asset))return res.status(400).json({error:"Invalid profile"});
           values=[code,asset,req.body,"technician:"+session.id];
         }else if (styled) {
@@ -177,6 +191,11 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
         }).catch(error => { writer = undefined; throw error; });
         const pool = await writer;
         if (sessions.get(token) !== session || session.expiry <= Date.now()) return res.sendStatus(401);
+        if(orders){
+          stage="mapping_save";
+          const {rows}=await pool.query(savePlannedSQL,values);
+          return res.json({wo:rows[0].wo});
+        }
         if(asset){
           stage="mapping_save";
           const {rows}=await pool.query(saveProfileSQL,values);
@@ -190,8 +209,16 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
       const pool = await getReader();
       if (code !== undefined) {
         stage = "assets_query";
+        if(orders){
+          const {page="0",history="0"}=req.query;
+          if(typeof page!=="string"||!/^\d{1,6}$/.test(page)||!["0","1"].includes(history))return res.sendStatus(400);
+          const {rows}=await pool.query(plannedSQL,[code,asset,history==="1",Number(page)*20]);
+          if(!rows.length)return res.sendStatus(404);
+          return res.json({...rows[0],people:await roster(identityPool)});
+        }
         if(asset){
           const {rows}=await pool.query(profileSQL,[code,asset]);
+          if(planned&&rows.length)rows[0].planned=true;
           return rows.length?res.json(rows[0]):res.sendStatus(404);
         }
         if (inventory && req.query.inventory==="1") {
@@ -230,7 +257,7 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
       return res.json({ systems: rows, canManageSystems: writable, registry });
     } catch (error) {
       if (stage === "mapping_save") {
-        const reason = {P5201:"stale",P5301:"unapproved",P5401:"children",P5402:"parent",P5403:"linked","23503":"in_use",
+        const reason = {P6201:"planned",P5201:"stale",P5301:"unapproved",P5401:"children",P5402:"parent",P5403:"linked","23503":"in_use",
           "23505":error.constraint==="assets_serial_uq"?"serial":"duplicate"}[error.code];
         if (reason) return res.status(409).json({error:reason});
         if (["22023","23514","23502"].includes(error.code)) return res.status(400).json({error:"Invalid fields"});

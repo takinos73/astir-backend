@@ -1,0 +1,38 @@
+/* Scoped to Utilities. Dark is the base palette. */
+#utility-panel .up-content.ut-orders{display:block}
+#utility-panel .wo-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+#utility-panel .wo-stats>div,#utility-panel .wo-list{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#utility-panel .wo-stats>div{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:13px 16px;color:var(--sub);font-weight:600;flex-wrap:wrap}
+#utility-panel .wo-stats b{font-size:22px;color:var(--ink)}
+#utility-panel .wo-stats>div:first-child{border-left:4px solid #efa623}
+#utility-panel .wo-stats>div:nth-child(2){border-left:4px solid #ed5765}
+#utility-panel .wo-stats>div:nth-child(3){border-left:4px solid #478cfa}
+#utility-panel .wo-stats>div:last-child{border-left:4px solid #30b795}
+#utility-panel .wo-head,#utility-panel .wo-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#utility-panel .wo-head{padding:14px 18px;justify-content:space-between}
+#utility-panel .wo-head b{font-size:16px;margin-right:auto}
+#utility-panel .wo-job{display:grid;grid-template-columns:minmax(0,1fr) 120px 170px auto;align-items:center;gap:12px;padding:16px 18px;border-top:1px solid var(--line);border-left:4px solid #eba12d}
+#utility-panel .wo-job:hover{background:var(--bg)}
+#utility-panel .wo-job b{display:block;margin-top:5px;font-size:15px}
+#utility-panel .wo-tag,#utility-panel .wo-code{display:inline-block;font-size:12px;font-weight:700}
+#utility-panel .wo-code{color:var(--sub);margin-left:9px}
+#utility-panel .wo-tag{background:#493313;color:#ffda8b;border-radius:6px;padding:4px 8px}
+#utility-panel .wo-late{background:#542633;color:#ffb5ba}
+#utility-panel .wo-job .wo-ok{color:#8becd6;background:#12423c}
+body[data-workspace-theme="modern"] #utility-panel .wo-tag{background:#fff0ce;color:#8f4606}
+body[data-workspace-theme="modern"] #utility-panel .wo-late{background:#ffe9ed;color:#ac2036}
+body[data-workspace-theme="modern"] #utility-panel .wo-job .wo-ok{background:#dcf6ec;color:#006550}
+#utility-panel .wo-actions button{min-height:34px;padding:6px 11px;font-size:13px}
+#utility-panel .wo-target{padding:12px;background:var(--bg);border-left:4px solid #efa623;border-radius:8px}
+#utility-panel .wo-paper{white-space:pre-wrap;padding:20px}
+#utility-panel .wo-dialog select{width:100%;margin-top:7px;min-width:0}
+#utility-panel .wo-dialog{max-height:92dvh;overflow:auto}
+@media(max-width:980px){
+ #utility-panel .wo-job,#utility-panel .wo-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:580px){
+ #utility-panel .wo-job{grid-template-columns:1fr;gap:8px}
+ #utility-panel .wo-stats>div{padding:9px;font-size:12px}
+ #utility-panel .wo-head b{width:100%}
+ #utility-panel .wo-head{padding:12px}
+}

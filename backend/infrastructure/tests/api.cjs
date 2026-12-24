@@ -59,8 +59,24 @@ async function run(){
  mappingApp.use(express.json());
  let saves=0;
  const {profileSQL,saveProfileSQL}=await import("../profiles.js");
- const mapping=mountUtilities(mappingApp,{async query(){return {rowCount:admin?1:0}}},{...writeEnv,UTILITIES_MAPPING_ENABLED:"true",UTILITIES_INVENTORY_ENABLED:"true",UTILITIES_PROFILES_ENABLED:"true"},
+ const {plannedSQL,savePlannedSQL}=await import("../planned.js");
+ const mapping=mountUtilities(mappingApp,{async query(q){
+   if(q.text.includes("id::int AS id"))return {rows:q.values[0]===99?[]:[{id:7,name:"Tech"}]};
+   return {rowCount:admin?1:0};
+ }},{...writeEnv,UTILITIES_MAPPING_ENABLED:"true",UTILITIES_INVENTORY_ENABLED:"true",UTILITIES_PROFILES_ENABLED:"true",UTILITIES_PLANNED_ENABLED:"true"},
    async config=>({on(){},async query(sql,args){
+     if(sql===plannedSQL){
+       assert.equal(config.user,"astir_utilities_reader");
+       assert.deepEqual(args,["U-SYS-001","U-M-001",true,20]);
+       return {rows:[{revision:"14",jobs:[]}]};
+     }
+     if(sql===savePlannedSQL){
+       assert.equal(config.user,"astir_utilities_writer");
+       assert.equal(args[3],"technician:42");
+       assert.equal(args[2].name,"Tech");
+       if(args[2].version===2)throw {code:"P5201"};
+       return {rows:[{wo:15}]};
+     }
      if(sql===systemsSQL)return {rows:[{code:"U-SYS-001"}]};
      if(sql===iconsSQL)return {rows:[{code:"U-SYS-001",name:"Air",description:null,icon:"air",revision:"15"}]};
      if(sql===inventorySQL)return {rows:[{code:"U-Z-001",revision:"14"}]};
@@ -121,8 +137,22 @@ async function run(){
      assert.equal((await update({...profile,...bad})).status,400);
    assert.equal((await (await update(profile)).json()).version,1);
    console.log("PASS profile authorization, reader/writer, actor, date and image validation");
+   const orders=base+"/U-SYS-001/assets/U-M-001/planned";
+   const postJob=p=>fetch(orders,{method:"POST",headers,body:JSON.stringify(p)});
+   const job={id:require("node:crypto").randomUUID(),revision:"14",op:"CREATE",title:"Test",notes:"",minutes:30,due:"2026-12-24",person:7};
+   assert.equal((await fetch(orders)).status,401);
+   assert.equal((await fetch(orders+"?page=-1",{headers})).status,400);
+   assert.equal((await (await fetch(orders+"?history=1&page=1",{headers})).json()).people[0].name,"Tech");
+   for(const bad of [{due:"2026-02-29"},{actor:"other"},{name:"forged"},{person:99},{minutes:0},{op:"UNDO"},{title:" "}])
+     assert.equal((await postJob({...job,...bad})).status,400);
+   assert.equal((await postJob(job)).status,200);
+   assert.equal((await postJob({...job,op:"EDIT",version:2})).status,409);
+   const done={id:job.id,revision:"14",op:"DONE",version:1,person:7,actual:43,comment:""};
+   assert.equal((await postJob(done)).status,200);
+   assert.equal((await postJob({...done,person:null})).status,400);
+   console.log("PASS planned task API, paging, active roster, actor, validation and stale version");
    admin=false;
-   assert.equal((await send(archive)).status,403);
+   assert.equal((await postJob(job)).status,403);
    assert.equal((await send(area)).status,401); // The rejected session was invalidated.
    assert.equal(saves,7);
    console.log("PASS mapping permissions, approval, DTO validation, stale and in-use links");
@@ -147,6 +177,7 @@ async function run(){
    const url="http://127.0.0.1:"+live.address().port+"/api/utilities/systems";
    const token=writer.issue(42).utilitiesToken;
    assert.equal((await fetch(url+"/U-SYS-001/assets/U-M-001/profile")).status,404);
+   assert.equal((await fetch(url+"/U-SYS-001/assets/U-M-001/planned")).status,404);
    assert.equal((await fetch(url+"/U-SYS-001/mapping",{method:"POST"})).status,404);
    const payload={name:"Water",description:""};
    const send=(data,path="",auth=token)=>fetch(url+path,{method:path?"PATCH":"POST",

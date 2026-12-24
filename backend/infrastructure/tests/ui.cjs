@@ -229,13 +229,28 @@ async function run(){
    assert.ok(await page.$eval("#utility-panel",e=>e.scrollWidth<=e.clientWidth));
    console.log("PASS icon selection, matrix contrast, edit, archive, zero active, restore, locked area");
    await page.addStyleTag({path:path.resolve(__dirname,"../../../frontend/css/utilityProfile.css")});
+   await page.addStyleTag({path:path.resolve(__dirname,"../../../frontend/css/utilityPlanned.css")});
+   await page.addScriptTag({path:path.resolve(__dirname,"../../../frontend/js/features/utilityPlanned.js")});
    await page.addScriptTag({path:path.resolve(__dirname,"../../../frontend/js/features/utilityProfile.js")});
    await page.evaluate(()=>{
      const original=window.fetch;
      const profile={revision:"12",version:0,state:null,installed:null,photo:null,specs:null};
+     let job;
      const ok=data=>({ok:true,json:async()=>structuredClone(data)});
      window.fetch=async(url,options)=>{
+       if(url.includes("/planned")){
+         if(options.method){
+           const p=JSON.parse(options.body);
+           if(options.method!=="POST"||p.revision!=="12")throw Error();
+           job={...job,...p,version:(job?.version||0)+1,wo:1,assignee:p.person??job?.assignee,assigned_name:"Test",performed_name:"Test",
+             finished_at:p.op==="DONE"?"2026-12-24T11:00:00Z":null};
+           return ok({wo:1});
+         }
+         return ok({revision:"12",today:"2026-12-24",open:job&&!job.finished_at?1:0,done:job?.finished_at?1:0,
+           overdue:0,estimate:job?.minutes||0,jobs:job&&!!job.finished_at===url.endsWith("history=1")?[job]:[],people:[{id:1,name:"Test"}]});
+       }
        if(url.endsWith("/profile")){
+         profile.planned=true;
          if(!options.method)return ok(profile);
          const changes=JSON.parse(options.body);
          Object.assign(profile,changes,{version:profile.version+1});
@@ -256,7 +271,7 @@ async function run(){
    await click(".um-tools button:last-child");
    await click(".up-open");
    assert.match(await page.$eval(".up-view",e=>e.innerText),/Linked Equipment · 1/);
-   await click(".up-tabs button:last-child");
+   await click(".up-tabs button:nth-child(3)");
    await click(".up-link");
    await page.waitForSelector(".up-view[open] .up-camera:not([hidden])");
    assert.equal(await page.$eval(".up-view[open] .up-name",e=>e.textContent),"Compressor DSDX 243");
@@ -264,6 +279,41 @@ async function run(){
    await page.setViewport({width:1320,height:940});
    await page.evaluate(()=>document.body.dataset.workspaceTheme="modern");
    if(process.env.UT_SCREEN)await page.screenshot({path:process.env.UT_SCREEN+".profile.png"});
+   await click(".up-tabs button:nth-child(3)");
+   await click(".wo-new");
+   await page.type(".wo-dialog [name=title]","Test <b> text");
+   await page.select(".wo-dialog select","1");
+   await save();
+   await page.waitForSelector(".wo-edit",{timeout:3000});
+   assert.equal(await page.$eval(".wo-job b",e=>e.textContent),"Test <b> text");
+   await click(".wo-edit");
+   await save();
+   await click(".wo-done");
+   await save();
+   await page.waitForSelector(".wo-undo",{timeout:3000});
+   await click(".wo-print");
+   assert.match(await page.$eval(".wo-paper",e=>e.textContent),/30 min/);
+   await page.evaluate(()=>{
+     const original=window.open;
+     window.open=()=>({document:document.implementation.createHTMLDocument(),print(){
+       window.printed=[this.document.title,this.document.body.textContent];
+       window.open=original;
+     }});
+   });
+   await click(".wo-dialog footer button:last-child");
+   const printed=await page.evaluate(()=>window.printed);
+   assert.equal(printed[0],"astir-cmms_U-WO-0001Report");
+   assert.match(printed[1],/Test <b> text/);
+   await page.keyboard.press("Escape");
+   await click(".wo-undo");
+   await save();
+   await page.waitForSelector(".wo-done",{timeout:3000});
+   await page.setViewport({width:375,height:760});
+   await page.evaluate(()=>document.body.dataset.workspaceTheme="dark");
+   assert.ok(await page.$eval(".up-view[open]",e=>e.scrollWidth<=e.clientWidth));
+   await page.setViewport({width:1320,height:940});
+   await page.evaluate(()=>document.body.dataset.workspaceTheme="modern");
+   console.log("PASS planned tasks, edit, Done, WO, Undo, mobile and literal text");
    await click(".up-tabs button:nth-child(2)");
    await click(".up-technical");
    await page.select(".up-editor select","ACTIVE");
@@ -296,6 +346,7 @@ async function run(){
    await click(".up-open");
    await click(".up-tabs button:nth-child(2)");
    assert.equal(await page.$(".up-technical"),null);
+   assert.equal(await page.$$(".up-tabs button").then(nodes=>nodes.length),2);
    assert.equal(await page.$eval(".up-camera",e=>e.hidden),true);
    assert.match(await page.$eval(".up-fields",e=>e.textContent),/KAESER/);
    await page.keyboard.press("Escape");
@@ -341,6 +392,9 @@ async function run(){
    await page.waitForSelector(".up-art img",{timeout:2000});
    await click(".up-tabs button:nth-child(2)");
    assert.equal(await page.$(".up-technical"),null);
+   await click(".up-tabs button:nth-last-child(2)");
+   await page.waitForSelector(".wo-list",{timeout:2000});
+   assert.equal(await page.$(".wo-new,.wo-edit,.wo-done,.wo-undo"),null);
    await page.keyboard.press("Escape");
    await click(".ul-go");
    await click(".ut-back");

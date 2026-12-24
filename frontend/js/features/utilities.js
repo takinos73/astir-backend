@@ -539,15 +539,16 @@ function createUtilitiesPanel(load, loadAssets, saveSystem, saveMapping, profile
         read,
         async (signal,code,inventory) => (await read(signal,"/" + encodeURIComponent(code) + "/assets"+(inventory?"?inventory=1":""))).assets,
         write, (code,data)=>write(code,data,true),
-        async (system,asset,data,signal)=>{
+        async (system,asset,data,signal,orders)=>{
           if(!allowed()||auth!==session)throw Object.assign(Error(),{status:403});
-          const path="/"+encodeURIComponent(system)+"/assets/"+encodeURIComponent(asset)+"/profile";
+          const suffix=orders?"/planned"+(data?"":"?page="+orders.page+"&history="+Number(orders.history)):"/profile";
+          const path="/"+encodeURIComponent(system)+"/assets/"+encodeURIComponent(asset)+suffix;
           if(!data)return read(signal,path);
           const response=await fetch(API+"/api/utilities/systems"+path,{
-            method:"PATCH",redirect:"error",signal,body:JSON.stringify(data),
+            method:orders?"POST":"PATCH",redirect:"error",signal,body:JSON.stringify(data),
             headers:{"Content-Type":"application/json",Authorization:"Bearer "+session.token}
           });
-          if(!response.ok)throw Object.assign(Error(),{status:response.status});
+          if(!response.ok)throw Object.assign(Error(),{status:response.status,reason:(await response.json().catch(()=>null))?.error});
           return response.json();
         }
       );
