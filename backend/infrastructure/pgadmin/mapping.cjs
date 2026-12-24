@@ -175,4 +175,5 @@ DROP FUNCTION infrastructure.apply_utility_mapping(text,text,jsonb,text) RESTRIC
 DROP VIEW infrastructure.utility_mapping, infrastructure.utility_locations RESTRICT;
 ALTER TABLE infrastructure.assets DROP CONSTRAINT assets_approved_pair;
 DROP TABLE infrastructure.system_locations RESTRICT;`,after:previous}));
+  require('./inventory.cjs')({bundle,output,previous:after});
 };

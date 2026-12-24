@@ -181,7 +181,30 @@ body:not([data-workspace-theme="modern"]) #utility-panel .ut-error{color:#ff9baa
 #utility-panel .um-scroll {max-height:60dvh;overflow:auto}
 #utility-panel .um-scroll table {border-collapse:collapse;width:100%;font-size:13px}
 #utility-panel .um-scroll :is(td,th) {padding:10px;text-align:center;border-bottom:1px solid var(--line)}
-#utility-panel .um-scroll th {background:var(--surface);position:sticky;top:0;min-width:105px;overflow-wrap:anywhere}
+#utility-panel .um-scroll th {background:var(--surface);color:var(--ink);font:600 13px/1.45 "Segoe UI",sans-serif;text-transform:none;letter-spacing:normal;position:sticky;min-width:105px;overflow-wrap:anywhere}
+#utility-panel .um-scroll thead th {background:var(--tint);top:0}
+#utility-panel .um-scroll tbody tr:hover :is(th,td) {background:var(--bg)}
+#utility-panel .um-scroll button:focus-visible {outline:2px solid var(--blue);outline-offset:2px}
+#utility-panel .ut-icons {padding:0;border:0;margin:0;min-width:0}
+#utility-panel .ut-icons legend {font-weight:600;color:var(--ink);margin-bottom:8px}
+#utility-panel .ut-icons div {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+#utility-panel .ut-icons button {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:12px;padding:9px 1px;color:var(--ink)}
+#utility-panel .ut-icons button[aria-pressed=true] {background:var(--tint);color:var(--blue);border-color:currentColor;box-shadow:inset 0 0 0 1px currentColor}
+#utility-panel .um-buttons {display:flex;gap:6px;flex-wrap:wrap}
+#utility-panel .um-buttons button {font-size:13px;min-height:34px;padding:6px 9px}
+#utility-panel .um-buttons button:disabled {opacity:.55;cursor:not-allowed}
+#utility-panel .ut-managed th:first-child {width:30%}
+#utility-panel .ut-managed th:last-child {width:156px}
+@media(min-width:741px){
+  #utility-panel .ut-managed :is(td,th) {padding:12px 10px}
+}
+@media(max-width:740px){
+  #utility-panel .ut-managed td:last-child {grid-column:1/-1}
+  #utility-panel .ut-managed td:last-child::before {display:none}
+}
+@media(max-width:510px){
+  #utility-panel .ut-icons div {grid-template-columns:repeat(3,minmax(0,1fr))}
+}
 #utility-panel .um-scroll th:first-child {left:0;text-align:left}
 #utility-panel .um-scroll thead th {z-index:1}
 #utility-panel .um-scroll thead th:first-child {z-index:2}

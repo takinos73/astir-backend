@@ -177,6 +177,57 @@ async function run(){
    await tab(1);
    assert.ok(await page.$eval("#utility-panel",e=>e.scrollWidth<=e.clientWidth));
    console.log("PASS empty location registry, approvals, area creation, in-use lock, matrix, equipment form");
+   await click(".ut-back");
+   await page.evaluate(()=>{
+     document.body.dataset.workspaceTheme="modern";
+     const registry={inventory:true,locations:[{name:"Litho",code:"LOC-001"}],
+       systems:Object.fromEntries(demo.map(s=>[s.code,{links:{"LOC-001":{equipment:0,areas:1}},history:[]}]))};
+     const item={code:"U-Z-001",kind:"AREA",name:"Air",bounds:"Network",location_code:"LOC-001",location_name:"Litho",revision:"12"};
+     demo[0].revision="14";
+     window.fetch=async(url,options)=>{
+       const ok=data=>({ok:true,json:async()=>structuredClone(data)});
+       if(url.endsWith("/assets?inventory=1"))return ok({assets:[item]});
+       if(!options.method)return ok({systems:demo,registry,canManageSystems:true});
+       const data=JSON.parse(options.body);
+       if(options.method==="PATCH"&&data.revision==="14")demo[0].icon=data.icon;
+       else if(data.revision!==item.revision||data.code!==item.code)throw Error();
+       else if(data.op==="EDIT"&&data.location===item.location_code)item.bounds=data.bounds;
+       else if(["ARCHIVE","RESTORE"].includes(data.op)){
+         item.archived_at=data.op==="ARCHIVE"?new Date().toISOString():null;
+         demo[0].area_count=item.archived_at?0:1;
+         item.in_use=!item.archived_at;
+       }else throw Error();
+       return ok({code:data.code||demo[0].code});
+     };
+   });
+   await page.setViewport({width:1320,height:940});
+   await click(".ut-overview .ut-tools button");
+   await click("article .ut-edit");
+   await click(".ut-icons button:nth-child(7)");
+   await submit();
+   assert.equal(await page.evaluate(()=>demo[0].icon),"power");
+   await openAir();
+   await click(".um-matrix");
+   if(process.env.UT_SCREEN)await page.screenshot({path:process.env.UT_SCREEN+".matrix.png"});
+   assert.equal(await page.$eval(".um-scroll th",e=>getComputedStyle(e).color),"rgb(20, 41, 68)");
+   await page.keyboard.press("Escape");
+   await tab(3);
+   await click(".um-buttons button");
+   assert.equal(await page.$eval(".um-dialog [name=bounds]",e=>e.value),"Network");
+   await page.type(".um-dialog [name=bounds]"," extension");
+   await save();
+   assert.match(await page.$eval(".ut-results",e=>e.textContent),/extension/);
+   await click(".um-buttons button:last-child");
+   await save();
+   await tab(5);
+   await page.evaluate(()=>document.body.dataset.workspaceTheme="classic");
+   await page.setViewport({width:375,height:720});
+   await click(".um-content .um-row button");
+   await save();
+   await tab(3);
+   assert.ok(await page.$(".um-buttons button:disabled"));
+   assert.ok(await page.$eval("#utility-panel",e=>e.scrollWidth<=e.clientWidth));
+   console.log("PASS icon selection, matrix contrast, edit, archive, zero active, restore, locked area");
    await page.evaluate(()=>window.astirUtilities.logout());
    assert.equal(await page.$("#utilities-open"),null);
    assert.deepEqual(errors,[]);

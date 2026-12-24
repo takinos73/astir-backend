@@ -54,19 +54,21 @@ async function run(){
  const writeApp=express();
  writeApp.use(express.json());
  const writeEnv={...env,UTILITIES_SYSTEM_WRITES:"true",UTILITIES_WRITER_DATABASE_URL:env.UTILITIES_DATABASE_URL.replace("_reader","_writer")};
- const {mappingSQL,applyMappingSQL}=await import("../mapping.js");
+ const {mappingSQL,applyMappingSQL,iconsSQL,inventorySQL,manageSQL}=await import("../mapping.js");
  const mappingApp=express();
  mappingApp.use(express.json());
  let saves=0;
- const mapping=mountUtilities(mappingApp,{async query(){return {rowCount:admin?1:0}}},{...writeEnv,UTILITIES_MAPPING_ENABLED:"true"},
+ const mapping=mountUtilities(mappingApp,{async query(){return {rowCount:admin?1:0}}},{...writeEnv,UTILITIES_MAPPING_ENABLED:"true",UTILITIES_INVENTORY_ENABLED:"true"},
    async config=>({on(){},async query(sql,args){
      if(sql===systemsSQL)return {rows:[{code:"U-SYS-001"}]};
+     if(sql===iconsSQL)return {rows:[{code:"U-SYS-001",name:"Air",description:null,icon:"air",revision:"15"}]};
+     if(sql===inventorySQL)return {rows:[{code:"U-Z-001",revision:"14"}]};
      if(sql===mappingSQL){
        assert.equal(config.user,"astir_utilities_reader");
        return {rows:[{locations:[{code:"LOC-001"},{code:"LOC-002"}],systems:{"U-SYS-001":{links:{"LOC-001":{equipment:1,areas:0}}}}}]};
      }
      assert.equal(config.user,"astir_utilities_writer");
-     assert.equal(sql,applyMappingSQL);
+     assert.equal(sql,["EDIT","ARCHIVE","RESTORE","SYSTEM"].includes(args[1])?manageSQL:applyMappingSQL);
      assert.equal(args[3],"technician:42");
      saves++;
      return {rows:[{code:"U-Z-001"}]};
@@ -87,9 +89,23 @@ async function run(){
    assert.equal((await send(area)).status,200);
    assert.equal((await send({op:"LOCATION",name:"Crown"})).status,200);
    assert.equal((await send({op:"LINKS",locations:["LOC-001","LOC-002"],previous:["LOC-001"]})).status,200);
-   admin=false;
-   assert.equal((await send(area)).status,403);
    assert.equal(saves,3);
+   assert.equal((await (await fetch(base,{headers})).json()).registry.inventory,true);
+   assert.equal((await (await fetch(base+"/U-SYS-001/assets?inventory=1",{headers})).json()).assets[0].revision,"14");
+   const archive={op:"ARCHIVE",code:"U-Z-001",revision:"14"};
+   assert.equal((await send({...archive,actor:"fake"})).status,400);
+   assert.equal((await send({...archive,revision:null})).status,400);
+   assert.equal((await send({...area,...archive,op:"EDIT"})).status,200);
+   assert.equal((await send(archive)).status,200);
+   assert.equal((await send({...archive,op:"RESTORE"})).status,200);
+   const style=icon=>fetch(base+"/U-SYS-001",{method:"PATCH",headers,body:JSON.stringify({
+     name:"Air",description:"",previous:{name:"Air",description:null},icon,revision:"15"})});
+   assert.equal((await style("<svg>")).status,400);
+   assert.equal((await style("power")).status,200);
+   admin=false;
+   assert.equal((await send(archive)).status,403);
+   assert.equal((await send(area)).status,401); // The rejected session was invalidated.
+   assert.equal(saves,7);
    console.log("PASS mapping permissions, approval, DTO validation, stale and in-use links");
  }finally{ms.close();}
  let calls=0;
@@ -116,6 +132,7 @@ async function run(){
    const send=(data,path="",auth=token)=>fetch(url+path,{method:path?"PATCH":"POST",
      headers:{Authorization:"Bearer "+auth,"Content-Type":"application/json"},body:JSON.stringify(data)});
    assert.equal((await send(payload,"","fake")).status,401);
+   assert.equal((await send({...payload,icon:"air"})).status,400);
    assert.equal((await send({...payload,actor:"fake"})).status,400);
    assert.equal((await send(payload,"/U-SYS-006")).status,400);
    assert.equal((await send(payload,"/F-SYS-003")).status,400);

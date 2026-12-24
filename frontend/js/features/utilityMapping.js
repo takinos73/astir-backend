@@ -1,6 +1,6 @@
 // Opt-in extension of System View. Only available when the server supplies the approved registry.
 window.createUtilityMapping = function createUtilityMapping({
-  panel,detail,row,systems,registry,icon,put,showSystem,tab,notice,setTab,selectKind,getItems,refresh,save
+  panel,detail,row,systems,registry,icon,put,showSystem,tab,notice,setTab,selectKind,getItems,getArchive,refresh,save
 }) {
   const find=s=>detail.querySelector(s);
   const {locations}=registry;
@@ -11,7 +11,7 @@ window.createUtilityMapping = function createUtilityMapping({
   const originals=[find(".ut-tools"),find(".ut-message"),find(".ut-results")];
   const approved=code=>Object.hasOwn(links,code);
   const diff=()=>locations.filter(l=>draft.has(l.code)!==approved(l.code));
-  let pending=false, ready=!row.equipment_count&&!row.area_count;
+  let pending=false, ready=!registry.inventory&&!row.equipment_count&&!row.area_count, loadError=false;
   function button(parent,label,click,style=""){
     const b=put(parent,"button",label);
     b.type="button";b.onclick=click;b.className=style;
@@ -69,6 +69,7 @@ window.createUtilityMapping = function createUtilityMapping({
   const locTab=button(tabs,"Locations · "+Object.keys(links).length,()=>choose("LOCATIONS"));
   tabs.prepend(locTab);
   const historyTab=button(tabs,"History",()=>choose("HISTORY"));
+  const archiveTab=registry.inventory?button(tabs,"Archive",()=>choose("ARCHIVE")):null;
   equipment.onclick=()=>choose("EQUIPMENT");
   area.onclick=()=>choose("AREA");
   const tools=block(inventory,"um-tools");
@@ -130,7 +131,8 @@ window.createUtilityMapping = function createUtilityMapping({
     const assets=tab==="EQUIPMENT"||tab==="AREA";
     const loc=tab==="LOCATIONS";
     for(const n of originals)n.hidden=!assets;
-    content.hidden=assets;actions.hidden=!loc;add.hidden=tab==="HISTORY";
+    content.hidden=assets;actions.hidden=!loc;add.hidden=!assets&&!loc;
+    archiveTab?.setAttribute("aria-pressed",String(tab==="ARCHIVE"));
     content.replaceChildren();
     if(assets)selectKind(tab);
     for(const [b,key] of [[locTab,"LOCATIONS"],[equipment,"EQUIPMENT"],[area,"AREA"],[historyTab,"HISTORY"]])
@@ -142,6 +144,8 @@ window.createUtilityMapping = function createUtilityMapping({
       copy.textContent=Object.keys(links).length?"Καταχώριση σε εγκεκριμένες τοποθεσίες":"Έγκρινε πρώτα μια τοποθεσία από το Locations.";
       add.disabled=!ready||!Object.keys(links).length;
       add.textContent=tab==="AREA"?"＋ New Area":"＋ New Equipment";
+    }else if(tab==="ARCHIVE"){
+      renderArchive();
     }else{
       copy.textContent="Συνδέσεις και απογραφή · 50 τελευταίες αλλαγές";
       if(!history.length)put(content,"div","Δεν υπάρχουν αλλαγές.").className="ut-message";
@@ -153,6 +157,40 @@ window.createUtilityMapping = function createUtilityMapping({
         put(line,"span",new Date(event.occurred_at).toLocaleString("el-GR")+" · "+event.actor_ref);
       }
     }
+  }
+  function renderArchive(){
+    content.replaceChildren();
+    copy.textContent="Αρχειοθετημένα μηχανήματα και περιοχές συντήρησης";
+    if(!ready||!getArchive().length){
+      put(content,"div",loadError?"Η φόρτωση απέτυχε. Δοκίμασε ανανέωση.":ready?
+        "Δεν υπάρχουν αρχειοθετημένες εγγραφές.":"Φόρτωση…").className="ut-message";
+      return;
+    }
+    for(const item of getArchive()){
+      const line=block(content,"um-row");
+      const info=block(line,"um-place");
+      put(info,"b",item.name);
+      put(info,"div",[item.code,item.location_name,item.area_name,new Date(item.archived_at).toLocaleDateString("el-GR")].filter(Boolean).join(" · "));
+      if(!approved(item.location_code))put(line,"span","Έγκρινε ξανά την τοποθεσία στο Locations.");
+      else if(item.parent_archived)put(line,"span","Επανάφερε πρώτα την περιοχή συντήρησης.");
+      else button(line,"Restore",()=>changeState(item,true));
+    }
+  }
+  function changeState(item,restore){
+    const d=dialog(restore?"Restore":"Archive");
+    const form=put(d,"form","");
+    put(form,"b",[item.code,item.name,item.location_name].join(" · "));
+    put(form,"div",restore?"Η εγγραφή θα επιστρέψει στην ενεργή απογραφή.":"Η εγγραφή θα μεταφερθεί στο Archive. Το ιστορικό της διατηρείται.").className="ut-hint";
+    const error=block(form,"ut-error");error.setAttribute("role","alert");
+    const footer=put(form,"footer","");
+    button(footer,"Ακύρωση",()=>d.close());
+    const submit=put(footer,"button",restore?"Επαναφορά":"Αρχειοθέτηση");
+    submit.type="submit";submit.className="ut-primary";
+    form.onsubmit=e=>{
+      e.preventDefault();
+      persist({op:restore?"RESTORE":"ARCHIVE",code:item.code,revision:item.revision},d,error);
+    };
+    d.showModal();
   }
   async function persist(data,d,error){
     if(pending)return;
@@ -169,6 +207,9 @@ window.createUtilityMapping = function createUtilityMapping({
         duplicate:"Η ονομασία χρησιμοποιείται ήδη.",serial:"Ο σειριακός αριθμός χρησιμοποιείται ήδη.",
         stale:"Η απογραφή άλλαξε. Κάνε ανανέωση πριν συνεχίσεις.",
         in_use:"Η σύνδεση χρησιμοποιείται. Κάνε ανανέωση.",
+        children:"Η περιοχή έχει ενεργά μηχανήματα.",
+        parent:"Επανάφερε πρώτα την περιοχή συντήρησης.",
+        linked:"Η περιοχή συνδέεται με ενεργά ή αρχειοθετημένα μηχανήματα και δεν μπορεί να μετακινηθεί.",
         unapproved:"Μη εγκεκριμένη τοποθεσία ή περιοχή. Κάνε ανανέωση."
       };
       message.textContent=errors[e.reason]||([401,403].includes(e.status)?"Χρειάζεται νέα σύνδεση Admin.":
@@ -181,7 +222,7 @@ window.createUtilityMapping = function createUtilityMapping({
   }
   function edit(op,old){
     const loc=op==="LOCATION", machine=op==="EQUIPMENT";
-    const d=dialog(loc?(old?"Edit Location":"New Location"):machine?"New Equipment":"New Area");
+    const d=dialog((old?"Edit ":"New ")+(loc?"Location":machine?"Equipment":"Area"));
     const form=put(d,"form","");
     const fields={};
     function field(key,label,type="input",required=false,value=""){
@@ -195,14 +236,18 @@ window.createUtilityMapping = function createUtilityMapping({
     if(loc){
       put(form,"div",old?"Η αλλαγή ισχύει σε όλα τα συστήματα αυτής της τοποθεσίας.":"Η τοποθεσία θα είναι κοινή για όλα τα συστήματα. Η σύνδεση εγκρίνεται ξεχωριστά.").className="ut-hint";
     }else{
+      if(old)put(form,"b",old.code);
       const select=field("location","Εγκεκριμένη τοποθεσία","select",true);
       select.add(new Option("Επιλογή τοποθεσίας",""));
       for(const l of locations.filter(l=>approved(l.code)))select.add(new Option(l.name,l.code));
+      if(old)select.value=old.location_code;
     }
     field("name","Ονομασία","input",true,old?.name);
     if(machine){
-      field("equipmentType","Τύπος εξοπλισμού","input",true);
-      field("maker","Κατασκευαστής");field("model","Model");field("serial","Serial Number");
+      field("equipmentType","Τύπος εξοπλισμού","input",true,old?.equipment_type);
+      field("maker","Κατασκευαστής","input",false,old?.maker||"");
+      field("model","Model","input",false,old?.model||"");
+      field("serial","Serial Number","input",false,old?.serial_number||"");
       const parent=field("area","Περιοχή συντήρησης","select");
       fields.location.onchange=()=>{
         parent.replaceChildren(new Option("Χωρίς περιοχή",""));
@@ -210,7 +255,8 @@ window.createUtilityMapping = function createUtilityMapping({
           parent.add(new Option(a.name,a.code));
       };
       fields.location.onchange();
-    }else if(!loc)field("bounds","Όρια περιοχής","textarea",true);
+      parent.value=old?.area_code||"";
+    }else if(!loc)field("bounds","Όρια περιοχής","textarea",true,old?.bounds);
     field("description","Περιγραφή","textarea",false,old?.description||"");
     const error=block(form,"ut-error");error.setAttribute("role","alert");
     const footer=put(form,"footer","");
@@ -224,11 +270,30 @@ window.createUtilityMapping = function createUtilityMapping({
         if(input.required&&!value){input.focus();error.textContent="Συμπλήρωσε όλα τα υποχρεωτικά πεδία.";return}
         if(value)data[key]=value;
       }
-      if(old)Object.assign(data,{code:old.code,oldName:old.name,oldDescription:old.description});
+      if(old&&loc)Object.assign(data,{code:old.code,oldName:old.name,oldDescription:old.description});
+      else if(old)Object.assign(data,{op:"EDIT",code:old.code,revision:old.revision});
       persist(data,d,error);
     };
     d.showModal();
   }
   choose(tab,true);
-  return {leave,loaded(){ready=true;if(tab==="EQUIPMENT"||tab==="AREA")add.disabled=!Object.keys(links).length}};
+  return {
+    leave,
+    loaded(){
+      ready=true;
+      if(tab==="EQUIPMENT"||tab==="AREA")add.disabled=!Object.keys(links).length;
+      if(archiveTab)archiveTab.textContent="Archive · "+getArchive().length;
+      if(tab==="ARCHIVE")renderArchive();
+    },
+    failed(){loadError=true;if(tab==="ARCHIVE")renderArchive()},
+    actions(cell,item){
+      const bar=block(cell,"um-buttons");
+      button(bar,"Edit",()=>edit(item.kind,item));
+      const archive=button(bar,"Archive",()=>changeState(item,false));
+      if(item.in_use){
+        archive.disabled=true;
+        put(cell,"small","Υπάρχουν ενεργά μηχανήματα.");
+      }
+    }
+  };
 };

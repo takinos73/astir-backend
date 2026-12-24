@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import {mappingSQL,applyMappingSQL,mappingValues,mappingConflict} from "./mapping.js";
+import {mappingSQL,applyMappingSQL,mappingValues,mappingConflict,manageSQL,inventorySQL,iconsSQL,revision} from "./mapping.js";
 
 const READER = "astir_utilities_reader";
 const WRITER = "astir_utilities_writer";
@@ -96,6 +96,7 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
   const candidate = env.UTILITIES_SYSTEM_WRITES === "true" && connection(env.UTILITIES_WRITER_DATABASE_URL, WRITER);
   const writable = !!candidate && candidate.host === config.host && candidate.port === config.port;
   const mapping = writable && env.UTILITIES_MAPPING_ENABLED === "true";
+  const inventory = mapping && env.UTILITIES_INVENTORY_ENABLED === "true";
   function getReader() {
     reader ??= makePool(config).then(pool => {
       pool.on("error", error => logFailure("reader_idle", error));
@@ -137,7 +138,19 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
       }
       if (req.method === "POST" || req.method === "PATCH") {
         const mapped = req.method === "POST" && code !== undefined;
-        const values = mapped ? mappingValues(req.body,code,session.id) : systemValues(req.body,code,session.id);
+        const styled = inventory && !mapped && req.body?.icon !== undefined;
+        const managed = styled || (mapped && ["EDIT","ARCHIVE","RESTORE"].includes(req.body?.op));
+        let values;
+        if (styled) {
+          const {icon,revision:version,...fields}=req.body;
+          if ((icon!==null && !["air","cold","hot","gas","ac","power","water","fan","box"].includes(icon)) ||
+              (code && !revision(version)) || !systemValues(fields,code,session.id)) {
+            return res.status(400).json({error:"Invalid fields"});
+          }
+          values=[code??null,"SYSTEM",{name:fields.name,description:fields.description,icon,revision:version},"technician:"+session.id];
+        } else {
+          values = mapped ? mappingValues(req.body,code,session.id,inventory) : systemValues(req.body,code,session.id);
+        }
         if (!values || !req.is("application/json")) return res.status(400).json({error:"Invalid fields"});
         if (mapped) {
           stage = "mapping_check";
@@ -153,13 +166,17 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
         const pool = await writer;
         if (sessions.get(token) !== session || session.expiry <= Date.now()) return res.sendStatus(401);
         stage = mapped ? "mapping_save" : "system_save";
-        const { rows } = await pool.query(mapped ? applyMappingSQL : saveSystemSQL,values);
+        const { rows } = await pool.query(managed ? manageSQL : mapped ? applyMappingSQL : saveSystemSQL,values);
         return res.status(code ? 200 : 201).json({code:rows[0].code});
       }
       stage = "reader_init";
       const pool = await getReader();
       if (code !== undefined) {
         stage = "assets_query";
+        if (inventory && req.query.inventory==="1") {
+          const {rows}=await pool.query(inventorySQL,[code]);
+          return res.json({assets:rows});
+        }
         const { rows } = await pool.query(systemAssetsSQL, [code]);
         return res.json({ assets: rows });
       }
@@ -177,10 +194,21 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
           registry = null;
         }
       }
+      if (inventory && registry) {
+        try {
+          const icons=new Map((await pool.query(iconsSQL)).rows.map(s=>[s.code,s]));
+          if (!rows.every(s=>icons.has(s.code))) throw Error();
+          for (const row of rows) Object.assign(row,icons.get(row.code));
+          registry.inventory=true;
+        } catch (error) {
+          logFailure("inventory_read",error,started);
+          registry.inventory=false;
+        }
+      }
       return res.json({ systems: rows, canManageSystems: writable, registry });
     } catch (error) {
       if (stage === "mapping_save") {
-        const reason = {P5201:"stale",P5301:"unapproved","23503":"in_use",
+        const reason = {P5201:"stale",P5301:"unapproved",P5401:"children",P5402:"parent",P5403:"linked","23503":"in_use",
           "23505":error.constraint==="assets_serial_uq"?"serial":"duplicate"}[error.code];
         if (reason) return res.status(409).json({error:reason});
         if (["22023","23514","23502"].includes(error.code)) return res.status(400).json({error:"Invalid fields"});
