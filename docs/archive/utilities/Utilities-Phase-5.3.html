@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="el">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="connect-src 'none'; form-action 'none'">
+<title>ASTIR CMMS · Factory Locations</title>
+<link rel="stylesheet" href="../../../frontend/css/utilities.css">
+<style>
+body{margin:0;background:#dae5f2;padding:3vh 0}
+body[data-workspace-theme=classic]{background:#080f19}
+#utility-panel{width:min(1170px,96vw);max-height:none;overflow:visible}
+#utility-panel header{border-radius:15px 15px 0 0}
+#utility-panel header button{font-size:14px}
+main{display:grid;grid-template-columns:284px minmax(0,1fr)}
+aside{background:var(--surface);padding:20px 14px;border-right:1px solid var(--line)}
+.bar,.title,.row,.foot{display:flex;align-items:center;gap:12px;justify-content:space-between}
+#utility-panel aside h3{margin:0;font-size:16px}
+#utility-panel aside input{width:100%;margin:16px 0}
+#utility-panel nav button{display:flex;gap:10px;width:100%;align-items:center;text-align:left;margin-bottom:6px;border-color:transparent;color:var(--ink);padding:12px 10px;white-space:normal;overflow-wrap:anywhere}
+#utility-panel nav button:hover,#utility-panel nav button[aria-current=true]{background:var(--tint);color:var(--blue)}
+#utility-panel nav button[aria-current=true]{box-shadow:inset 3px 0 #3386f1}
+#utility-panel nav small,.sub{display:block;color:var(--sub);font-weight:400;letter-spacing:0;font-size:13px;margin-top:3px}
+#utility-panel nav svg{color:var(--blue)}
+#utility-panel .add{width:100%;margin-top:8px}
+.hero{background:linear-gradient(112deg,#123660,#155487);color:white;position:relative;overflow:hidden;border-radius:12px;padding:24px}
+#utility-panel .hero h3{font-size:26px;margin:6px 0;overflow-wrap:anywhere}
+#utility-panel .hero p{color:#d9ecff;max-width:62%;overflow-wrap:anywhere}
+#utility-panel .hero button{background:#ffffff12;border-color:#ffffff60;color:white;min-height:32px;padding:5px 12px}
+#utility-panel .drawing{position:absolute;right:2%;top:10%;width:36%;height:80%;color:#b4dcff;stroke-width:1.35}
+.title{margin:24px 0 14px;flex-wrap:wrap}
+#utility-panel .title h3{margin:0}
+.row{padding:18px;background:var(--surface);border:1px solid var(--line);border-radius:12px;margin:10px 0;align-items:flex-start}
+.row>div{flex:1;min-width:0;overflow-wrap:anywhere}
+#utility-panel .row>svg{color:var(--blue);background:var(--tint);padding:10px;width:44px;height:44px;border-radius:10px}
+#utility-panel .row small{color:var(--blue);display:inline-block;background:var(--tint);border-radius:5px;padding:3px 7px;margin-right:8px}
+.row b{font-size:16px;display:block;margin:8px 0 3px}
+#utility-panel .row p{margin:0 0 6px}
+.machines{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.machines span{padding:4px 9px;border:1px solid var(--line);border-radius:6px;font-size:12px}
+#utility-panel footer{border-radius:0 0 15px 15px}
+#utility-panel dialog{width:min(510px,94vw);max-width:94vw;background:var(--surface);color:var(--ink);padding:0;border:1px solid var(--line);border-radius:16px}
+#utility-panel form{display:grid;gap:15px;padding:22px}
+#utility-panel form input,#utility-panel form select,#utility-panel textarea{width:100%;font:inherit;color:var(--ink);padding:10px;background:var(--bg);border:1px solid var(--line);border-radius:8px;margin-top:5px;display:block;resize:vertical}
+.foot{justify-content:flex-end}
+#utility-panel [role=alert]{color:#ce425d}
+#utility-panel .empty{padding:26px;border:1px dashed var(--line);border-radius:12px;text-align:center;color:var(--sub)}
+@media(max-width:820px){
+ main{display:block}aside{border:0}#utility-panel nav{display:flex;overflow:auto}
+ #utility-panel nav button{min-width:185px}#utility-panel header span{display:none}
+ #utility-panel .hero p{max-width:100%}#utility-panel .drawing,#utility-panel .row>svg{display:none}
+ .row{padding:12px;gap:6px}#utility-panel .row button{padding:6px 10px}
+}
+.switch{display:flex;gap:4px;flex-wrap:wrap}
+#utility-panel .switch button{padding:9px 12px;color:var(--sub);border-color:transparent;background:transparent}
+#utility-panel .switch [aria-pressed=true]{color:var(--blue);background:var(--tint);border-color:var(--line)}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#utility-panel .machines .pp{color:var(--blue);background:var(--tint);font-weight:600}
+#utility-panel #heading{font-size:21px}
+@media(max-width:520px){#utility-panel .switch button{font-size:13px;padding:7px}.pair{grid-template-columns:1fr}}
+</style>
+<body data-workspace-theme="modern">
+<div id="utility-panel">
+ <header><div><small>ASTIR CMMS &nbsp; / &nbsp; UTILITIES</small><h2>Factory Locations</h2></div>
+ <span>PREVIEW 5.3 &nbsp; · &nbsp; Admin</span><button id="theme">Dark</button></header>
+ <main>
+  <aside><div class="bar"><h3>Τοποθεσίες</h3><b id="total"></b></div>
+   <input type="search" id="search" placeholder="Αναζήτηση τοποθεσίας…" aria-label="Αναζήτηση τοποθεσίας">
+   <nav aria-label="Τοποθεσίες"></nav>
+   <button class="add">＋ New Location</button>
+  </aside>
+  <section>
+   <div class="hero">
+    <svg class="drawing" viewBox="0 0 300 160" aria-hidden="true">
+     <defs><pattern id="grid" width="14" height="14" patternUnits="userSpaceOnUse"><path d="M14 0H0V14" opacity=".18"/></pattern></defs>
+     <rect width="300" height="160" fill="url(#grid)" stroke="none"/>
+     <path d="M15 132H285M35 132V72L90 46V69L148 42V69L207 41V132M164 48L166 17H181L183 44M166 24H181M49 132V94H98V132M55 100H92M55 107H92M55 114H92M55 121H92M116 132V99H143V132M41 78H199M159 93H191V111H159ZM175 93V111M159 102H191M234 132V87Q250 71 266 87V132M234 95H266M234 121H266M207 113H234M250 79V69H222V109H207"/>
+     <path fill="#185284" stroke="#76e3f7" stroke-width="2.5" d="M88 79Q61 50 61 34a27 27 0 1 1 54 0Q115 50 88 79Z"/><circle cx="88" cy="34" r="10" stroke="#76e3f7" stroke-width="2.5"/>
+    </svg>
+    <small id="code"></small><h3 id="place"></h3><p id="desc"></p><button id="rename">Edit Location</button>
+   </div>
+   <div class="title"><div class="switch" role="group" aria-label="Απογραφή τοποθεσίας">
+    <button id="equipment"></button><button id="zones"></button></div>
+    <button class="ut-primary" id="create"></button></div>
+   <div id="areas"></div>
+  </section>
+ </main>
+ <footer>Δοκιμαστικά δεδομένα · Οι αλλαγές μένουν μόνο στη σελίδα. Με F5 επανέρχονται τα αρχικά παραδείγματα.</footer>
+ <dialog aria-labelledby="heading" class="ut-editor">
+  <header><div><small id="context"></small><h2 id="heading"></h2></div><button type="button" aria-label="Κλείσιμο">×</button></header>
+  <form>
+   <label>Ονομασία *<input name="label" required maxlength="160" autofocus></label>
+   <label id="sysLabel">Σύστημα *<select name="sys"></select></label>
+   <div id="equipmentFields">
+    <div class="pair">
+     <label>Τύπος εξοπλισμού *<input name="kind" placeholder="π.χ. Αεροσυμπιεστής"></label>
+     <label>Κατασκευαστής<input name="maker"></label>
+     <label>Model<input name="model"></label>
+     <label>Serial Number<input name="sn"></label>
+    </div>
+    <label style="display:block;margin-top:12px">Περιοχή συντήρησης (προαιρετική)<select name="parentArea"></select></label>
+   </div>
+   <label id="boundsLabel">Όρια περιοχής *<textarea rows="3" name="bounds" placeholder="Από πού ξεκινά και πού τελειώνει η περιοχή;"></textarea></label>
+   <label>Περιγραφή (προαιρετική)<textarea rows="2" name="note"></textarea></label>
+   <span role="alert"></span>
+   <div class="foot"><button type="button">Ακύρωση</button><button type="submit" class="ut-primary">Αποθήκευση</button></div>
+  </form>
+ </dialog>
+</div>
+<script>
+const $=s=>document.querySelector(s), form=$("form"), fields=form.elements, modal=$("dialog");
+const systems=["Compressed Air","Industrial Cooling","Heating","Natural Gas","Air Conditioning"];
+systems.forEach(s=>fields.sys.add(new Option(s,s)));
+const locations=[
+ ["Αεροστάσιο","Air Station · Αεροσυμπιεστές και επεξεργασία πεπιεσμένου αέρα."],
+ ["Litho","Δίκτυα που εξυπηρετούν την παραγωγή Litho."],
+ ["Chiller Station","Χώρος κεντρικής ψύξης παραγωγής."],
+ ["Boiler Room","Λεβητοστάσιο και παροχή φυσικού αερίου."],
+ ["Office Building","Κτίριο διοίκησης και γραφείων."],
+ ["External Area","Εξωτερικοί χώροι εργοστασίου."]
+].map(([label,note],i)=>({label,note,code:code("LOC-",i+1),areas:[],equipment:[]}));
+let current=locations[0],serial=0,machineNo=0,mode="equipment";
+function code(prefix,n){return prefix+String(n).padStart(3,"0")}
+function area(loc,sys,label,bounds){
+ locations[loc].areas.push({label,sys:systems[sys],bounds,note:"",code:code("U-Z-",++serial)});
+}
+area(0,0,"Ξήρανση και φίλτρα","Από την είσοδο του ξηραντή έως την έξοδο των φίλτρων.");
+area(0,0,"Κεντρικός συλλέκτης αέρα","Από την έξοδο των φίλτρων έως τις βάνες των γραμμών παραγωγής.");
+area(1,0,"Δίκτυο πεπιεσμένου αέρα","Από την είσοδο της παροχής Litho έως τις λήψεις των μηχανών.");
+area(1,3,"Δίκτυο φυσικού αερίου","Σωληνώσεις και βάνες διανομής εντός Litho.");
+area(1,1,"Νερό ψύξης μηχανών","Συλλέκτες προσαγωγής και επιστροφής εντός Litho.");
+area(2,1,"Κύκλωμα ψυχρού νερού","Συλλέκτες προσαγωγής και επιστροφής εντός του σταθμού.");
+area(3,2,"Κύκλωμα θέρμανσης","Από τον λέβητα έως τον συλλέκτη θέρμανσης.");
+area(3,3,"Παροχή φυσικού αερίου","Από τη βάνα εισόδου του λεβητοστασίου έως την είσοδο του καυστήρα.");
+area(4,2,"Δίκτυο θέρμανσης","Σωληνώσεις, βάνες και θερμαντικά σώματα γραφείων.");
+function machine(loc,sys,label,kind,model,maker="",parentArea=""){
+ locations[loc].equipment.push({label,kind,model,maker,parentArea,sys:systems[sys],code:code("U-M-",++machineNo),sn:"",note:""});
+}
+machine(0,0,"DSDX 243","Αεροσυμπιεστής","DSDX 243","KAESER");
+machine(0,0,"CSD 125","Αεροσυμπιεστής","CSD 125","KAESER");
+machine(0,0,"TH 371","Ξηραντής","TH 371","KAESER",current.areas[0].code);
+machine(4,4,"AC-01","Κλιματιστική μονάδα","");
+const equipmentIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="15" rx="2"/><path d="M14 4v15M6 9h4M6 12h4M17 8h2M5 19v2M19 19v2"/></svg>';
+const pin='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22S4 14 4 9a8 8 0 1 1 16 0c0 5-8 13-8 13Z"/><circle cx="12" cy="9" r="3"/></svg>';
+const zone='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15M8 8H16V16H8Z"/></svg>';
+function put(parent,tag,text){const node=document.createElement(tag);node.textContent=text;parent.append(node);return node}
+const key=s=>s.trim().replace(/\s+/g," ").toLowerCase();
+function list(){
+ const nav=$("nav");nav.replaceChildren();
+ const results=locations.filter(l=>key(l.code+" "+l.label).includes(key($("#search").value)));
+ $("#total").textContent=results.length;
+ if(!results.length)put(nav,"p","Δεν βρέθηκε τοποθεσία.");
+ for(const l of results){
+   const b=put(nav,"button","");b.innerHTML=pin;
+   const name=put(b,"span",l.label);put(name,"small",l.code+" · "+l.equipment.length+" μηχ. · "+l.areas.length+" περ.");
+   b.setAttribute("aria-current",String(l===current));
+   b.onclick=()=>{current=l;mode=l.equipment.length||!l.areas.length?"equipment":"areas";render()};
+ }
+ nav.querySelector('[aria-current=true]')?.scrollIntoView({block:"nearest",inline:"nearest"});
+}
+function render(){
+ list();
+ $("#code").textContent=current.code;
+ $("#place").textContent=current.label;
+ $("#desc").textContent=current.note;
+ const equipment=mode==="equipment";
+ $("#equipment").textContent="Equipment · "+current.equipment.length;
+ $("#zones").textContent="Maintenance Areas · "+current.areas.length;
+ $("#equipment").setAttribute("aria-pressed",String(equipment));
+ $("#zones").setAttribute("aria-pressed",String(!equipment));
+ $("#create").textContent=equipment?"＋ New Equipment":"＋ New Area";
+ const holder=$("#areas");holder.replaceChildren();
+ if(!current[mode].length)put(holder,"div",equipment?"Δεν έχει καταχωριστεί εξοπλισμός σε αυτή την τοποθεσία.":"Δεν υπάρχουν περιοχές. Με το New Area ορίζεις το σύστημα και τα όρια συντήρησης.").className="empty";
+ for(const a of current[mode]){
+   const row=put(holder,"div","");row.className="row";row.innerHTML=equipment?equipmentIcon:zone;
+   const info=put(row,"div","");put(info,"small",a.code);info.append(a.sys);
+   put(info,"b",a.label);
+   put(info,"p",equipment?[a.kind,a.maker,a.model&&a.model!==a.label?a.model:"",a.sn?"SN "+a.sn:""].filter(Boolean).join(" · "):a.bounds);
+   if(a.note)put(info,"p",a.note);
+   const tags=put(info,"div","");tags.className="machines";
+   if(equipment){
+     const parent=current.areas.find(x=>x.code===a.parentArea);
+     if(parent)put(tags,"span",parent.label);
+     if(a.code==="U-M-001")put(tags,"span","PP · Παράδειγμα προληπτικής συντήρησης").className="pp";
+   }else{
+     const linked=current.equipment.filter(m=>m.parentArea===a.code);
+     for(const m of linked)put(tags,"span",m.label);
+     if(!linked.length)put(tags,"span","Χωρίς συνδεδεμένο μηχάνημα");
+   }
+   put(row,"button","Edit").onclick=()=>openForm(true,a);
+ }
+}
+function openForm(asset,item){
+ const pool=asset?current[mode]:locations;
+ const isArea=asset&&mode==="areas",equipment=asset&&!isArea;
+ $("#heading").textContent=(item?"Edit ":"New ")+(isArea?"Area":equipment?"Equipment":"Location");
+ $("#context").textContent=(asset?current.label:"UTILITIES")+"  /  "+(item?.code||"Αυτόματος κωδικός");
+ fields.label.value=item?.label||"";
+ fields.note.value=item?.note||"";
+ fields.sys.value=item?.sys||pool[0]?.sys||systems[0];
+ fields.sys.disabled=!asset||!!item;
+ $("#equipmentFields").hidden=!equipment;
+ fields.kind.required=equipment;
+ for(const k of ["kind","maker","model","sn"])fields[k].value=item?.[k]||"";
+ fields.parentArea.replaceChildren(new Option("— Χωρίς περιοχή —",""));
+ for(const a of current.areas)fields.parentArea.add(new Option(a.label+" · "+a.sys,a.code));
+ fields.parentArea.value=item?.parentArea||"";
+ fields.bounds.value=item?.bounds||"";
+ fields.bounds.required=isArea;
+ $("#sysLabel").hidden=!asset;
+ $("#boundsLabel").hidden=!isArea;
+ const error=$("[role=alert]");error.textContent="";
+ form.onsubmit=e=>{
+   e.preventDefault();
+   const label=fields.label.value.trim(),bounds=fields.bounds.value.trim(),sys=fields.sys.value;
+   if(!label||(isArea&&!bounds)||(equipment&&!fields.kind.value.trim())){error.textContent="Συμπλήρωσε όλα τα υποχρεωτικά πεδία.";return}
+   const sn=fields.sn.value.trim();
+   if(equipment&&sn&&locations.some(l=>l.equipment.some(x=>x!==item&&key(x.sn)===key(sn)))){
+     error.textContent="Ο σειριακός αριθμός χρησιμοποιείται ήδη.";return
+   }
+   const records=asset?[...current.equipment,...current.areas]:locations;
+   if(records.some(x=>x!==item&&key(x.label)===key(label)&&(!asset||x.sys===sys))){
+     error.textContent="Υπάρχει ήδη αυτή η ονομασία.";return
+   }
+   const row=item||(isArea?{code:code("U-Z-",++serial)}:equipment?{code:code("U-M-",++machineNo)}:{code:code("LOC-",locations.length+1),areas:[],equipment:[]});
+   if(equipment)Object.assign(row,{sys,sn,kind:fields.kind.value.trim(),maker:fields.maker.value.trim(),model:fields.model.value.trim(),parentArea:fields.parentArea.value});
+   Object.assign(row,{label,note:fields.note.value.trim()},isArea?{bounds,sys}:{});
+   if(!item)pool.push(row);
+   if(!asset){current=row;if(!item)mode="equipment"}
+   modal.close();$("#search").value="";render();
+   if(asset&&!item)$("#areas").lastChild.scrollIntoView({block:"nearest"});
+ };
+ modal.showModal();
+}
+$("#search").oninput=list;
+$("#equipment").onclick=()=>{mode="equipment";render()};
+$("#zones").onclick=()=>{mode="areas";render()};
+$(".add").onclick=()=>openForm(false);
+$("#rename").onclick=()=>openForm(false,current);
+$("#create").onclick=()=>openForm(true);
+for(const b of modal.querySelectorAll("[type=button]"))b.onclick=()=>modal.close();
+$("#theme").onclick=()=>{
+ const dark=document.body.dataset.workspaceTheme==="modern";
+ document.body.dataset.workspaceTheme=dark?"classic":"modern";
+ $("#theme").textContent=dark?"Modern":"Dark";
+};
+render();
+</script>
+</body></html>

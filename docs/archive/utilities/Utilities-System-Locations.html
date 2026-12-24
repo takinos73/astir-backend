@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="el">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="connect-src 'none'; form-action 'none'">
+<title>ASTIR CMMS · System Locations · Preview 5.3</title>
+<link rel="stylesheet" href="../../../frontend/css/utilities.css">
+<style>
+body{background:#dce7f3;margin:0;padding:2vh 0}
+body[data-workspace-theme=classic]{background:#090f19}
+#utility-panel{max-height:none;overflow:visible;--soft:color-mix(in srgb,var(--bg) 72%,var(--surface))}
+#utility-panel header{border-radius:15px 15px 0 0}
+#utility-panel header button{font-size:14px}
+#utility-panel footer{border-radius:0 0 15px 15px}
+#utility-panel nav .ut-back{justify-content:center;border-color:var(--line)}
+#utility-panel .ut-kinds{flex-wrap:wrap;row-gap:0}
+#utility-panel .ut-hero{padding-top:17px;padding-bottom:17px}
+#utility-panel .ut-hero h3{margin-top:3px}
+#utility-panel .ut-hero p{margin-bottom:10px}
+.line,.action,.place,.heading{display:flex;align-items:center;gap:12px}
+.action,.heading{justify-content:space-between;flex-wrap:wrap;padding:16px 20px}
+#utility-panel .heading h3{margin:0 0 4px;font-size:17px}
+.hint{color:var(--sub);font-size:13px}
+#utility-panel .action{background:var(--soft);border-top:1px solid var(--line);padding:12px 20px}
+#utility-panel button:disabled{opacity:.52;cursor:not-allowed}
+.line{border-top:1px solid var(--line);padding:13px 20px;justify-content:space-between;flex-wrap:wrap}
+.place{min-width:0;flex:1;overflow-wrap:anywhere}
+.place b,.place .hint{display:block}
+#utility-panel .place svg{color:var(--blue)}
+#utility-panel .badge{font-size:12px;letter-spacing:0;border-radius:6px;padding:4px 9px;background:var(--bg);color:var(--sub);font-weight:600}
+#utility-panel .yes{color:#087355;background:#def6eb}
+#utility-panel .pending{color:#914800;background:#fff0d0}
+#utility-panel .line button{min-width:119px;min-height:34px;padding:6px 12px;font-size:13px}
+#utility-panel .locked{color:var(--sub);min-width:119px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px}
+#utility-panel .locked svg{width:16px}
+#utility-panel .changed{background:var(--tint)}
+#utility-panel dialog{width:min(540px,94vw);max-width:94vw;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:0}
+#utility-panel dialog h2{font-size:20px}
+#utility-panel form{display:grid;gap:15px;padding:18px 22px}
+#utility-panel form :is(input,textarea,select){width:100%;margin-top:5px;display:block}
+#utility-panel form textarea{resize:vertical}
+#utility-panel .scroll{overflow:auto;max-height:62vh}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{padding:12px 8px;text-align:center;border-bottom:1px solid var(--line)}
+th{background:var(--bg);position:sticky;top:0}
+th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:var(--surface)}
+th:first-child{z-index:2}
+#utility-panel table button{font-size:17px;padding:4px;min-width:40px}
+#utility-panel table .yes{border-color:#a6ddc9}
+#utility-panel #matrix{width:min(940px,94vw)}
+#utility-panel #note{padding:0 20px 10px;color:var(--blue)}
+#note:empty{display:none}
+#utility-panel .warning{color:#9e4f00;background:#fff0d0;padding:10px 12px;border-radius:8px}
+@media(max-width:680px){
+ #utility-panel header span{display:none}
+ #utility-panel .ut-kinds{gap:0 12px;padding:0 10px}
+ #utility-panel .ut-kinds button{font-size:12px;padding:11px 0}
+ .line,.heading,#utility-panel .action{padding:12px}
+ .place{flex-basis:100%}
+ #utility-panel .ut-metrics{flex-wrap:wrap}
+ #utility-panel nav button.ut-back{padding:8px}
+ #utility-panel .ut-detail nav{flex-wrap:wrap}
+ #utility-panel .ut-detail nav select{min-width:146px}
+}
+</style>
+<body data-workspace-theme="modern">
+<div id="utility-panel" class="ut-expanded">
+<header><div><small>ASTIR CMMS &nbsp; / &nbsp; UTILITIES</small><h2>System View</h2></div><span>PREVIEW 5.3 · Admin</span><button id="theme">Dark</button></header>
+<section class="ut-detail">
+<nav><button class="ut-back" id="overview">▦ &nbsp; Matrix</button><select aria-label="Σύστημα" id="jump"></select><div class="ut-choices"></div></nav>
+<div class="ut-main">
+<div class="ut-hero"></div>
+<div class="ut-inventory">
+<div class="ut-kinds"><button>Locations</button><button>Equipment</button><button>Maintenance Areas</button><button>History</button></div>
+<div class="heading"><div><h3 id="title"></h3><div class="hint" id="intro"></div></div><button class="ut-primary" id="add"></button></div>
+<div id="note" role="status"></div>
+<div id="rows"></div>
+<div class="action" id="actions"><div class="hint" id="summary"></div><div><button id="reset">Ακύρωση</button> <button class="ut-primary" id="save">Αποθήκευση</button></div></div>
+</div></div>
+</section>
+<footer>Τοπική προεπισκόπηση · Οι συσχετίσεις και οι εγγραφές είναι ενδεικτικές. Με F5 επανέρχονται τα αρχικά δεδομένα.</footer>
+<dialog id="matrix"><header><div><small>UTILITIES</small><h2>Systems × Locations</h2></div><button aria-label="Κλείσιμο">×</button></header><div class="scroll"><table></table></div><footer>✓ Εγκεκριμένη σύνδεση &nbsp; · &nbsp; — Χωρίς σύνδεση &nbsp; · &nbsp; Επίλεξε κελί για να ανοίξεις το αντίστοιχο σύστημα.</footer></dialog>
+<dialog id="editor" class="ut-editor"><header><div><small id="context"></small><h2 id="caption"></h2></div><button aria-label="Κλείσιμο">×</button></header>
+<form><label>Εγκεκριμένη τοποθεσία *<select name="location" required></select></label>
+<label>Ονομασία *<input name="label" required maxlength="160"></label>
+<label id="kind">Τύπος εξοπλισμού *<input name="equipmentType"></label>
+<label id="boundary">Όρια περιοχής *<textarea rows="3" name="bounds" placeholder="Από … έως …"></textarea></label>
+<div class="hint">Το σύστημα είναι σταθερό. Η δοκιμαστική εγγραφή δεσμεύει τη σύνδεση με την τοποθεσία.</div>
+<div role="alert" id="error"></div><button class="ut-primary">Δοκιμαστική καταχώριση</button></form></dialog>
+</div>
+<script>
+  const paths={
+   air:'M2 8h13a3 3 0 1 0-3-3M2 12h17a3 3 0 1 1-3 3M2 16h6a3 3 0 1 1-3 3',
+   cold:'M12 2v20M3 7l18 10M3 17 21 7M9 4l3 3 3-3M9 20l3-3 3 3M3 11l4-2-1-4M18 19l-1-4 4-2M3 13l4 2-1 4M18 5l-1 4 4 2',
+   hot:'M12 2c1 6-8 9-7 14a7 7 0 0 0 14-2q0-4-4-7l-1 4q-3-2-2-9ZM12 14q-6 7 0 7t0-7',
+   gas:'M2 8h20v8H2zM5 6v12M19 6v12M9 8V5h6v3M12 5V2M9 2h6',
+   ac:'M2 4h20v10H2zM5 11h14M7 17l-2 3M12 17v4M17 17l2 3',
+   box:'M2 5h20v14H2zM5 8h8v8H5zm11 0h3m-3 4h3m-3 3h3M5 19v2m14-2v2',
+   area:'M2 9V3h6m8 0h6v6m0 6v6h-6m-8 0H2v-6M7 8h10v8H7z',
+   dry:'M5 6a3 3 0 0 1 6 0v12a3 3 0 0 1-6 0zM14 6a3 3 0 0 1 6 0v12a3 3 0 0 1-6 0zM2 10h3m6 0h3m6 0h2'
+  };
+  const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+paths[k]+'"/></svg>';
+  const blueprint=`<svg class="art" viewBox="0 0 380 200" stroke-width="1.6" aria-hidden="true">
+  <path d="M8 172h360M13 180h345M26 160h187v11H26zM31 49h177v111H31zM31 49l24-14h176l-23 14v111l23-15V35M208 156l23-14M44 161v10m148-10v10M148 49v111M64 49v111M58 67v74M39 59h12v8H39zM157 61h41v28h-41zM162 66h31v13h-31zM162 84h3m4 0h3m4 0h3M157 103h41v43h-41zM78 60h56v85H78z"/>
+  <g stroke-width="1">${Array.from({length:14},(_,i)=>'<path d="M83 '+(67+i*5.5)+'h46"/>').join('')}${Array.from({length:6},(_,i)=>'<path d="M162 '+(110+i*6)+'h30"/>').join('')}</g>
+  <path d="M232 72h13V24h78v17M232 77h18V29h68v12M313 41h15v6h-15zM287 64q0-18 34-18t34 18v75q0 18-34 18t-34-18zM287 64h68m-68 75h68m-60 12v20h10v-16m32 0v16h10v-20M315 158v7h12M288 94h-18v39h-38M288 99h-13v39h-43M321 76v12m-5-7h10"/>
+  <circle cx="321" cy="82" r="13"/><path d="M15 49v110m-5-110h12m-12 110h12M32 20h176m-176-4v8m176-8v8" opacity=".6" stroke-dasharray="4 3"/></svg>`;
+  const symbol = code => ({
+    "U-SYS-001":"air", "U-SYS-002":"cold", "U-SYS-003":"hot",
+    "U-SYS-004":"gas", "U-SYS-005":"ac"
+  })[code] || "box";
+
+const $=s=>document.querySelector(s);
+const sites=["Αεροστάσιο","Litho","Crown","Γραφεία","Λεβητοστάσιο","Chiller Station","Εξωτερικός χώρος"];
+const systems=[
+ ["Compressed Air","Αεροσυμπιεστές, ξηραντές, αεροφυλάκια και δίκτυο διανομής πεπιεσμένου αέρα.",[0,1,2]],
+ ["Industrial Cooling","Κεντρικά chillers για την ψύξη της παραγωγής.",[1,2,5]],
+ ["Heating","Θέρμανση και καυστήρας φυσικού αερίου.",[3,4]],
+ ["Natural Gas","Δίκτυο διανομής φυσικού αερίου.",[1,2,4,6]],
+ ["Air Conditioning","Κλιματισμός γραφείων.",[3]]
+].map(([name,description,links],i)=>({name,description,links:new Set(links),code:"U-SYS-00"+(i+1),items:[],events:[]}));
+const pin='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22S4 14 4 9a8 8 0 1 1 16 0c0 5-8 13-8 13Z"/><circle cx="12" cy="9" r="3"/></svg>';
+const lock='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 15v2"/></svg>';
+function record(s,site,type,name,info){systems[s].items.push({site,type,name,info})}
+record(0,0,1,"DSDX 243","Αεροσυμπιεστής");
+record(0,0,1,"TH 371","Ξηραντής");
+record(0,0,2,"Συλλέκτης αέρα","Από τα φίλτρα έως τις βάνες διανομής");
+record(0,1,2,"Δίκτυο αέρα Litho","Από την είσοδο της παροχής έως τις λήψεις των μηχανών");
+record(1,5,1,"Chiller 01","Ψύκτης νερού");
+record(2,4,1,"Καυστήρας","Καυστήρας θέρμανσης");
+record(3,1,2,"Δίκτυο Φ.Α. Litho","Από τη βάνα εισόδου έως τις καταναλώσεις");
+record(4,3,1,"AC-01","Κλιματιστική μονάδα");
+const tabs=[...document.querySelectorAll(".ut-kinds button")],matrix=$("#matrix"),editor=$("#editor"),form=$("form"),f=form.elements;
+let sys=systems[0],tab=0,draft=new Set(sys.links);
+function put(parent,tag,text){const e=document.createElement(tag);e.textContent=text;parent.append(e);return e}
+function changes(){return sites.map((_,i)=>i).filter(i=>sys.links.has(i)!==draft.has(i))}
+function busy(i){return sys.items.some(r=>r.site===i)}
+function go(next,kind=0){
+ if(changes().length&&!confirm("Υπάρχουν μη αποθηκευμένες αλλαγές. Να απορριφθούν;")){$("#jump").value=sys.code;return false}
+ sys=next;draft=new Set(sys.links);tab=kind;render();return true
+}
+function line(name,desc,art){
+ const row=put($("#rows"),"div","");row.className="line";
+ const place=put(row,"div","");place.className="place";place.innerHTML=art;
+ const text=put(place,"div","");put(text,"b",name);put(text,"span",desc).className="hint";return row
+}
+function render(message=""){
+ $("#note").textContent=message;
+ $("#jump").value=sys.code;
+ [...$(".ut-choices").children].forEach((b,i)=>b.setAttribute("aria-pressed",systems[i]===sys));
+ tabs.forEach((b,i)=>b.setAttribute("aria-pressed",i===tab));
+ const hero=$(".ut-hero");hero.replaceChildren();
+ put(hero,"small",sys.code);put(hero,"h3",sys.name);put(hero,"p",sys.description);
+ const metrics=put(hero,"div","");metrics.className="ut-metrics";
+ for(const [count,label] of [[sys.links.size,"Τοποθεσίες"],[sys.items.filter(x=>x.type===1).length,"Equipment"],[sys.items.filter(x=>x.type===2).length,"Areas"]]){
+ const span=put(metrics,"span","");put(span,"b",count);span.append(" "+label)}
+ hero.insertAdjacentHTML("beforeend",sys===systems[0]?blueprint:icon(symbol(sys.code)));
+ $("#rows").replaceChildren();
+ $("#title").textContent=["Συσχετίσεις τοποθεσιών","Μηχανήματα","Περιοχές συντήρησης","Ιστορικό προεπισκόπησης"][tab];
+ $("#intro").textContent=["Η αποσύνδεση κλειδώνει όταν υπάρχουν ενεργά μηχανήματα ή περιοχές.","Καταχώριση μόνο σε εγκεκριμένες τοποθεσίες.","Κάθε περιοχή ανήκει σε ένα σύστημα και μία εγκεκριμένη τοποθεσία.","Αλλαγές αυτής της δοκιμής για το επιλεγμένο σύστημα."][tab];
+ const add=$("#add");add.hidden=tab===0||tab===3;add.disabled=!sys.links.size;add.textContent=tab===1?"＋ New Equipment":"＋ New Area";
+ $("#actions").hidden=tab!==0;
+ if(tab===0){
+   const diff=changes();
+   $("#reset").disabled=$("#save").disabled=!diff.length;
+   $("#summary").textContent=diff.length?"Προς αποθήκευση  "+diff.map(i=>(draft.has(i)?"+ ":"− ")+sites[i]).join("  ·  "):"Εγκεκριμένες τοποθεσίες  "+sys.links.size+" / "+sites.length;
+   sites.forEach((site,i)=>{
+     const items=sys.items.filter(x=>x.site===i),n=items.filter(x=>x.type===1).length;
+     const row=line(site,"LOC-00"+(i+1)+(items.length?"   ·   Equipment "+n+"   /   Areas "+(items.length-n):""),pin);
+     row.id="site"+i;
+     const linked=draft.has(i),changed=diff.includes(i);
+     if(changed)row.classList.add("changed");
+     put(row,"small",changed?(linked?"Προς σύνδεση":"Προς αφαίρεση"):linked?"✓ Εγκεκριμένη":"Χωρίς σύνδεση").className="badge "+(changed?"pending":linked?"yes":"");
+     if(busy(i)){
+       const tag=put(row,"span","");tag.className="locked";tag.innerHTML=lock+" Σε χρήση";
+     }else{
+       const b=put(row,"button",changed?"Αναίρεση":linked?"Αποσύνδεση":"＋ Σύνδεση");
+       b.onclick=()=>{if(linked)draft.delete(i);else draft.add(i);render();$("#site"+i+" button").focus({preventScroll:true})};
+     }
+   });
+ }else if(tab===3){
+   for(const event of sys.events)line(event.title,event.time+" · Admin",icon("area"));
+ }else{
+   for(const item of sys.items.filter(x=>x.type===tab))line(item.name,sites[item.site]+" · "+item.info,icon(tab===1?"box":"area"));
+ }
+ if(!$("#rows").children.length)put($("#rows"),"div",!sys.links.size&&tab!==3?"Έγκρινε πρώτα μια τοποθεσία από την καρτέλα Locations.":"Δεν υπάρχουν καταχωρίσεις.").className="ut-message";
+}
+function log(title){sys.events.unshift({title,time:new Date().toLocaleTimeString("el-GR")})}
+$("#save").onclick=()=>{
+ const diff=changes();
+ if(diff.some(i=>busy(i)&&!draft.has(i)))return render("Η σύνδεση χρησιμοποιείται.");
+ for(const i of diff)log((draft.has(i)?"Σύνδεση · ":"Αποσύνδεση · ")+sites[i]);
+ sys.links=new Set(draft);render("Οι αλλαγές αποθηκεύτηκαν στην προεπισκόπηση.");
+};
+$("#reset").onclick=()=>{draft=new Set(sys.links);render()};
+$("#add").onclick=()=>{
+ form.reset();$("#error").textContent="";
+ $("#context").textContent=sys.code+" · "+sys.name;$("#caption").textContent=tab===1?"New Equipment":"New Area";
+ $("#kind").hidden=tab!==1;$("#boundary").hidden=tab!==2;
+ f.equipmentType.required=tab===1;f.bounds.required=tab===2;
+ f.location.replaceChildren(new Option("Επιλογή τοποθεσίας",""));
+ sites.forEach((name,i)=>{if(sys.links.has(i))f.location.add(new Option(name,i))});
+ editor.showModal();
+};
+form.onsubmit=e=>{
+ e.preventDefault();
+ const site=Number(f.location.value),name=f.label.value.trim(),info=(tab===1?f.equipmentType:f.bounds).value.trim();
+ const key=v=>v.replace(/\s+/g," ").toLowerCase();
+ const fail=text=>$("#error").textContent=text;
+ if(!f.location.value||!sys.links.has(site))return fail("Η τοποθεσία δεν είναι εγκεκριμένη.");
+ if(!name||!info)return fail("Συμπλήρωσε όλα τα πεδία.");
+ if(sys.items.some(x=>x.site===site&&key(x.name)===key(name)))return fail("Υπάρχει ήδη αυτή η ονομασία.");
+ sys.items.push({site,name,type:tab,info});log(name+" · "+sites[site]);editor.close();render("Η σύνδεση με την τοποθεσία είναι πλέον σε χρήση.");
+};
+$("#overview").onclick=()=>{
+ const table=$("table");table.replaceChildren();
+ const head=put(table,"tr","");put(head,"th","Τοποθεσία");systems.forEach(s=>put(head,"th",s.name));
+ sites.forEach((name,i)=>{
+   const row=put(table,"tr","");put(row,"td",name);
+   for(const s of systems){
+     const linked=s.links.has(i),button=put(put(row,"td",""),"button",linked?"✓":"—");
+     button.className=linked?"yes":"";
+     button.title=name+" · "+s.name;
+     button.onclick=()=>{matrix.close();if(go(s)){const target=$("#site"+i);target.scrollIntoView({block:"center"});target.animate([{background:"var(--tint)"},{background:"transparent"}],1300)}};
+   }
+ });
+ matrix.showModal();
+};
+for(const d of [matrix,editor])d.querySelector("header button").onclick=()=>d.close();
+tabs.forEach((b,i)=>b.onclick=()=>{if(tab!==i)go(sys,i)});
+systems.forEach(s=>{
+ $("#jump").add(new Option(s.name,s.code));
+ const b=put($(".ut-choices"),"button","");b.innerHTML=icon(symbol(s.code));put(b,"span",s.name);
+ b.onclick=()=>{if(s!==sys)go(s)};
+});
+$("#jump").onchange=e=>go(systems.find(s=>s.code===e.target.value));
+$("#theme").onclick=()=>{
+ const dark=document.body.dataset.workspaceTheme==="modern";
+ document.body.dataset.workspaceTheme=dark?"classic":"modern";$("#theme").textContent=dark?"Modern":"Dark";
+};
+render();
+</script>
+</body></html>
