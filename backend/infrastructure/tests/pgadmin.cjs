@@ -54,7 +54,7 @@ async function run(testSystems=false){
    await flags(verify,12);
    await assert.rejects(exec(seed),/Unexpected registry seed data/);
    await assert.rejects(exec(down),/Registry contains data/);
-   if(testSystems==='reader'){
+   if(testSystems==='reader'||testSystems==='mapping'){
      const setup=read('pgadmin/040_reader.up.sql');
      const check=read('pgadmin/041_reader.verify.sql');
      await exec(setup);
@@ -134,6 +134,75 @@ async function run(testSystems=false){
      assert.equal((await rows(writerCheck)).find(r=>r.check_name==='astir_utilities_writer').writer_login,false);
      await exec('ALTER ROLE astir_utilities_writer LOGIN');
      await flags(writerCheck,16);
+     if(testSystems==='mapping'){
+       const up=inventory('057_mapping.up.sql'), down=inventory('057_mapping.down.sql');
+       const verify=inventory('058_mapping.verify.sql');
+       const admin='RESET SESSION AUTHORIZATION; SET SESSION AUTHORIZATION astir_cmms_prod; SET ROLE astircmms_user';
+       const asRole=role=>exec('RESET SESSION AUTHORIZATION; SET SESSION AUTHORIZATION '+role);
+       const preflight=async expected=>{
+         await asRole('astir_infra_inspector');
+         await exec('BEGIN READ ONLY');
+         const sql=inventory('057_mapping.preflight.sql').replace("current_database()='astircmms'","current_database()='"+dbname+"'");
+         assert.equal((await rows(sql))[0].flag,expected);
+         await exec('ROLLBACK');
+         await exec(admin);
+       };
+       const {mappingSQL,applyMappingSQL}=await import('../mapping.js');
+       const system=list[0].code,otherSystem=list[3].code;
+       const apply=async(op,data,code=system)=>(await db.query(applyMappingSQL,[code,op,data,'technician:42'])).rows[0].code;
+       await preflight('REVIEW');
+       await assert.rejects(exec(up),{code:'23503'});
+       await flags(writerCheck,16);
+       await exec("RESET SESSION AUTHORIZATION; SET ROLE astir_infra_owner; UPDATE infrastructure.assets SET archived_at=now() WHERE kind='EQUIPMENT'; UPDATE infrastructure.assets SET archived_at=now() WHERE kind='AREA'; RESET ROLE");
+       await exec(admin);
+       await preflight('OK');
+       await exec(up);
+       await preflight('REVIEW');
+       await flags(verify,18);
+       await exec(down);
+       await flags(writerCheck,16);
+       await exec(up);
+       await exec('RESET SESSION AUTHORIZATION; SET ROLE astir_infra_owner');
+       await assert.rejects(exec(`INSERT INTO infrastructure.assets(system_id,location_id,kind,name,bounds)
+         SELECT s.id,l.id,'AREA','Unapproved','X' FROM infrastructure.systems s CROSS JOIN infrastructure.locations l
+         WHERE s.name='Compressed Air' LIMIT 1`),{code:'23503'});
+       for(const role of ['astir_infra_inspector','astir_utilities_reader']){
+         await asRole(role);
+         await assert.rejects(apply('LOCATION',{name:'Blocked'}),{code:'42501'});
+       }
+       await asRole('astir_utilities_writer');
+       await assert.rejects(exec("SELECT * FROM infrastructure.system_locations"),{code:'42501'});
+       const air=await apply('LOCATION',{name:'Air Station'});
+       const litho=await apply('LOCATION',{name:'Litho'});
+       const area={location:litho,name:'Network',bounds:'In to out'};
+       await assert.rejects(apply('AREA',area),{code:'P5301'});
+       const links=(previous,locations,system)=>apply('LINKS',{previous,locations},system);
+       await links([],[air,litho]);
+       await links([],[litho],otherSystem);
+       await assert.rejects(links([],[air]),{code:'P5201'});
+       await links([air,litho],[litho]);
+       await links([litho],[air,litho]);
+       const zone=await apply('AREA',area);
+       const equipment={name:'DSDX',location:air,equipmentType:'Compressor'};
+       await assert.rejects(apply('EQUIPMENT',{...equipment,area:zone}),{code:'P5301'});
+       await apply('EQUIPMENT',equipment);
+       await assert.rejects(links([air,litho],[air]),{code:'23503'});
+       await assert.rejects(links([air,litho],[litho]),{code:'23503'});
+       await asRole('astir_utilities_reader');
+       const snapshot=(await rows(mappingSQL))[0];
+       const first=snapshot.systems[system];
+       assert.equal(first.links[air].equipment,1);
+       assert.equal(first.links[litho].areas,1);
+       assert.equal(first.history.filter(h=>h.actor_ref==='technician:42').length,6);
+       assert.equal(first.history.filter(h=>h.entity_type==='system_locations').length,4);
+       assert.ok(snapshot.systems[otherSystem].links[litho]);
+       await exec(admin);
+       await assert.rejects(exec(down),/Mapping history exists/);
+       await flags(verify,18);
+       assert.equal(await scalar('SELECT count(*)::int FROM public.assets WHERE id=42'),1);
+       console.log('PASS mapping, guarded install and removal, many-to-many, FK, audit, access and stale edits');
+       return;
+     }
      const {saveSystemSQL}=await import('../utilities.js');
      const save=(code=null,name='Water',description=null,previous=null)=>db.query(saveSystemSQL,
        [code,name,description,previous,null,'technician:42']);
@@ -208,4 +277,4 @@ async function run(testSystems=false){
    console.log('PASS populated rollback refused, data and original grants retained');
  }finally{await db.close();}
 }
-run().then(()=>run(true)).then(()=>run('reader')).catch(e=>{console.error(e.message,e.code,e.hint,e.where?.slice(-500),e.position);process.exitCode=1;});
+run().then(()=>run(true)).then(()=>run('reader')).then(()=>run('mapping')).catch(e=>{console.error(e.message,e.code,e.hint,e.where?.slice(-500),e.position);process.exitCode=1;});

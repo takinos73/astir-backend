@@ -90,4 +90,5 @@ ${after}
 REVOKE USAGE ON SCHEMA infrastructure FROM ${role} RESTRICT;`,
     cleanup:`DROP ROLE ${role};`,after:previous
   }));
+  require('./mapping.cjs')({bundle,output,previous:after});
 };
