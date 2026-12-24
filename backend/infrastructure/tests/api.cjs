@@ -2,7 +2,7 @@ const assert = require("node:assert/strict");
 const express = require("express");
 const {once} = require("node:events");
 async function run(){
- const {mountUtilities,readerConfig,systemsSQL,systemAssetsSQL} = await import("../utilities.js");
+ const {mountUtilities,readerConfig,systemsSQL,systemAssetsSQL,saveSystemSQL} = await import("../utilities.js");
  const env={UTILITIES_ENABLED:"true", UTILITIES_DATABASE_URL:"postgres://astir_utilities_reader:mock@example.invalid/astircmms"};
  const app=express();
  assert.equal(mountUtilities(app,{},{}),null);
@@ -51,5 +51,45 @@ async function run(){
    assert.equal(reads,2);
    console.log("PASS API disabled by default, identity, authorization, read-only, outage, role change and logout");
  }finally{server.close();}
+ const writeApp=express();
+ writeApp.use(express.json());
+ const writeEnv={...env,UTILITIES_SYSTEM_WRITES:"true",UTILITIES_WRITER_DATABASE_URL:env.UTILITIES_DATABASE_URL.replace("_reader","_writer")};
+ let calls=0;
+ admin=true;
+ const writer=mountUtilities(writeApp,{async query(){return {rowCount:admin?1:0}}},writeEnv,
+   async config=>({on(){},async query(sql,args){
+     if(sql===systemsSQL) return {rows:[]};
+     assert.equal(config.user,"astir_utilities_writer");
+     assert.equal(sql,saveSystemSQL);
+     assert.equal(args[5],"technician:42");
+     calls++;
+     if(args[1]==="Taken")throw {code:"23505",constraint:"systems_name_uq"};
+     if(args[1]==="Stale")throw {code:"P5201"};
+     if(args[0])assert.deepEqual(args.slice(3,5),["Water",null]);
+     return {rows:[{code:args[0]||"U-SYS-006"}]};
+   }}));
+ const live=writeApp.listen(0,"127.0.0.1");
+ try{
+   await once(live,"listening");
+   const url="http://127.0.0.1:"+live.address().port+"/api/utilities/systems";
+   const token=writer.issue(42).utilitiesToken;
+   const payload={name:"Water",description:""};
+   const send=(data,path="",auth=token)=>fetch(url+path,{method:path?"PATCH":"POST",
+     headers:{Authorization:"Bearer "+auth,"Content-Type":"application/json"},body:JSON.stringify(data)});
+   assert.equal((await send(payload,"","fake")).status,401);
+   assert.equal((await send({...payload,actor:"fake"})).status,400);
+   assert.equal((await send(payload,"/U-SYS-006")).status,400);
+   assert.equal((await send(payload,"/F-SYS-003")).status,400);
+   assert.equal(calls,0);
+   assert.equal((await send(payload)).status,201);
+   assert.equal((await send({...payload,name:"Taken"})).status,409);
+   const patch={...payload,previous:{name:"Water",description:null},name:"New"};
+   assert.equal((await send(patch,"/U-SYS-006")).status,200);
+   assert.equal((await send({...patch,name:"Stale"},"/U-SYS-006")).status,409);
+   admin=false;
+   assert.equal((await send(payload)).status,403);
+   assert.equal(calls,4);
+   console.log("PASS writer authorization, actor binding, input validation, create, edit and conflicts");
+ }finally{live.close();}
 }
 run().catch(e=>{console.error(e);process.exitCode=1;});

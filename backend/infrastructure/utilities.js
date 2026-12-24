@@ -1,6 +1,19 @@
 import { randomBytes } from "node:crypto";
 
 const READER = "astir_utilities_reader";
+const WRITER = "astir_utilities_writer";
+export const saveSystemSQL = "SELECT infrastructure.save_utility_system($1,$2,$3,$4,$5,$6) AS code";
+
+function systemValues(body, code, id) {
+  const {name,description,previous} = body || {};
+  const valid = (value,max) => typeof value === "string" && value.length <= max && !value.includes("\0");
+  if (!valid(name,160) || !name.trim() || !valid(description,2000) ||
+      Object.keys(body).some(k => !["name","description",...(code ? ["previous"] : [])].includes(k))) return null;
+  if (code && (typeof previous?.name !== "string" ||
+      !(previous.description === null || typeof previous.description === "string"))) return null;
+  return [code ?? null,name.trim().replace(/\s+/g," "),description.trim() || null,
+    previous?.name ?? null,previous?.description ?? null,"technician:" + id];
+}
 const TTL = 60 * 60 * 1000;
 
 // Never print raw driver messages, connection settings, SQL, tokens or stacks.
@@ -52,15 +65,19 @@ export const systemAssetsSQL = `
 
 export function readerConfig(env) {
   if (env.UTILITIES_ENABLED !== "true" || !env.UTILITIES_DATABASE_URL) return null;
+  return connection(env.UTILITIES_DATABASE_URL, READER);
+}
+
+function connection(value, role) {
   try {
-    const url = new URL(env.UTILITIES_DATABASE_URL);
-    if (!["postgres:", "postgresql:"].includes(url.protocol) || url.username !== READER ||
+    const url = new URL(value);
+    if (!["postgres:", "postgresql:"].includes(url.protocol) || url.username !== role ||
         !url.password || !url.hostname || url.search || url.hash || url.pathname !== "/astircmms") return null;
     return {
       host: url.hostname, port: Number(url.port || 5432), database: "astircmms",
-      user: READER, password: decodeURIComponent(url.password),
-      ssl: { rejectUnauthorized: true }, application_name: "astir-utilities",
-      options: "-c default_transaction_read_only=on -c search_path=pg_catalog",
+      user: role, password: decodeURIComponent(url.password),
+      ssl: { rejectUnauthorized: true }, application_name: role === READER ? "astir-utilities" : "astir-utilities-writer",
+      options: role === READER ? "-c default_transaction_read_only=on -c search_path=pg_catalog" : "-c search_path=pg_catalog",
       max: 2, connectionTimeoutMillis: 3500, idleTimeoutMillis: 15000,
       statement_timeout: 4000, query_timeout: 5500
     };
@@ -74,9 +91,16 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
   const config = readerConfig(env);
   if (!config) return null;
   const sessions = new Map();
-  let reader;
+  let reader, writer;
+  const candidate = env.UTILITIES_SYSTEM_WRITES === "true" && connection(env.UTILITIES_WRITER_DATABASE_URL, WRITER);
+  const writable = !!candidate && candidate.host === config.host && candidate.port === config.port;
   const route = "/api/utilities/systems";
-  app.get([route, route + "/:code/assets"], async (req, res) => {
+  app.get([route, route + "/:code/assets"], handle);
+  if (writable) {
+    app.post(route, handle);
+    app.patch(route + "/:code", handle);
+  }
+  async function handle(req, res) {
     res.set("Cache-Control", "private, no-store");
     const token = /^Bearer ([a-f0-9]{64})$/.exec(req.get("authorization") || "")?.[1];
     const session = sessions.get(token);
@@ -101,6 +125,20 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
         sessions.delete(token);
         return res.status(403).json({ error: "Admin only" });
       }
+      if (req.method === "POST" || req.method === "PATCH") {
+        const values = systemValues(req.body,code,session.id);
+        if (!values || !req.is("application/json")) return res.status(400).json({error:"Invalid fields"});
+        stage = "writer_init";
+        writer ??= makePool(candidate).then(pool => {
+          pool.on("error", error => logFailure("writer_idle",error));
+          return pool;
+        }).catch(error => { writer = undefined; throw error; });
+        const pool = await writer;
+        if (sessions.get(token) !== session || session.expiry <= Date.now()) return res.sendStatus(401);
+        stage = "system_save";
+        const { rows } = await pool.query(saveSystemSQL,values);
+        return res.status(code ? 200 : 201).json({code:rows[0].code});
+      }
       stage = "reader_init";
       reader ??= makePool(config).then(pool => {
         pool.on("error", error => logFailure("reader_idle", error));
@@ -115,12 +153,17 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
       stage = "reader_query";
       const { rows } = await pool.query(systemsSQL);
       stage = "response";
-      return res.json({ systems: rows });
+      return res.json({ systems: rows, canManageSystems: writable });
     } catch (error) {
+      if (stage === "system_save") {
+        if (error.code === "23505" && error.constraint === "systems_name_uq") return res.status(409).json({error:"duplicate"});
+        if (error.code === "P5201") return res.status(409).json({error:"stale"});
+        if (error.code === "22023") return res.status(400).json({error:"Invalid fields"});
+      }
       logFailure(stage, error, started);
       return res.status(503).json({ error: "Utilities unavailable" });
     }
-  });
+  }
   app.delete("/api/utilities/session", (req, res) => {
     const token = /^Bearer ([a-f0-9]{64})$/.exec(req.get("authorization") || "")?.[1];
     sessions.delete(token);

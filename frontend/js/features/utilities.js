@@ -1,5 +1,5 @@
 // The preview and the authenticated workspace use the same presentation.
-function createUtilitiesPanel(load, loadAssets) {
+function createUtilitiesPanel(load, loadAssets, saveSystem) {
   const panel = document.createElement("dialog");
   panel.id = "utility-panel";
   panel.setAttribute("aria-labelledby", "utility-title");
@@ -208,6 +208,87 @@ function createUtilitiesPanel(load, loadAssets) {
     })();
   }
 
+  let canManage = false, editor, add;
+  function editSystem(row) {
+    if (!canManage || !saveSystem) return;
+    if (!editor) {
+      panel.insertAdjacentHTML("beforeend", `
+        <dialog class="ut-editor" aria-labelledby="ut-editor-title">
+          <form novalidate>
+           <header><div><small>UTILITIES &nbsp; / &nbsp; ADMIN</small><h2 id="ut-editor-title"></h2></div>
+            <button type="button" aria-label="Κλείσιμο">×</button></header>
+           <section>
+            <div class="ut-identity">
+             <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 15v2"/></svg>
+             <div><b></b><span></span></div>
+            </div>
+            <div><label>Όνομα συστήματος *<input name="systemName" maxlength="160" required autofocus placeholder="π.χ. Water Treatment" aria-describedby="ut-error"></label>
+             <div id="ut-error" class="ut-error" role="alert"></div></div>
+            <label>Περιγραφή <span class="ut-optional">· προαιρετική</span>
+             <textarea name="description" rows="3" maxlength="2000" placeholder="Τι εξυπηρετεί και ποιον εξοπλισμό περιλαμβάνει;"></textarea>
+            </label>
+            <div class="ut-hint">Οι αλλαγές καταγράφονται στο ιστορικό του συστήματος.</div>
+           </section>
+           <footer><button type="button">Ακύρωση</button><button class="ut-primary" type="submit"></button></footer>
+          </form>
+         </dialog>`);
+      editor = el(".ut-editor");
+    }
+    const form = editor.querySelector("form");
+    const name = form.elements.systemName, description = form.elements.description;
+    const error = el("#ut-error"), submit = editor.querySelector("[type=submit]");
+    const label = row ? "Αποθήκευση" : "Δημιουργία";
+    el("#ut-editor-title").textContent = row ? "Edit System" : "New System";
+    el(".ut-identity b").textContent = row?.code || "Αυτόματος κωδικός";
+    el(".ut-identity span").textContent = row ? "Ο κωδικός παραμένει σταθερός." : "Ο κωδικός U-SYS αποδίδεται κατά τη δημιουργία.";
+    name.value = row?.name || "";
+    description.value = row?.description || "";
+    error.textContent = "";
+    submit.textContent = label;
+    submit.disabled = false;
+    editor.oncancel = event => { if (form.inert) event.preventDefault(); };
+    for (const button of editor.querySelectorAll("[type=button]")) button.onclick = () => editor.close();
+    form.onsubmit = async event => {
+      event.preventDefault();
+      if (form.inert || submit.disabled) return;
+      const data = {name:name.value.trim().replace(/\s+/g," "), description:description.value.trim()};
+      if (!data.name) {
+        error.textContent = "Συμπλήρωσε το όνομα του συστήματος.";
+        return name.focus();
+      }
+      if (row) {
+        data.previous = {name:row.name,description:row.description};
+        if (row.name === data.name && (row.description || "") === data.description) {
+          editor.close();
+          return;
+        }
+      }
+      error.textContent = "";
+      form.inert = true;
+      submit.textContent = "Αποθήκευση…";
+      try {
+        const saved = await saveSystem(row?.code,data);
+        if (!panel.open) return;
+        editor.close();
+        search.value = "";
+        await refresh(saved.code);
+      } catch (failure) {
+        const duplicate = failure.reason === "duplicate";
+        submit.disabled = !duplicate && failure.status !== 400;
+        error.textContent = duplicate ? "Υπάρχει ήδη σύστημα με αυτό το όνομα." :
+          failure.reason === "stale" ? "Η εγγραφή άλλαξε. Κλείσε τη φόρμα και πάτησε Ανανέωση." :
+          [401,403].includes(failure.status) ? "Απαιτείται νέα σύνδεση ως Admin." :
+          failure.status === 400 ? "Έλεγξε το όνομα και την περιγραφή." :
+          "Η αποθήκευση δεν επιβεβαιώθηκε. Κλείσε τη φόρμα και πάτησε Ανανέωση πριν δοκιμάσεις ξανά.";
+      } finally {
+        form.inert = false;
+        submit.textContent = label;
+        if (editor.open) name.focus();
+      }
+    };
+    editor.showModal();
+  }
+
   function render() {
     grid.replaceChildren();
     const matches = systems.filter(row => normalize([row.code,row.name,row.description].join(" ")).includes(normalize(search.value)));
@@ -229,9 +310,20 @@ function createUtilitiesPanel(load, loadAssets) {
       open.type = "button";
       open.setAttribute("aria-label","System View · " + row.name);
       open.onclick = () => showSystem(row);
+      if (canManage) {
+        const edit = put(card,"button","");
+        edit.className = "ut-edit";
+        edit.type = "button";
+        edit.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16 17 3l4 4L8 20l-5 1zM14 6l4 4"/></svg>Edit';
+        edit.setAttribute("aria-label","Edit · " + row.name);
+        edit.onclick = () => editSystem(row);
+      }
     }
   }
-  async function refresh() {
+  async function refresh(savedCode) {
+    add?.remove();
+    canManage = false;
+    el("header span").textContent = "Μόνο ανάγνωση";
     request?.abort();
     assetsRequest?.abort();
     assetsRequest = null;
@@ -247,10 +339,18 @@ function createUtilitiesPanel(load, loadAssets) {
     systems = [];
     status.textContent = "Φόρτωση συστημάτων…";
     try {
-      const rows = await load(controller.signal);
+      const result = await load(controller.signal);
+      const rows = Array.isArray(result) ? result : result.systems;
       if (request !== controller || !panel.open) return;
       if (!Array.isArray(rows)) throw Error();
       systems = rows;
+      canManage = !!saveSystem && result.canManageSystems === true;
+      if (canManage) {
+        el("header span").textContent = "Admin";
+        add = put(reload.parentElement,"button","＋ New System");
+        add.className = "ut-primary ut-add";
+        add.onclick = () => editSystem(null);
+      }
       for (const [label,count] of [["Ενεργά συστήματα",rows.length],
         ["Μηχανήματα",rows.reduce((n,r)=>n+r.equipment_count,0)],
         ["Περιοχές συντήρησης",rows.reduce((n,r)=>n+r.area_count,0)]]) {
@@ -258,6 +358,16 @@ function createUtilitiesPanel(load, loadAssets) {
       }
       render();
       search.disabled = false;
+      if (savedCode) {
+        status.textContent = savedCode + " · Αποθηκεύτηκε";
+        const card = [...grid.querySelectorAll("[data-code]")].find(b=>b.dataset.code === savedCode)?.closest("article");
+        if (card) {
+          card.classList.add("ut-saved");
+          card.scrollIntoView({block:"center"});
+          card.querySelector(".ut-edit")?.focus({preventScroll:true});
+          setTimeout(()=>card.classList.remove("ut-saved"),2500);
+        }
+      }
       const current = systems.find(row => row.code === selected);
       if (current) showSystem(current);
       else selected = null;
@@ -271,9 +381,10 @@ function createUtilitiesPanel(load, loadAssets) {
     }
   }
   search.oninput = render;
-  reload.onclick = refresh;
+  reload.onclick = () => refresh();
   el("header button").onclick = () => panel.close();
   panel.onclose = () => {
+    editor?.close();
     request?.abort();
     assetsRequest?.abort();
     request = null;
@@ -317,8 +428,19 @@ function createUtilitiesPanel(load, loadAssets) {
         return response.json();
       };
       panel = createUtilitiesPanel(
-        async signal => (await read(signal)).systems,
-        async (signal,code) => (await read(signal,"/" + encodeURIComponent(code) + "/assets")).assets
+        read,
+        async (signal,code) => (await read(signal,"/" + encodeURIComponent(code) + "/assets")).assets,
+        async (code,data) => {
+          if (!allowed() || auth !== session) throw Object.assign(Error(),{status:403});
+          const response = await fetch(API + "/api/utilities/systems" + (code ? "/" + encodeURIComponent(code) : ""), {
+            method:code ? "PATCH" : "POST", redirect:"error", signal:AbortSignal.timeout(15000),
+            headers:{"Content-Type":"application/json",Authorization:"Bearer " + session.token},
+            body:JSON.stringify(data)
+          });
+          const result = await response.json().catch(()=>null);
+          if (!response.ok || !result?.code) throw Object.assign(Error(),{status:response.status,reason:result?.error});
+          return result;
+        }
       );
     };
     menu.append(entry);

@@ -130,3 +130,27 @@ body[data-workspace-theme="modern"] #utility-panel {
   #utility-panel .ut-results td:first-child {grid-column:1/-1}
   #utility-panel td[data-label]::before {content:attr(data-label);font-size:11px;display:block;color:var(--sub)}
 }
+
+/* Admin system editor */
+#utility-panel .ut-primary{background:#155bd7;border-color:#155bd7;color:white}
+#utility-panel .ut-primary:hover{background:#104ab3}
+#utility-panel article .ut-edit{position:absolute;right:14px;top:15px;margin:0;padding:5px 10px;display:flex;align-items:center;gap:6px;font-size:13px}
+#utility-panel .ut-edit svg{width:15px;height:15px}
+#utility-panel .ut-editor{width:min(510px,94vw);max-width:94vw;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:0;box-shadow:0 24px 80px #06183252}
+#utility-panel .ut-editor::backdrop{background:#061a35a8}
+#utility-panel .ut-editor section{display:grid;gap:18px}
+#utility-panel .ut-identity{display:flex;gap:12px;align-items:center;padding:14px;border-radius:10px;background:var(--tint);color:var(--blue)}
+#utility-panel .ut-identity svg{margin:0 4px}
+#utility-panel .ut-identity b,#utility-panel .ut-identity span{display:block}
+#utility-panel .ut-identity span,#utility-panel .ut-hint{color:var(--sub);font-size:13px;margin-top:3px}
+#utility-panel .ut-editor label{display:block;font-weight:600}
+#utility-panel .ut-editor input,#utility-panel .ut-editor textarea{display:block;width:100%;margin-top:7px;border:1px solid var(--line);border-radius:8px;padding:11px 12px;background:var(--bg);color:var(--ink);font:400 15px/1.45 "Segoe UI",sans-serif}
+#utility-panel .ut-editor textarea{resize:vertical}
+#utility-panel .ut-editor footer{display:flex;gap:10px;justify-content:flex-end}
+#utility-panel .ut-optional{color:var(--sub);font-weight:400}
+#utility-panel .ut-error{color:#bc253b;margin-top:5px}
+body:not([data-workspace-theme="modern"]) #utility-panel .ut-error{color:#ff9baa}
+#utility-panel .ut-saved{outline:2px solid #21aa88;outline-offset:-2px}
+#utility-panel .ut-editor form {display:block;margin:0;padding:0}
+#utility-panel .ut-editor button:disabled {opacity:.55;cursor:wait}
+@media(max-width:670px){#utility-panel .ut-editor footer{padding:12px}}

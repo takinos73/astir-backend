@@ -83,6 +83,41 @@ async function run(){
    await page.click(".ut-detail .ut-tools button");
    await page.waitForFunction(()=>document.querySelector(".ut-message")?.textContent.includes("διαθέσιμη"),{timeout:2000});
    assert.equal(await page.$("tbody tr"),null);
+   await page.click(".ut-back");
+   assert.equal(await page.$(".ut-add"),null);
+   await page.evaluate(()=>{
+     window.fetch=async (url,options)=>{
+       const reply=(status,data)=>({status,ok:status<300,json:async()=>data});
+       if(!options.method) return reply(200,{systems:demo,canManageSystems:true});
+       const data=JSON.parse(options.body);
+       if(options.method==="POST"){
+         if(data.name==="Heating") return reply(409,{error:"duplicate"});
+         demo.push({...demo[1],...data,code:"U-SYS-006"});
+       } else if(options.method==="PATCH" && url.endsWith("/U-SYS-006") && data.previous.name==="Water"){
+         demo[5].description=data.description;
+       } else return reply(400,{});
+       return reply(200,{code:"U-SYS-006"});
+     };
+   });
+   await page.click(".ut-overview .ut-tools button");
+   await page.waitForSelector(".ut-add",{timeout:2000});
+   await page.click(".ut-add");
+   await page.type("[name=systemName]","Heating");
+   const submit=()=>page.click(".ut-editor [type=submit]");
+   await submit();
+   assert.match(await page.$eval("#ut-error",e=>e.textContent),/ήδη/);
+   await page.click("[name=systemName]",{clickCount:3});
+   await page.keyboard.type("Water");
+   await submit();
+   await page.waitForSelector('[data-code="U-SYS-006"]',{timeout:2000});
+   await page.evaluate(()=>document.body.dataset.workspaceTheme="classic");
+   await page.setViewport({width:375,height:720});
+   await page.click("article:last-child .ut-edit");
+   assert.equal(await page.$eval(".ut-identity b",e=>e.textContent),"U-SYS-006");
+   assert.ok(await page.$eval(".ut-editor",e=>e.scrollWidth<=e.clientWidth));
+   await page.type(".ut-editor textarea","Test");
+   await submit();
+   await page.waitForFunction(()=>document.querySelector("article:last-child p")?.textContent==="Test",{timeout:2000});
    await page.evaluate(()=>window.astirUtilities.logout());
    assert.equal(await page.$("#utilities-open"),null);
    assert.deepEqual(errors,[]);
