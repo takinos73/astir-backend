@@ -132,7 +132,7 @@ $payload$;
   SET LOCAL ROLE ${systemsStep?.rotated ? 'astircmms_user' : 'NONE'};
   IF current_user<>${systemsStep?.rotated ? "'astircmms_user'" : 'session_user'} THEN RAISE EXCEPTION 'Session identity not restored'; END IF;
   REVOKE astir_infra_owner FROM CURRENT_USER GRANTED BY CURRENT_USER RESTRICT;
-  ${remove?absent:''}
+  ${remove?absent:(systemsStep?.cleanup || '')}
   ${guard(systemsStep?.after || (remove?roles:verification),'Postcondition failed')}
 END
 $install$;`;

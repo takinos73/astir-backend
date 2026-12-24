@@ -42,4 +42,5 @@ GRANT SELECT ON infrastructure.utility_assets TO astir_utilities_reader;`;
 SELECT check_name, CASE WHEN passed THEN 'OK' ELSE 'REVIEW' END AS flag FROM (
 ${after}
 ) AS results ORDER BY check_name;`);
+  require('./inspector.cjs')({bundle,output,previous:after});
 };

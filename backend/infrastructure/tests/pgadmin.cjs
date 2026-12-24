@@ -110,6 +110,58 @@ async function run(testSystems=false){
      assert.equal((await db.query(systemAssetsSQL,[list[1].code])).rows.length,0);
      await assert.rejects(exec('SELECT * FROM infrastructure.assets'),{code:'42501'});
      await exec('RESET SESSION AUTHORIZATION; SET SESSION AUTHORIZATION astir_cmms_prod; SET ROLE astircmms_user');
+     const inspector=inventory('053_inspector.up.sql');
+     const inspectCheck=inventory('054_inspector.verify.sql');
+     const undoInspector=inventory('053_inspector.down.sql');
+     await assert.rejects(exec(inspector.replace('GRANT SELECT ON','GRANT UPDATE, SELECT ON')),/Postcondition failed/);
+     await flags(validate,14);
+     await exec(inspector);
+     await flags(inspectCheck,15);
+     assert.equal((await rows(inspectCheck)).find(r=>r.check_name==='astir_infra_inspector').inspector_login,false);
+     await assert.rejects(exec(inspector),/Precondition failed|already exists/);
+     await exec('ALTER ROLE astir_infra_inspector LOGIN');
+     await flags(inspectCheck,15);
+     await exec('RESET SESSION AUTHORIZATION; SET SESSION AUTHORIZATION astir_infra_inspector; SET search_path TO pg_catalog, infrastructure');
+     for(const name of ['assets','systems','audit_events','categories','locations','utility_systems','utility_assets'])
+       await exec('SELECT * FROM '+name+' LIMIT 1');
+     for(const query of ['SELECT * FROM public.assets','DELETE FROM systems WHERE false','UPDATE assets SET name=name WHERE false','CREATE TABLE infrastructure.bad(id int)','SET ROLE astir_infra_owner'])
+       await assert.rejects(exec(query),{code:'42501'});
+     await exec('RESET search_path; RESET SESSION AUTHORIZATION; SET SESSION AUTHORIZATION astir_cmms_prod; SET ROLE astircmms_user');
+     const writer=inventory('055_system_writer.up.sql');
+     const writerCheck=inventory('056_system_writer.verify.sql');
+     await exec(writer);
+     await flags(writerCheck,16);
+     assert.equal((await rows(writerCheck)).find(r=>r.check_name==='astir_utilities_writer').writer_login,false);
+     await exec('ALTER ROLE astir_utilities_writer LOGIN');
+     await flags(writerCheck,16);
+     const {saveSystemSQL}=await import('../utilities.js');
+     const save=(code=null,name='Water',description=null,previous=null)=>db.query(saveSystemSQL,
+       [code,name,description,previous,null,'technician:42']);
+     for(const role of ['astir_infra_inspector','astir_utilities_reader','astir_utilities_writer']){
+       await exec('RESET SESSION AUTHORIZATION; SET SESSION AUTHORIZATION '+role);
+       if(role!=='astir_utilities_writer') await assert.rejects(save(),{code:'42501'});
+     }
+     for(const q of ['SELECT * FROM public.assets','SELECT * FROM infrastructure.systems',
+       'DELETE FROM infrastructure.systems WHERE false','INSERT INTO infrastructure.systems DEFAULT VALUES'])
+       await assert.rejects(exec(q),{code:'42501'});
+     const created=(await save()).rows[0].code;
+     assert.match(created,/^U-SYS-/);
+     await assert.rejects(save(null,' WATER '),{code:'23505'});
+     await assert.rejects(save(null,'  '),{code:'22023'});
+     await assert.rejects(save('F-SYS-001','Other',null,'Water'),{code:'P5201'});
+     assert.equal((await save(created,'Water Treatment','Test','Water')).rows[0].code,created);
+     await assert.rejects(save(created,'Stale',null,'Water'),{code:'P5201'});
+     await exec('RESET SESSION AUTHORIZATION; SET SESSION AUTHORIZATION astir_cmms_prod; SET ROLE astircmms_user');
+     await exec(inventory('055_system_writer.down.sql'));
+     await flags(inspectCheck,15);
+     await exec('RESET SESSION AUTHORIZATION; SET SESSION AUTHORIZATION astir_infra_inspector');
+     assert.equal(await scalar("SELECT count(*)::int FROM infrastructure.audit_events WHERE actor_ref='technician:42' AND entity_type='systems'"),2);
+     assert.equal(await scalar("SELECT count(*)::int FROM infrastructure.systems WHERE name='Water Treatment'"),1);
+     await exec('RESET SESSION AUTHORIZATION; SET SESSION AUTHORIZATION astir_cmms_prod; SET ROLE astircmms_user');
+     console.log('PASS system writer isolation, audit, duplicate, stale edit and rollback');
+     await exec(undoInspector);
+     await flags(validate,14);
+     console.log('PASS inspector isolation, grants, login, escalation refusal and removal');
      await exec(remove);
      await flags(check,13);
      assert.equal(await scalar('SELECT count(*)::int FROM public.assets WHERE id=42'),1);
