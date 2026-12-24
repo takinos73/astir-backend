@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="el">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="connect-src 'none'; form-action 'none'">
+<title>ASTIR CMMS · Utilities 5.2 · Admin preview</title>
+<link rel="stylesheet" href="../../frontend/css/utilities.css">
+<style>
+body{background:#dce7f3;color:#142944;font:16px "Segoe UI",sans-serif;text-align:center;padding:5vw}
+body>button{padding:12px 24px;cursor:pointer}
+#utility-panel{text-align:left}
+#utility-panel header .theme{font-size:13px}
+#utility-panel .primary{background:#155bd7;border-color:#155bd7;color:white}
+#utility-panel .primary:hover{background:#104ab3}
+#utility-panel article .edit{position:absolute;right:14px;top:15px;margin:0;padding:5px 10px;display:flex;align-items:center;gap:6px;font-size:13px}
+#utility-panel .edit svg{width:15px;height:15px}
+#utility-panel .editor{width:min(510px,94vw);max-width:94vw;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:0;box-shadow:0 24px 80px #06183252}
+.editor::backdrop{background:#061a35a8}
+#utility-panel .editor section{display:grid;gap:18px}
+.identity{display:flex;gap:12px;align-items:center;padding:14px;border-radius:10px;background:var(--tint);color:var(--blue)}
+.identity svg{margin:0 4px}
+.identity b,.identity span{display:block}
+.identity span,.hint{color:var(--sub);font-size:13px;margin-top:3px}
+.editor label{display:block;font-weight:600}
+#utility-panel .editor input,.editor textarea{display:block;width:100%;margin-top:7px;border:1px solid var(--line);border-radius:8px;padding:11px 12px;background:var(--bg);color:var(--ink);font:400 15px/1.45 "Segoe UI",sans-serif}
+.editor textarea{resize:vertical}
+.editor footer{display:flex;gap:10px;justify-content:flex-end}
+.optional{color:var(--sub);font-weight:400}
+.error{color:#bc253b;margin-top:5px}
+body[data-workspace-theme="classic"] .error{color:#ff9baa}
+#utility-panel .saved{outline:2px solid #21aa88;outline-offset:-2px}
+@media(max-width:670px){#utility-panel header{gap:7px}#utility-panel header span{display:none}#utility-panel header button{padding:7px 10px}#utility-panel .editor footer{padding:12px}}
+</style>
+<body data-workspace-theme="modern">
+<h1>Utilities 5.2</h1>
+<button onclick="preview()">Άνοιγμα προεπισκόπησης</button>
+<template id="form-template">
+ <dialog class="editor" aria-labelledby="editor-title">
+  <form novalidate>
+   <header><div><small>UTILITIES &nbsp; / &nbsp; ADMIN PREVIEW</small><h2 id="editor-title"></h2></div>
+    <button type="button" aria-label="Κλείσιμο">×</button></header>
+   <section>
+    <div class="identity">
+     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 15v2"/></svg>
+     <div><b></b><span></span></div>
+    </div>
+    <div><label>Όνομα συστήματος *<input name="systemName" required autofocus placeholder="π.χ. Water Treatment" aria-describedby="error"></label>
+     <div id="error" class="error" role="alert"></div></div>
+    <label>Περιγραφή <span class="optional">· προαιρετική</span>
+     <textarea name="description" rows="3" placeholder="Τι εξυπηρετεί και ποιον εξοπλισμό περιλαμβάνει;"></textarea>
+    </label>
+    <div class="hint">Δοκιμαστική καταχώριση. Οι αλλαγές χάνονται με ανανέωση της σελίδας.</div>
+   </section>
+   <footer><button type="button">Ακύρωση</button><button class="primary" type="submit"></button></footer>
+  </form>
+ </dialog>
+</template>
+<script src="../../frontend/js/features/utilities.js"></script>
+<script>
+const systems=[
+ ["Compressed Air","Αεροσυμπιεστές, ξηραντές και δίκτυο πεπιεσμένου αέρα"],
+ ["Industrial Cooling","Κεντρικά chillers για την ψύξη της παραγωγής"],
+ ["Heating","Θέρμανση και καυστήρας φυσικού αερίου"],
+ ["Natural Gas","Δίκτυο διανομής φυσικού αερίου"],
+ ["Air Conditioning","Κλιματισμός γραφείων"]
+].map(([name,description],i)=>({name,description,code:"U-SYS-00"+(i+1),equipment_count:0,area_count:0,location_count:0}));
+function preview(){
+ const panel=createUtilitiesPanel(async()=>systems,async()=>[]);
+ const find=s=>panel.querySelector(s);
+ find("header span").textContent="DEMO · Admin";
+ find("footer").textContent="Προεπισκόπηση 5.2 · Τοπικά δεδομένα · Με F5 επανέρχονται τα πέντε αρχικά συστήματα.";
+ find("header span").insertAdjacentHTML("afterend",'<button class="theme"></button>');
+ const theme=find(".theme");
+ function updateTheme(){
+   theme.textContent=document.body.dataset.workspaceTheme==="modern"?"Dark":"Modern";
+   theme.setAttribute("aria-label","Εναλλαγή σε "+theme.textContent);
+ }
+ theme.onclick=()=>{document.body.dataset.workspaceTheme=theme.textContent==="Dark"?"classic":"modern";updateTheme()};
+ updateTheme();
+ const reload=find(".ut-tools button");
+ reload.insertAdjacentHTML("afterend",'<button class="primary add">＋ New System</button>');
+ panel.append(document.querySelector("#form-template").content.cloneNode(true));
+ const editor=find(".editor"),form=find("form"),nameField=form.elements.systemName,error=find("#error");
+ let current=null,savedCode=null;
+ function clearError(){error.textContent="";nameField.removeAttribute("aria-invalid")}
+ function edit(row){
+   current=row;
+   clearError();
+   find("#editor-title").textContent=row?"Edit System":"New System";
+   find(".identity b").textContent=row?row.code:"Αυτόματος κωδικός";
+   find(".identity span").textContent=row?"Ο κωδικός παραμένει σταθερός.":"Ο κωδικός U-SYS αποδίδεται κατά τη δημιουργία.";
+   nameField.value=row?.name||"";
+   form.elements.description.value=row?.description||"";
+   find("[type=submit]").textContent=row?"Αποθήκευση":"Δημιουργία";
+   editor.showModal();
+ }
+ find(".add").onclick=()=>edit(null);
+ for(const button of editor.querySelectorAll('[type=button]')) button.onclick=()=>editor.close();
+ nameField.oninput=clearError;
+ form.onsubmit=event=>{
+   event.preventDefault();
+   const name=nameField.value.trim().replace(/\s+/g," "), description=form.elements.description.value.trim();
+   const key=s=>s.toLocaleLowerCase("el").replace(/\s+/g," ").trim();
+   if(!name||systems.some(s=>s!==current&&key(s.name)===key(name))){
+     error.textContent=name?"Υπάρχει ήδη σύστημα με αυτό το όνομα.":"Συμπλήρωσε το όνομα του συστήματος.";
+     nameField.setAttribute("aria-invalid","true");
+     nameField.focus();
+     return;
+   }
+   if(!current){
+     current={code:"U-SYS-"+String(systems.length+1).padStart(3,"0"),equipment_count:0,area_count:0,location_count:0};
+     systems.push(current);
+   }
+   Object.assign(current,{name,description});
+   savedCode=current.code;
+   editor.close();
+   find(".ut-tools input").value="";
+   reload.click();
+ };
+ // The existing grid is rebuilt by search and refresh.
+ new MutationObserver(()=>{
+   for(const open of panel.querySelectorAll("article button[data-code]")){
+     const row=systems.find(s=>s.code===open.dataset.code);
+     const button=document.createElement("button");
+     button.className="edit";
+     button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16 17 3l4 4L8 20l-5 1zM14 6l4 4"/></svg>Edit';
+     button.setAttribute("aria-label","Edit · "+row.name);
+     button.onclick=()=>edit(row);
+     open.after(button);
+     if(row.code===savedCode){
+       savedCode=null;
+       const card=open.closest("article");
+       card.classList.add("saved");
+       find(".ut-status").textContent=row.code+" · Αποθηκεύτηκε στην προεπισκόπηση";
+       card.scrollIntoView({block:"center"});
+       button.focus({preventScroll:true});
+       setTimeout(()=>card.classList.remove("saved"),2500);
+     }
+   }
+ }).observe(find(".ut-grid"),{childList:true});
+}
+preview();
+</script>
+</body></html>
