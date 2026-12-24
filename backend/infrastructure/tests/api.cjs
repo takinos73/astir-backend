@@ -58,11 +58,21 @@ async function run(){
  const mappingApp=express();
  mappingApp.use(express.json());
  let saves=0;
- const mapping=mountUtilities(mappingApp,{async query(){return {rowCount:admin?1:0}}},{...writeEnv,UTILITIES_MAPPING_ENABLED:"true",UTILITIES_INVENTORY_ENABLED:"true"},
+ const {profileSQL,saveProfileSQL}=await import("../profiles.js");
+ const mapping=mountUtilities(mappingApp,{async query(){return {rowCount:admin?1:0}}},{...writeEnv,UTILITIES_MAPPING_ENABLED:"true",UTILITIES_INVENTORY_ENABLED:"true",UTILITIES_PROFILES_ENABLED:"true"},
    async config=>({on(){},async query(sql,args){
      if(sql===systemsSQL)return {rows:[{code:"U-SYS-001"}]};
      if(sql===iconsSQL)return {rows:[{code:"U-SYS-001",name:"Air",description:null,icon:"air",revision:"15"}]};
      if(sql===inventorySQL)return {rows:[{code:"U-Z-001",revision:"14"}]};
+     if(sql===profileSQL){
+       assert.equal(config.user,"astir_utilities_reader");
+       return {rows:[{revision:"14",version:0}]};
+     }
+     if(sql===saveProfileSQL){
+       assert.equal(config.user,"astir_utilities_writer");
+       assert.equal(args[3],"technician:42");
+       return {rows:[{version:1}]};
+     }
      if(sql===mappingSQL){
        assert.equal(config.user,"astir_utilities_reader");
        return {rows:[{locations:[{code:"LOC-001"},{code:"LOC-002"}],systems:{"U-SYS-001":{links:{"LOC-001":{equipment:1,areas:0}}}}}]};
@@ -102,6 +112,15 @@ async function run(){
      name:"Air",description:"",previous:{name:"Air",description:null},icon,revision:"15"})});
    assert.equal((await style("<svg>")).status,400);
    assert.equal((await style("power")).status,200);
+   const url=base+"/U-SYS-001/assets/U-M-001/profile";
+   const update=data=>fetch(url,{method:"PATCH",headers,body:JSON.stringify(data)});
+   const profile={revision:"14",version:0,state:"ACTIVE",installed:"2026-02-01",specs:"example"};
+   assert.equal((await fetch(url)).status,401);
+   assert.equal((await (await fetch(url,{headers})).json()).version,0);
+   for(const bad of [{installed:"2026-02-30"},{state:"bad"},{actor:"fake"},{photo:"invalid"},{version:-1}])
+     assert.equal((await update({...profile,...bad})).status,400);
+   assert.equal((await (await update(profile)).json()).version,1);
+   console.log("PASS profile authorization, reader/writer, actor, date and image validation");
    admin=false;
    assert.equal((await send(archive)).status,403);
    assert.equal((await send(area)).status,401); // The rejected session was invalidated.
@@ -127,6 +146,7 @@ async function run(){
    await once(live,"listening");
    const url="http://127.0.0.1:"+live.address().port+"/api/utilities/systems";
    const token=writer.issue(42).utilitiesToken;
+   assert.equal((await fetch(url+"/U-SYS-001/assets/U-M-001/profile")).status,404);
    assert.equal((await fetch(url+"/U-SYS-001/mapping",{method:"POST"})).status,404);
    const payload={name:"Water",description:""};
    const send=(data,path="",auth=token)=>fetch(url+path,{method:path?"PATCH":"POST",

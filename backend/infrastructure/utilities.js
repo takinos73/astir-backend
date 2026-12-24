@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import {profileSQL,saveProfileSQL,validProfile} from "./profiles.js";
 import {mappingSQL,applyMappingSQL,mappingValues,mappingConflict,manageSQL,inventorySQL,iconsSQL,revision} from "./mapping.js";
 
 const READER = "astir_utilities_reader";
@@ -97,6 +98,7 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
   const writable = !!candidate && candidate.host === config.host && candidate.port === config.port;
   const mapping = writable && env.UTILITIES_MAPPING_ENABLED === "true";
   const inventory = mapping && env.UTILITIES_INVENTORY_ENABLED === "true";
+  const profiles = inventory && env.UTILITIES_PROFILES_ENABLED === "true";
   function getReader() {
     reader ??= makePool(config).then(pool => {
       pool.on("error", error => logFailure("reader_idle", error));
@@ -106,6 +108,11 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
   }
   const route = "/api/utilities/systems";
   app.get([route, route + "/:code/assets"], handle);
+  if(profiles){
+    const profileRoute=route+"/:code/assets/:asset/profile";
+    app.get(profileRoute,handle);
+    app.patch(profileRoute,handle);
+  }
   if (writable) {
     app.post(route, handle);
     app.patch(route + "/:code", handle);
@@ -120,6 +127,8 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
       return res.status(401).json({ error: "Login required" });
     }
     const code = req.params.code;
+    const asset=req.params.asset;
+    if(asset!==undefined && !/^U-[MZ]-[0-9]{3,19}$/.test(asset))return res.sendStatus(400);
     if (code !== undefined && !/^U-SYS-[0-9]{3,19}$/.test(code)) {
       return res.status(400).json({ error: "Invalid system code" });
     }
@@ -141,7 +150,10 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
         const styled = inventory && !mapped && req.body?.icon !== undefined;
         const managed = styled || (mapped && ["EDIT","ARCHIVE","RESTORE"].includes(req.body?.op));
         let values;
-        if (styled) {
+        if(asset){
+          if(!validProfile(req.body,asset))return res.status(400).json({error:"Invalid profile"});
+          values=[code,asset,req.body,"technician:"+session.id];
+        }else if (styled) {
           const {icon,revision:version,...fields}=req.body;
           if ((icon!==null && !["air","cold","hot","gas","ac","power","water","fan","box"].includes(icon)) ||
               (code && !revision(version)) || !systemValues(fields,code,session.id)) {
@@ -165,6 +177,11 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
         }).catch(error => { writer = undefined; throw error; });
         const pool = await writer;
         if (sessions.get(token) !== session || session.expiry <= Date.now()) return res.sendStatus(401);
+        if(asset){
+          stage="mapping_save";
+          const {rows}=await pool.query(saveProfileSQL,values);
+          return res.json({code:asset,version:rows[0].version});
+        }
         stage = mapped ? "mapping_save" : "system_save";
         const { rows } = await pool.query(managed ? manageSQL : mapped ? applyMappingSQL : saveSystemSQL,values);
         return res.status(code ? 200 : 201).json({code:rows[0].code});
@@ -173,6 +190,10 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
       const pool = await getReader();
       if (code !== undefined) {
         stage = "assets_query";
+        if(asset){
+          const {rows}=await pool.query(profileSQL,[code,asset]);
+          return rows.length?res.json(rows[0]):res.sendStatus(404);
+        }
         if (inventory && req.query.inventory==="1") {
           const {rows}=await pool.query(inventorySQL,[code]);
           return res.json({assets:rows});
@@ -200,6 +221,7 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
           if (!rows.every(s=>icons.has(s.code))) throw Error();
           for (const row of rows) Object.assign(row,icons.get(row.code));
           registry.inventory=true;
+          registry.profiles=profiles;
         } catch (error) {
           logFailure("inventory_read",error,started);
           registry.inventory=false;

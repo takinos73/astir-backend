@@ -228,6 +228,78 @@ async function run(){
    assert.ok(await page.$(".um-buttons button:disabled"));
    assert.ok(await page.$eval("#utility-panel",e=>e.scrollWidth<=e.clientWidth));
    console.log("PASS icon selection, matrix contrast, edit, archive, zero active, restore, locked area");
+   await page.addStyleTag({path:path.resolve(__dirname,"../../../frontend/css/utilityProfile.css")});
+   await page.addScriptTag({path:path.resolve(__dirname,"../../../frontend/js/features/utilityProfile.js")});
+   await page.evaluate(()=>{
+     const original=window.fetch;
+     const profile={revision:"12",version:0,state:null,installed:null,photo:null,specs:null};
+     const ok=data=>({ok:true,json:async()=>structuredClone(data)});
+     window.fetch=async(url,options)=>{
+       if(url.endsWith("/profile")){
+         if(!options.method)return ok(profile);
+         const changes=JSON.parse(options.body);
+         Object.assign(profile,changes,{version:profile.version+1});
+         return ok({code:"U-M-001",version:profile.version});
+       }
+       const response=await original(url,options);
+       const data=await response.json();
+       if(data.registry){
+         data.registry.profiles=!window.disableProfiles;
+         data.systems[0].icon="air";
+       }
+       if(data.assets)data.assets.push({code:"U-M-001",revision:"12",kind:"EQUIPMENT",name:"Compressor DSDX 243",
+         maker:"KAESER",model:"DSDX 243",serial_number:"1697",equipment_type:"Αεροσυμπιεστής",
+         location_name:"Litho",location_code:"LOC-001",area_name:"Air",area_code:"U-Z-001"});
+       return ok(data);
+     };
+   });
+   await click(".um-tools button:last-child");
+   await click(".up-open");
+   assert.match(await page.$eval(".up-view",e=>e.innerText),/Linked Equipment · 1/);
+   await click(".up-tabs button:last-child");
+   await click(".up-link");
+   await page.waitForSelector(".up-view[open] .up-camera:not([hidden])");
+   assert.equal(await page.$eval(".up-view[open] .up-name",e=>e.textContent),"Compressor DSDX 243");
+   assert.ok(await page.$eval(".up-view[open]",e=>e.scrollWidth<=e.clientWidth));
+   await page.setViewport({width:1320,height:940});
+   await page.evaluate(()=>document.body.dataset.workspaceTheme="modern");
+   if(process.env.UT_SCREEN)await page.screenshot({path:process.env.UT_SCREEN+".profile.png"});
+   await click(".up-tabs button:nth-child(2)");
+   await click(".up-technical");
+   await page.select(".up-editor select","ACTIVE");
+   await page.type(".up-editor textarea","Test <b> text");
+   await save();
+   assert.match(await page.$eval(".up-fields",e=>e.textContent),/Test <b> text/);
+   await click(".up-camera");
+   await page.evaluate(async()=>{
+     const input=document.querySelector(".up-editor input");
+     const transfer=new DataTransfer();
+     const canvas=document.createElement("canvas");
+     const blob=await new Promise(r=>canvas.toBlob(r));
+     transfer.items.add(new File([blob],"sample.png",{type:"image/png"}));
+     input.files=transfer.files;
+     input.dispatchEvent(new Event("change"));
+   });
+   await page.waitForSelector(".up-preview:not([hidden])",{timeout:2500});
+   await save();
+   await click(".up-footer button:last-child");
+   await tab(2);
+   await click(".up-open");
+   await page.waitForSelector(".up-art img",{timeout:2500});
+   await click(".up-tabs button:nth-child(2)");
+   assert.match(await page.$eval(".up-fields",e=>e.textContent),/Σε λειτουργία/);
+   await click(".up-bar button");
+   assert.equal(await page.$eval(".um-dialog [name=serial]",e=>e.value),"1697");
+   await page.keyboard.press("Escape");
+   await page.evaluate(()=>window.disableProfiles=true);
+   await click(".um-tools button:last-child");
+   await click(".up-open");
+   await click(".up-tabs button:nth-child(2)");
+   assert.equal(await page.$(".up-technical"),null);
+   assert.equal(await page.$eval(".up-camera",e=>e.hidden),true);
+   assert.match(await page.$eval(".up-fields",e=>e.textContent),/KAESER/);
+   await page.keyboard.press("Escape");
+   console.log("PASS 6.1 area, linked machine, technical details, thumbnail, reopen and Edit");
    await page.evaluate(()=>window.astirUtilities.logout());
    assert.equal(await page.$("#utilities-open"),null);
    assert.deepEqual(errors,[]);

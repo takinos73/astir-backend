@@ -120,4 +120,5 @@ ${after}
   output('059_inventory.down.sql',bundle(false,{title:'Remove 5.4 interfaces only after disabling them. Preserve data and history',
     rotated:true,pre:after,after:previous,sql:`DROP FUNCTION infrastructure.manage_utility_record(text,text,jsonb,text) RESTRICT;
 DROP VIEW infrastructure.utility_icons,infrastructure.utility_inventory RESTRICT;`}));
+  require('./profiles.cjs')({bundle,output,previous:after});
 };

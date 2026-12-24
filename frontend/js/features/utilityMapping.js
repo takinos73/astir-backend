@@ -1,6 +1,6 @@
 // Opt-in extension of System View. Only available when the server supplies the approved registry.
 window.createUtilityMapping = function createUtilityMapping({
-  panel,detail,row,systems,registry,icon,put,showSystem,tab,notice,setTab,selectKind,getItems,getArchive,refresh,save
+  panel,detail,row,systems,registry,icon,put,showSystem,tab,notice,setTab,selectKind,getItems,getArchive,refresh,save,profileRequest,systemIcon
 }) {
   const find=s=>detail.querySelector(s);
   const {locations}=registry;
@@ -288,6 +288,13 @@ window.createUtilityMapping = function createUtilityMapping({
     failed(){loadError=true;if(tab==="ARCHIVE")renderArchive()},
     actions(cell,item){
       const bar=block(cell,"um-buttons");
+      if(window.openUtilityProfile){
+        cell.closest("table").classList.add("up-enabled");
+        button(bar,"View",()=>window.openUtilityProfile({
+          panel,row,item,items:getItems(),systemIcon,icon,put,button,edit,
+          request:registry.profiles?profileRequest:null
+        }),"up-open");
+      }
       button(bar,"Edit",()=>edit(item.kind,item));
       const archive=button(bar,"Archive",()=>changeState(item,false));
       if(item.in_use){
