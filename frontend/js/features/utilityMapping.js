@@ -1,3 +1,24 @@
+window.renderUtilityMatrix=function(parent,locations,systems,registry,put,button,select){
+  const scroll=put(parent,"div","");
+  scroll.className="um-scroll";
+  const table=put(scroll,"table","");
+  const head=table.createTHead().insertRow();
+  put(head,"th","Τοποθεσία");
+  for(const s of systems)put(head,"th",s.name);
+  const body=table.createTBody();
+  for(const l of locations){
+    const tr=body.insertRow();
+    put(tr,"th",l.name);
+    for(const s of systems){
+      const yes=Object.hasOwn(registry.systems[s.code].links,l.code);
+      const b=button(tr.insertCell(),yes?"✓":"—",()=>{
+        select(s,l);
+      },yes?"um-yes":"");
+      b.setAttribute("aria-label",l.name+" · "+s.name+(yes?" · Εγκεκριμένη":" · Χωρίς σύνδεση"));
+    }
+  }
+};
+
 // Opt-in extension of System View. Only available when the server supplies the approved registry.
 window.createUtilityMapping = function createUtilityMapping({
   panel,detail,row,systems,registry,icon,put,showSystem,tab,notice,setTab,selectKind,getItems,getArchive,refresh,save,profileRequest,systemIcon
@@ -40,28 +61,10 @@ window.createUtilityMapping = function createUtilityMapping({
     if(!leave())return;
     if(diff().length)reset();
     const d=dialog("Systems × Locations",true);
-    const scroll=block(d,"um-scroll");
-    const table=put(scroll,"table","");
-    const head=table.createTHead().insertRow();
-    put(head,"th","Τοποθεσία");
-    for(const s of systems)put(head,"th",s.name);
-    const body=table.createTBody();
-    for(const l of locations){
-      const tr=body.insertRow();
-      put(tr,"th",l.name);
-      for(const s of systems){
-        const yes=Object.hasOwn(registry.systems[s.code].links,l.code);
-        const b=button(tr.insertCell(),yes?"✓":"—",()=>{
-          d.close();
-          showSystem(s);
-          find(".ut-kinds button").click();
-          const target=[...detail.querySelectorAll("[data-site]")].find(x=>x.dataset.site===l.code);
-          target?.scrollIntoView({block:"center"});
-          target?.animate([{background:"var(--tint)"},{background:"transparent"}],1600);
-        },yes?"um-yes":"");
-        b.setAttribute("aria-label",l.name+" · "+s.name+(yes?" · Εγκεκριμένη":" · Χωρίς σύνδεση"));
-      }
-    }
+    window.renderUtilityMatrix(d,locations,systems,registry,put,button,(s,l)=>{
+      d.close();
+      showSystem(s,l.code);
+    });
     put(d,"footer",locations.length?"✓ Εγκεκριμένη σύνδεση · Επίλεξε κελί για διαχείριση στο αντίστοιχο σύστημα.":"Πρόσθεσε πρώτα μια τοποθεσία.");
     d.showModal();
   },"um-matrix");

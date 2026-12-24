@@ -300,6 +300,66 @@ async function run(){
    assert.match(await page.$eval(".up-fields",e=>e.textContent),/KAESER/);
    await page.keyboard.press("Escape");
    console.log("PASS 6.1 area, linked machine, technical details, thumbnail, reopen and Edit");
+   await page.addStyleTag({path:path.resolve(__dirname,"../../../frontend/css/utilityLocations.css")});
+   await page.addScriptTag({path:path.resolve(__dirname,"../../../frontend/js/features/utilityLocations.js")});
+   await click(".ut-back");
+   await page.evaluate(()=>{
+     window.disableProfiles=false;
+     const original=window.fetch;
+     window.inventoryReads=0;
+     window.fetch=async(url,options)=>{
+       if(options.method && options.method!=="DELETE")throw Error("Unexpected write");
+       const response=await original(url,options);
+       const data=await response.json();
+       if(data.registry){
+         const {locations,systems}=data.registry;
+         locations.push({code:"LOC-002",name:"Γραφεία"});
+         for(const s of Object.values(systems))s.links={};
+         systems[demo[0].code].links["LOC-001"]={equipment:1,areas:1};
+         systems[demo[1].code].links["LOC-001"]={equipment:0,areas:0};
+       }
+       if(data.assets){
+         window.inventoryReads++;
+         data.assets.push({...data.assets[1],name:"Archived",archived_at:"2026-01-01"},
+           {...data.assets[1],name:"Other site",location_code:"LOC-002"});
+       }
+       return {ok:true,json:async()=>data};
+     };
+   });
+   await click(".ut-overview .ut-tools button");
+   assert.equal(await page.evaluate(()=>window.inventoryReads),0);
+   await click(".ul-locations");
+   await page.waitForSelector(".ul-item",{timeout:2000});
+   assert.equal(await page.evaluate(()=>window.inventoryReads),1);
+   assert.equal((await page.$$(".ul-line")).length,2);
+   assert.equal((await page.$$(".ul-item")).length,2);
+   assert.doesNotMatch(await page.$eval(".ul-page",e=>e.textContent),/Archived|Other site/);
+   await click(".ul-pane .ut-kinds button:nth-child(3)");
+   assert.equal((await page.$$(".ul-item")).length,1);
+   await click(".ul-item");
+   assert.ok(await page.$eval(".up-bar button",e=>e.hidden));
+   await page.waitForSelector(".up-art img",{timeout:2000});
+   await click(".up-tabs button:nth-child(2)");
+   assert.equal(await page.$(".up-technical"),null);
+   await page.keyboard.press("Escape");
+   await click(".ul-go");
+   await click(".ut-back");
+   await page.type(".ul-search","γραφεια");
+   assert.equal((await page.$$(".ul-location")).length,1);
+   await click(".ul-location");
+   assert.match(await page.$eval(".ul-content",e=>e.textContent),/δεν έχει/);
+   await click(".ul-reload");
+   assert.equal(await page.$eval(".ul-hero h3",e=>e.textContent),"Γραφεία");
+   await page.setViewport({width:375,height:720});
+   await page.evaluate(()=>document.body.dataset.workspaceTheme="classic");
+   assert.ok(await page.$eval("#utility-panel",e=>e.scrollWidth<=e.clientWidth));
+   await click(".ul-matrix");
+   await click(".ul-page .um-yes");
+   assert.ok(await page.$(".ut-detail .um-locked"));
+   await click(".ut-back");
+   assert.ok(await page.$(".ul-page .um-scroll"));
+   await click(".ul-systems");
+   console.log("PASS Locations, approved pairs, active filtering, read-only profiles, search, empty location, Matrix and return");
    await page.evaluate(()=>window.astirUtilities.logout());
    assert.equal(await page.$("#utilities-open"),null);
    assert.deepEqual(errors,[]);

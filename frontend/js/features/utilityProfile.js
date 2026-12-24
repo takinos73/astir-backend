@@ -63,7 +63,7 @@ async function thumbnail(file){
   }finally{bitmap.close()}
 }
 
-window.openUtilityProfile=function openUtilityProfile({panel,row,item,items,systemIcon,icon,put,button,edit,request}){
+window.openUtilityProfile=function openUtilityProfile({panel,row,item,items,systemIcon,icon,put,button,edit,request,readOnly=false}){
   const area=item.kind==="AREA";
   const linked=area?items.filter(a=>a.kind==="EQUIPMENT"&&a.area_code===item.code):[];
   const d=put(panel,"dialog","");
@@ -81,6 +81,7 @@ window.openUtilityProfile=function openUtilityProfile({panel,row,item,items,syst
   badge(trail,icon(systemIcon));
   el(trail,"","Utilities  ›  "+row.name+"  ›  "+(area?"Maintenance Areas":"Equipment"));
   const change=button(bar,"Edit",()=>{d.close();edit(item.kind,item)});
+  change.hidden=readOnly;
   change.insertAdjacentHTML("afterbegin",glyph("edit"));
   button(bar,"×",()=>d.close(),"up-x").setAttribute("aria-label","Κλείσιμο");
   const hero=el(top,"up-head"),identity=el(hero,"up-id"),state=el(identity,"up-row");
@@ -153,13 +154,13 @@ window.openUtilityProfile=function openUtilityProfile({panel,row,item,items,syst
         data.push(["Τεχνικά χαρακτηριστικά",profile.specs,true]);
       }else if(!area)data.push(["Κατασκευαστής",item.maker],["Model",item.model]);
       fields(c,data);
-      if(profile)button(c,"Edit Technical Information",()=>editor(false),"up-technical");
+      if(profile&&!readOnly)button(c,"Edit Technical Information",()=>editor(false),"up-technical");
     }else{
       const c=card("box","Συνδεδεμένα μηχανήματα");
       if(!linked.length)el(c,"up-empty","Δεν έχει συνδεθεί ενεργό μηχάνημα με τη συγκεκριμένη περιοχή.");
       for(const child of linked){
         button(c,[child.code,child.name,child.serial_number&&"SN "+child.serial_number,"→"].filter(Boolean).join(" · "),()=>{
-          d.close();openUtilityProfile({panel,row,item:child,items,systemIcon,icon,put,button,edit,request});
+          d.close();openUtilityProfile({panel,row,item:child,items,systemIcon,icon,put,button,edit,request,readOnly});
         },"up-link");
       }
     }
@@ -186,7 +187,7 @@ window.openUtilityProfile=function openUtilityProfile({panel,row,item,items,syst
         change.disabled=true;return;
       }
       profile=data;
-      paint(profile.photo);camera.hidden=false;render();status.textContent="Απογραφή Utilities";
+      paint(profile.photo);camera.hidden=readOnly;render();status.textContent=readOnly?"Μόνο ανάγνωση · Επεξεργασία από το System View":"Απογραφή Utilities";
     }catch{
       status.textContent="Δεν φορτώθηκαν τα πρόσθετα τεχνικά στοιχεία.";retry.hidden=false;
     }finally{clearTimeout(timer)}

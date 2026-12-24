@@ -59,6 +59,7 @@ function createUtilitiesPanel(load, loadAssets, saveSystem, saveMapping, profile
   let selected, assetsRequest, activeKind = "EQUIPMENT";
 
   let registry, mapping, mappingTab = "LOCATIONS", notice = "";
+  let explorer,mode=0,site;
   function back() {
     if (mapping && !mapping.leave()) return;
     mapping = null;
@@ -70,11 +71,15 @@ function createUtilitiesPanel(load, loadAssets, saveSystem, saveMapping, profile
     panel.classList.remove("ut-expanded");
     const previous = selected;
     selected = null;
+    if(explorer){
+      explorer.resume();
+      if(mode!==0)return;
+    }
     const trigger = [...grid.querySelectorAll("button")].find(b => b.dataset.code === previous);
     (trigger || search).focus();
   }
 
-  function showSystem(row) {
+  function showSystem(row,siteCode) {
     if (mapping && !mapping.leave()) {
       el("nav select").value = selected;
       return;
@@ -85,6 +90,9 @@ function createUtilitiesPanel(load, loadAssets, saveSystem, saveMapping, profile
       activeKind = "EQUIPMENT";
       mappingTab = "LOCATIONS";
     }
+    explorer?.hide();
+    el("#utility-title").textContent="Utility Systems";
+    if(siteCode)mappingTab="LOCATIONS";
     selected = row.code;
     overview.hidden = true;
     detail.hidden = false;
@@ -114,6 +122,7 @@ function createUtilitiesPanel(load, loadAssets, saveSystem, saveMapping, profile
       </div>`;
     const get = selector => detail.querySelector(selector);
     get(".ut-back").onclick = back;
+    if(mode)get(".ut-back").textContent=mode===1?"← Locations":"← Matrix";
     const jump = get("nav select"), choices = get(".ut-choices");
     for (const system of systems) {
       jump.add(new Option(system.name,system.code,false,system.code === selected));
@@ -217,6 +226,11 @@ function createUtilitiesPanel(load, loadAssets, saveSystem, saveMapping, profile
         }
       });
       notice = "";
+      if(siteCode){
+        const target=[...detail.querySelectorAll("[data-site]")].find(x=>x.dataset.site===siteCode);
+        target?.scrollIntoView({block:"center"});
+        target?.animate([{background:"var(--tint)"},{background:"transparent"}],1600);
+      }
     }
     if (!row.equipment_count && !row.area_count && !registry?.inventory) {
       input.disabled = location.disabled = true;
@@ -385,6 +399,8 @@ function createUtilitiesPanel(load, loadAssets, saveSystem, saveMapping, profile
     }
   }
   async function refresh(savedCode) {
+    explorer?.dispose();
+    explorer=null;
     add?.remove();
     canManage = false;
     el("header span").textContent = "Μόνο ανάγνωση";
@@ -422,6 +438,16 @@ function createUtilitiesPanel(load, loadAssets, saveSystem, saveMapping, profile
         put(put(summary,"div",label),"strong",count);
       }
       render();
+      if(registry?.inventory && window.createUtilitiesExplorer && window.openUtilityProfile && window.renderUtilityMatrix){
+        explorer=window.createUtilitiesExplorer({
+          panel,overview,systems,registry,put,icon,symbol,normalize,loadAssets,profileRequest,showSystem,
+          refresh:()=>refresh(),mode,site,suspended:rows.some(s=>s.code===selected),
+          update:(next,code)=>{mode=next;site=code}
+        });
+      }else{
+        mode=0;
+        el("#utility-title").textContent="Utility Systems";
+      }
       if (result.registry === null) status.textContent += " · Οι συσχετίσεις δεν είναι διαθέσιμες. Δοκίμασε Ανανέωση.";
       if (registry?.inventory===false) status.textContent += " · Η διαχείριση απογραφής δεν είναι διαθέσιμη.";
       if (!registry?.inventory && mappingTab==="ARCHIVE") mappingTab="LOCATIONS";
@@ -454,6 +480,7 @@ function createUtilitiesPanel(load, loadAssets, saveSystem, saveMapping, profile
   el("header button").onclick = () => { if (!mapping || mapping.leave()) panel.close(); };
   panel.oncancel = event => { if (mapping && !mapping.leave()) event.preventDefault(); };
   panel.onclose = () => {
+    explorer?.dispose();
     editor?.close();
     request?.abort();
     assetsRequest?.abort();
