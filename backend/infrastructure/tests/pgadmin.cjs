@@ -372,6 +372,54 @@ async function run(testSystems=false){
        await assert.rejects(exec(remove),/Preventive records exist/);
        await flags(verify63,27);
        console.log('PASS preventive PP/PM, wrong asset, incomplete, duplicate, stale, undo, history, leap day, guarded rollback');
+       const setup64=inventory('067_breakdowns.up.sql'),check64=inventory('068_breakdowns.verify.sql'),undo64=inventory('067_breakdowns.down.sql');
+       await exec(setup64);
+       await flags(check64,30);
+       await exec(undo64);
+       await flags(verify63,27);
+       await exec(setup64);
+       const {saveBreakdownSQL,breakdownSQL,impactTotals,validBreakdown}=await import('../breakdowns.js');
+       const bd={id:require('node:crypto').randomUUID(),revision};
+       const saveBD=(op,version,fields={},asset=child)=>db.query(saveBreakdownSQL,
+         [system,asset,{...bd,op,version,...fields},'technician:42']);
+       const time=m=>new Date(Date.UTC(2025,1,1,8,m)).toISOString();
+       const fault={title:'Air leak',description:'',at:time(0)};
+       assert.ok(validBreakdown({...bd,op:'CREATE',...fault}));
+       assert.ok(!validBreakdown({...bd,op:'CREATE',...fault,actor:'admin'}));
+       await asRole('astir_utilities_reader');
+       await assert.rejects(saveBD('CREATE',undefined,fault),{code:'42501'});
+       await asRole('astir_utilities_writer');
+       await saveBD('CREATE',undefined,fault);
+       await assert.rejects(manage('EDIT',{...equipment,...await itemVersion(child),location:air,area:null}),{code:'P6401'});
+       await assert.rejects(saveBD('START',1,{revision:areaProfile.revision},zone),{code:'P5201'});
+       await assert.rejects(saveBD('CLOSE',1),{code:'P6402'});
+       await saveBD('ASSIGN',1,{person:7,name:'Tech',title:'Repair'});
+       await assert.rejects(saveBD('START',1),{code:'P5201'});
+       await saveBD('START',2);
+       const restore={at:time(60),note:'Fixed',reviewed:true,impact:[
+         {kind:'DOWN',start:time(0),end:time(60)},
+         {kind:'LINE',line:'Litho',start:time(0),end:time(30)},
+         {kind:'LINE',line:'Crown',start:time(15),end:time(35)}]};
+       await assert.rejects(saveBD('RESTORE',3,restore),{code:'P6402'});
+       await saveBD('DONE',3,{index:0,note:'Tested',minutes:30});
+       await assert.rejects(saveBD('RESTORE',4,{...restore,at:time(50)}),{code:'22023'});
+       await saveBD('RESTORE',4,restore);
+       await saveBD('CLOSE',5);
+       await saveBD('VERIFY',6,{note:'Confirmed'});
+       const bdList=async closed=>(await db.query(breakdownSQL,[system,child,closed,0])).rows[0].rows[0];
+       await asRole('astir_utilities_reader');
+       assert.deepEqual(impactTotals(await bdList(true)),{down:60,supply:0,unique:35,lineMinutes:50});
+       await asRole('astir_utilities_writer');
+       await saveBD('REOPEN',7,{note:'Leak returned'});
+       await asRole('astir_utilities_reader');
+       const reopened=await bdList(false);
+       assert.equal(reopened.verification,null);
+       assert.equal(reopened.episodes.length,1);
+       assert.equal(impactTotals(reopened),null);
+       await exec(admin);
+       await assert.rejects(exec(undo64),/Breakdowns exist/);
+       await flags(check64,30);
+       console.log('PASS Utilities BD lifecycle, access, chronology, overlaps, stale, reopen, rollback');
        if(process.env.UT_PREVENTIVE_BROWSER==="1"){
          await require("./preventive-browser.cjs")({db,asRole,system,child,zone,revision,areaRevision:areaProfile.revision});
        }

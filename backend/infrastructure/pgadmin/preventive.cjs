@@ -166,6 +166,7 @@ UNION ALL SELECT '22 preventive visit guard', EXISTS (
  SELECT FROM pg_trigger t JOIN pg_class c ON c.oid=t.tgrelid JOIN pg_proc f ON f.oid=t.tgfoid
  WHERE c.relnamespace='infrastructure'::regnamespace AND c.relname='assets'
  AND t.tgname='preventive_guard' AND t.tgenabled='O' AND f.proname='guard_preventive')`;
+ require('./breakdowns.cjs')({bundle,output,previous:after});
  output('065_preventive.up.sql',bundle(false,{title:'Install Utilities preventive plans and visits',rotated:true,pre:previous,sql,after}));
  output('066_preventive.verify.sql',`-- Read only. PROD NEW after 065. Expect 27 OK.
 SELECT check_name,CASE WHEN passed THEN 'OK' ELSE 'REVIEW' END AS flag FROM (

@@ -60,12 +60,24 @@ async function run(){
  let saves=0;
  const {profileSQL,saveProfileSQL}=await import("../profiles.js");
  const {plannedSQL,savePlannedSQL}=await import("../planned.js");
+ const {breakdownSQL,saveBreakdownSQL}=await import("../breakdowns.js");
  const {preventiveSQL,savePreventiveSQL}=await import("../preventive.js");
  const mapping=mountUtilities(mappingApp,{async query(q){
    if(q.text.includes("id::int AS id"))return {rows:q.values[0]===99?[]:[{id:7,name:"Tech"}]};
    return {rowCount:admin?1:0};
- }},{...writeEnv,UTILITIES_MAPPING_ENABLED:"true",UTILITIES_INVENTORY_ENABLED:"true",UTILITIES_PROFILES_ENABLED:"true",UTILITIES_PLANNED_ENABLED:"true",UTILITIES_PREVENTIVE_ENABLED:"true"},
+ }},{...writeEnv,UTILITIES_MAPPING_ENABLED:"true",UTILITIES_INVENTORY_ENABLED:"true",UTILITIES_PROFILES_ENABLED:"true",UTILITIES_PLANNED_ENABLED:"true",UTILITIES_PREVENTIVE_ENABLED:"true",UTILITIES_BREAKDOWNS_ENABLED:"true"},
    async config=>({on(){},async query(sql,args){
+     if(sql===breakdownSQL){
+       assert.equal(config.user,"astir_utilities_reader");
+       assert.deepEqual(args,["U-SYS-001","U-M-001",false,10]);
+       return {rows:[{revision:"14",rows:[]}]};
+     }
+     if(sql===saveBreakdownSQL){
+       assert.equal(config.user,"astir_utilities_writer");
+       assert.equal(args[3],"technician:42");
+       assert.equal(args[2].name,"Tech");
+       return {rows:[{number:42}]};
+     }
      if(sql===preventiveSQL){
        assert.equal(config.user,"astir_utilities_reader");
        assert.deepEqual(args,["U-SYS-001","U-Z-001","PP",10]);
@@ -164,6 +176,16 @@ async function run(){
    assert.equal((await postJob(done)).status,200);
    assert.equal((await postJob({...done,person:null})).status,400);
    console.log("PASS planned task API, paging, active roster, actor, validation and stale version");
+   const bdUrl=base+"/U-SYS-001/assets/U-M-001/breakdowns";
+   const postBD=p=>fetch(bdUrl,{method:"POST",headers,body:JSON.stringify(p)});
+   const assignment={op:"ASSIGN",revision:"14",version:2,id:job.id,title:"Repair",person:7};
+   assert.equal((await fetch(bdUrl)).status,401);
+   assert.equal((await fetch(bdUrl+"?page=1",{headers})).status,200);
+   assert.equal((await fetch(bdUrl+"?history=true",{headers})).status,400);
+   assert.equal((await postBD(assignment)).status,200);
+   for(const invalid of [{name:"fake"},{actor:"other"},{person:99},{version:0},{op:"DELETE"}])
+     assert.equal((await postBD({...assignment,...invalid})).status,400);
+   console.log("PASS breakdown authorization, paging, role isolation and server-bound identity");
    const pmUrl=base+"/U-SYS-001/assets/U-Z-001/preventive";
    const postPM=p=>fetch(pmUrl,{method:"POST",headers,body:JSON.stringify(p)});
    const pp={op:"CREATE",id:job.id,revision:"14",kind:"PP",title:"Air",due:"2028-02-29",months:3,
@@ -209,6 +231,7 @@ async function run(){
    const token=writer.issue(42).utilitiesToken;
    assert.equal((await fetch(url+"/U-SYS-001/assets/U-M-001/profile")).status,404);
    assert.equal((await fetch(url+"/U-SYS-001/assets/U-M-001/planned")).status,404);
+   assert.equal((await fetch(url+"/U-SYS-001/assets/U-M-001/breakdowns")).status,404);
    assert.equal((await fetch(url+"/U-SYS-001/assets/U-M-001/preventive")).status,404);
    assert.equal((await fetch(url+"/U-SYS-001/mapping",{method:"POST"})).status,404);
    const payload={name:"Water",description:""};
