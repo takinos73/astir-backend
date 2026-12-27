@@ -1,4 +1,4 @@
-import {workspaceSQL,workspaceCountSQL} from "./workspace.js";
+import {workspaceSQL,workspaceCountSQL,historyBounds} from "./workspace.js";
 import {breakdownSQL,saveBreakdownSQL,validBreakdown,impactTotals} from "./breakdowns.js";
 import { randomBytes } from "node:crypto";
 import {preventiveSQL,savePreventiveSQL,validPreventive} from "./preventive.js";
@@ -241,7 +241,9 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
         stage="workspace_read";
         const {history="0"}=req.query;
         if(!["0","1"].includes(history))return res.sendStatus(400);
-        const {rows}=await pool.query(workspaceSQL(history==="1"));
+        const bounds=historyBounds(req.query);
+        if(!bounds||(bounds.length&&history!=="1"))return res.sendStatus(400);
+        const {rows}=await pool.query(workspaceSQL(history==="1",bounds.length>0),bounds);
         const completed=history==="1"?rows.length:(await pool.query(workspaceCountSQL)).rows[0].completed;
         if(sessions.get(token)!==session||session.expiry<=Date.now())return res.sendStatus(401);
         return res.json({rows,completed});

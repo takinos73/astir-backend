@@ -138,6 +138,12 @@ async function run(){
    admin=true;
    const workspace=base.replace("/systems","/workspace");
    assert.equal((await fetch(workspace)).status,401);
+   const {historyBounds}=await import("../workspace.js");
+   const since="2026-03-28T22:00:00.000Z",until="2026-03-29T21:00:00.000Z";
+   assert.deepEqual(historyBounds({since,until}),[since,until]);
+   assert.equal(historyBounds({since:until,until:since}),null);
+   assert.equal(historyBounds({since:"bad",until}),null);
+   assert.equal((await fetch(workspace+"?history=1&since="+since,{headers})).status,400);
    assert.equal((await fetch(workspace+"?history=2",{headers})).status,400);
    assert.equal((await fetch(workspace,{headers,method:"POST"})).status,404);
    assert.equal((await (await fetch(base,{headers})).json()).systems[0].location_count,1);

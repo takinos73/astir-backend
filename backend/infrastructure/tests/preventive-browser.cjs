@@ -15,9 +15,11 @@ module.exports=async({db,asRole,system,child,zone,revision,areaRevision})=>{
    UTILITIES_SYSTEM_WRITES:"true",UTILITIES_MAPPING_ENABLED:"true",UTILITIES_INVENTORY_ENABLED:"true",
    UTILITIES_PROFILES_ENABLED:"true",UTILITIES_PLANNED_ENABLED:"true",UTILITIES_PREVENTIVE_ENABLED:"true",UTILITIES_BREAKDOWNS_ENABLED:"true"},
    async config=>({on(){},async query(sql,args){await asRole(config.user);return db.query(sql,args)}}));
- const batches=[];
- app.post("/tasks/bulk-done",(req,res)=>{batches.push(req.body);res.json({success:true,count:req.body.taskIds.length})});
- app.get("/executions",(_,res)=>res.json([]));
+ const periods=[];
+ app.get("/executions",(req,res)=>{
+   periods.push(req.query);
+   res.json([{id:17,task:"Recent execution",machine:"Machine A",executed_at:new Date().toISOString()}]);
+ });
  app.get("/",(_,res)=>res.send('<body class="cmms-authenticated" data-role="admin" data-workspace-theme="modern"><div id="tab-tasks"><table id="tasksTable"><tbody></tbody></table><span id="kpiDone">0</span></div><div class="main-tabs"></div><div id="utility-panel"></div></body>'));
  const server=app.listen(0,"127.0.0.1");
  let browser;
@@ -212,7 +214,7 @@ module.exports=async({db,asRole,system,child,zone,revision,areaRevision})=>{
    assert.ok(await page.$eval("#unified-tasks",e=>e.scrollWidth<=e.clientWidth));
    await page.setViewport({width:1360,height:940});
    await page.evaluate(()=>document.body.dataset.workspaceTheme="modern");
-   // Exercise the Production bulk contract without connecting to a Production database.
+   // Check filters against local Production fixtures.
    await page.evaluate(()=>{
      const task={status:"Planned",asset_id:1,is_planned:true,line_code:"F4",machine_name:"Machine A",technician_name:"Test tech"};
      window.state.techniciansData=[{name:"Test tech",id:9,active:true}];
@@ -222,7 +224,7 @@ module.exports=async({db,asRole,system,child,zone,revision,areaRevision})=>{
        {...task,id:15,scheduled_maintenance_id:2}];
      document.querySelector("#tasksTable tbody").append(document.createElement("tr"));
    });
-   await wait(".ux-check");
+   assert.equal(await page.$(".ux-check,#ux-bulk"),null);
    await click("#ux-sources button:nth-child(2)");
    await page.select("#ux-group","P:F4");
    assert.equal(await page.$eval("#ux-stats b",e=>e.textContent),"3");
@@ -230,23 +232,50 @@ module.exports=async({db,asRole,system,child,zone,revision,areaRevision})=>{
    await page.select("#ux-assignee","unknown");
    assert.equal(await page.$eval("#ux-stats b",e=>e.textContent),"1");
    await page.select("#ux-assignee","");
-   assert.equal(await page.$$eval(".ux-check",els=>els.length),3);
-   await click('.ux-check[aria-label$="#12"]');
-   assert.ok(await page.$('.ux-check[aria-label$="#14"]:disabled'));
-   await click('.ux-check[aria-label$="#13"]');
-   await click("#ux-bulk");
-   await page.select("#ux-performer","9");
-   await click("#ux-content form button");
-   await page.waitForFunction(()=>!document.querySelector("#ux-content form"),{timeout:4000});
-   assert.deepEqual(batches.map(b=>[b.taskIds,b.technician_id]),[[[12,13],9]]);
-   await click("#ux-dismiss");
    await click("#ux-reset");
    await page.evaluate(()=>{
      window.state.tasksData=window.state.tasksData.slice(0,1);
      document.querySelector("#tasksTable tbody").append(document.createElement("tr"));
    });
    await page.waitForFunction(()=>!document.querySelector("#ux-status").textContent,{timeout:4000});
-   console.log("PASS Unified filters, scoped KPIs and isolated same-asset Production bulk payload");
+   await click("#ux-history");
+   await page.waitForFunction(()=>!document.querySelector("#ux-hStatus").textContent,{timeout:4000});
+   assert.ok(periods[0].since&&periods[0].until);
+   const elapsed=(Date.parse(periods[0].until)-Date.parse(periods[0].since))/3600000;
+   assert.ok(Math.abs(elapsed-168)<=1);
+   await click("#ux-close");
+   // Block the second network response. The session cache should draw immediately.
+   await page.evaluate(()=>{
+     const original=window.fetch;
+     const gate=new Promise(resolve=>window.releaseHistory=resolve);
+     window.fetch=async(...args)=>{
+       if(String(args[0]).includes("/executions"))await gate;
+       return original(...args);
+     };
+   });
+   await click("#ux-history");
+   assert.match(await page.$eval("#ux-hResults",n=>n.textContent),/Recent execution/);
+   assert.equal(await page.$eval("#ux-hPrint",n=>n.disabled),true);
+   await page.select("#ux-days","30");
+   await page.evaluate(()=>window.releaseHistory());
+   await page.waitForFunction(()=>!document.querySelector("#ux-hStatus").textContent,{timeout:4000});
+   assert.ok(Math.abs((Date.parse(periods.at(-1).until)-Date.parse(periods.at(-1).since))/3600000-720)<=1);
+   await click("#ux-close");
+   await page.evaluate(()=>{
+     window.undoExecution=async id=>{window.undone=id;return true};
+     const original=window.fetch;
+     window.fetch=(url,options)=>window.undone&&String(url).includes("/executions")
+       ?Promise.resolve(new Response("[]")):original(url,options);
+   });
+   await click("#ux-history");
+   await page.waitForFunction(()=>!document.querySelector("#ux-hStatus").textContent,{timeout:4000});
+   await click('#ux-hResults button[title="Undo"]');
+   await page.waitForFunction(()=>window.undone===17&&!document.querySelector("#ux-hStatus").textContent&&
+     !document.querySelector("#ux-hResults").textContent.includes("Recent execution"),{timeout:4000});
+   await click("#ux-close");
+   await page.evaluate(()=>{window.undone=null});
+   console.log("PASS history default range, immediate cached reopen, period change and undo invalidation");
+
    await page.type("#ux-search","Machine A");
    assert.equal(await page.$$eval("#ux-results .ux-asset",els=>els.length),1);
    await click("#ux-reset");
@@ -260,6 +289,8 @@ module.exports=async({db,asRole,system,child,zone,revision,areaRevision})=>{
    await click("#utility-panel header button");
    await click("#ux-stats button:last-child");
    await wait("#ux-hResults .ux-asset");
+   await page.waitForFunction(()=>!document.querySelector("#ux-hStatus").textContent,{timeout:4000});
+   assert.deepEqual({...periods.at(-1)},{});
    await click("#ux-hResults .ux-actions button");
    await wait("#utility-panel .ux-focus");
    await click("#utility-panel header button");

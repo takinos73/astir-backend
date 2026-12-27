@@ -28,11 +28,6 @@ body[data-workspace-theme="modern"] #unified-tasks{
 #unified-tasks .ux-asset b{display:block}
 #unified-tasks .ux-asset[data-source="Utilities"] .ux-source{color:#5addc7}
 body[data-workspace-theme="modern"] #unified-tasks .ux-asset[data-source="Utilities"] .ux-source{color:#087562}
-#unified-tasks #ux-selection{margin-top:12px;padding:10px 15px;border-radius:10px;border:1px solid var(--ux-blue);background:var(--ux-card)}
-#unified-tasks .ux-actions input.ux-check[type=checkbox]{appearance:auto;display:inline-block;width:18px;height:18px;margin-right:8px;padding:0;accent-color:#155bcc}
-#unified-tasks .ux-actions .ux-check:disabled{opacity:.35;cursor:default}
-#unified-tasks #ux-info form{padding:0}
-#unified-tasks #ux-info form [role=status]:empty{display:none}
 #unified-tasks button:hover{border-color:var(--ux-blue);color:var(--ux-blue)}
 #unified-tasks button:disabled{opacity:.5;cursor:default}
 #unified-tasks button:is(.ux-primary,[aria-pressed=true]){background:#155bcc;color:white;border-color:#155bcc}
@@ -52,6 +47,7 @@ body[data-workspace-theme="modern"] #unified-tasks .ux-asset[data-source="Utilit
 #unified-tasks .ux-head{font-size:12px;text-transform:uppercase;color:var(--ux-muted)}
 #unified-tasks .ux-caption{margin:17px 0 10px}
 #unified-tasks .ux-actions{gap:4px}
+#unified-tasks .ux-actions[inert]{opacity:.5}
 #unified-tasks .ux-actions button{height:34px;padding:0 8px;color:var(--ux-blue)}
 #unified-tasks :is(.ux-badge,.ux-tags button){color:var(--ux-tone);background:color-mix(in srgb,var(--ux-tone) 10%,var(--ux-card));border-radius:6px;padding:5px 9px;display:inline-flex;font-size:12px}
 #unified-tasks .ux-tags [aria-pressed=true]{border-color:currentColor;box-shadow:0 0 0 1px}

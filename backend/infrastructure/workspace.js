@@ -1,6 +1,14 @@
 // Admin pilot: compact projections only. Existing detail endpoints own every write.
 // Page indices follow the ordering of each profile tab. The UI also verifies the ID.
-export function workspaceSQL(history){
+// An omitted range preserves the existing all-dates API. Bounds are UTC instants
+// calculated from local calendar midnights, including days with a DST change.
+export function historyBounds({since,until}){
+  if(since===undefined&&until===undefined)return [];
+  const valid=s=>typeof s==="string"&&s.length===24&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString()===s;
+  return valid(since)&&valid(until)&&since<until?[since,until]:null;
+}
+
+export function workspaceSQL(history,bounded=false){
   const pm=history?"utility_visits":"utility_preventive";
   return `
     WITH planned AS (
@@ -43,6 +51,7 @@ export function workspaceSQL(history){
     JOIN infrastructure.utility_inventory i ON i.system_code=j.system_code AND i.code=j.code
     JOIN infrastructure.utility_systems s ON s.code=i.system_code
     WHERE current_user='astir_utilities_reader' AND session_user=current_user AND i.archived_at IS NULL
+    ${history&&bounded?"AND j.finished >= $1::timestamptz AND j.finished < $2::timestamptz":""}
     ORDER BY j.finished DESC,j.due NULLS FIRST,j.number DESC,j.task_index`;
 }
 

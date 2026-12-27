@@ -549,6 +549,7 @@ function createUtilitiesPanel(load, loadAssets, saveSystem, saveMapping, profile
             headers:{"Content-Type":"application/json",Authorization:"Bearer "+session.token}
           });
           if(!response.ok)throw Object.assign(Error(),{status:response.status,reason:(await response.json().catch(()=>null))?.error});
+          if(orders&&active())workspace?.clearHistoryCache();
           return response.json();
     };
     entry.onclick = () => {
@@ -561,7 +562,7 @@ function createUtilitiesPanel(load, loadAssets, saveSystem, saveMapping, profile
     menu.append(entry);
     if(session.unified===true&&window.mountUnifiedTasks){
       workspace=window.mountUnifiedTasks({active,request,
-        load:(signal,history)=>read(signal,"?history="+Number(history),"/workspace")});
+        load:(signal,history,query="")=>read(signal,"?history="+Number(history)+(query?"&"+query:""),"/workspace")});
     }
   }
   window.astirUtilities = {

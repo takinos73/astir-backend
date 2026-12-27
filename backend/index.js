@@ -6,6 +6,7 @@ import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
 import pool from "./db.js";
+import { historyBounds } from "./infrastructure/workspace.js";
 import { mountUtilities } from "./infrastructure/utilities.js";
 import path from "path";
 import multer from "multer";
@@ -21053,6 +21054,8 @@ app.delete("/tasks/:id", async (req,res) => {
 app.get("/executions", async (req, res) => {
   try {
 
+    const bounds = historyBounds(req.query);
+    if (!bounds) return res.status(400).json({error:"Invalid execution period"});
     const result = await pool.query(`
       SELECT
         e.id,
@@ -21233,8 +21236,9 @@ app.get("/executions", async (req, res) => {
         )
       )
 
+      ${bounds.length ? "AND e.executed_at >= $1::timestamptz AND e.executed_at < $2::timestamptz" : ""}
       ORDER BY e.executed_at DESC
-    `);
+    `, bounds);
 
 
     res.json(

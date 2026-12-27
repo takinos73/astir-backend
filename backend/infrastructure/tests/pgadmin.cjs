@@ -528,6 +528,11 @@ async function run(testSystems=false){
        assert.ok(pastWork.some(j=>j.kind==='PM'&&j.people.includes('Tech')));
        assert.ok(activeWork.every(j=>!j.finished));
        assert.ok(pastWork.every(j=>j.finished));
+       const start=+new Date(pastWork.at(-1).finished),end=+new Date(pastWork[0].finished);
+       assert.ok(end>start);
+       const bounded=await db.query(workspaceSQL(true,true),[new Date(start).toISOString(),new Date(end).toISOString()]);
+       assert.equal(bounded.rows.length,pastWork.filter(j=>+new Date(j.finished)<end).length);
+       assert.ok(bounded.rows.every(j=>+new Date(j.finished)>=start&&+new Date(j.finished)<end));
        console.log('PASS unified Utilities active and history projections');
        if(process.env.UT_PREVENTIVE_BROWSER==="1"){
          await require("./preventive-browser.cjs")({db,asRole,system,child,zone,revision,areaRevision:areaProfile.revision});

@@ -31,12 +31,10 @@ window.mountUnifiedTasks=function({active,request,load}){
  <input aria-label="Task period" id="ux-period" placeholder="Select period" readonly>
  <button id="ux-clear" aria-label="Clear task period" hidden>×</button>
  <button id="ux-reset">Reset</button><button id="ux-print">Print Tasks</button></div></div>
- <div id="ux-selection" class="ux-bar" hidden><strong id="ux-selected"></strong>
- <div class="ux-flex"><button id="ux-unselect">Clear</button><button class="ux-primary" id="ux-bulk">Bulk Done</button></div></div>
  <div id="ux-results"></div>
  <dialog id="ux-past"><div class="ux-cap"><b>Executed Tasks</b><button id="ux-close" aria-label="Close History">×</button></div>
  <div class="ux-pad">
- <div class="ux-tools ux-panel"><div class="ux-bar"><div class="ux-group" id="ux-hSources"></div><button id="ux-hPrint">Print</button></div>
+ <div class="ux-tools ux-panel"><div class="ux-bar"><div class="ux-group" id="ux-hSources"></div><div class="ux-flex"><button id="ux-hRefresh">↻ Ανανέωση</button><button id="ux-hPrint">Print</button></div></div>
  <div class="ux-flex"><select id="ux-days" aria-label="History period"><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="all">All dates</option></select>
  <select id="ux-hType" aria-label="History type"></select><input id="ux-hSearch" type="search" aria-label="Search history" placeholder="Free Text Search">
  <select id="ux-tech" aria-label="All technicians"></select>
@@ -158,16 +156,19 @@ window.mountUnifiedTasks=function({active,request,load}){
    choices("quick",["All","Today","This Week","Overdue"],quick,v=>{clearDates(false);quick=v;page=0;render()});
    list(false);
  }
+ let historyPending=new Set(),historyFailed=new Set();
  function historyRender(){
    if(!valid())return;
    choices("hSources",sources,hSource,v=>{hSource=v;hPage=0;historyRender()});
-   const days=$("days").value,q=norm($("hSearch").value);
+   const waiting=hSource==="All"?historyPending.size>0:historyPending.has(hSource);
+   $("hPrint").disabled=waiting||(hSource==="All"?historyFailed.size>0:historyFailed.has(hSource));
+   const q=norm($("hSearch").value);
    const pool=historyRows.filter(t=>bySource(t,hSource));
    const names=[...new Set(pool.flatMap(t=>t.people))].sort();
+   if(waiting&&$("tech").value&&!names.includes($("tech").value))names.push($("tech").value);
    select("tech",new Map(names.map(n=>[n,n])),"All technicians");
    executed=pool.filter(t=>(!$("tech").value||t.people.includes($("tech").value))&&
-     (!$("hType").value||t.kind===$("hType").value)&&matches(t,q)&&within(t,hRange)&&
-     (days==="all"||t.date>=day(1-Number(days)))).sort((a,b)=>b.date.localeCompare(a.date));
+     (!$("hType").value||t.kind===$("hType").value)&&matches(t,q)).sort((a,b)=>b.date.localeCompare(a.date));
    list(true);
    $("summary").replaceChildren();
    for(const kind of types){
@@ -175,92 +176,10 @@ window.mountUnifiedTasks=function({active,request,load}){
      paint(put($("summary"),"b",kind+" · "+subset.length+" / "+subset.reduce((n,t)=>n+(t.minutes||0),0)+" min","ux-badge"),kind);
    }
  }
- // Keep selection local to the visible page. Never reuse Asset View's selected IDs.
- const selected=new Set();
- let saving=false,needsReload=false;
- function eligible(t){
-   const r=t.record;
-   return t.source==="Production"&&r?.asset_id&&r.id&&r.status==="Planned"&&r.is_planned===true&&
-     !r.asset_idle_since&&!r.breakdown_id&&!r.scheduled_maintenance_id&&!r.preventive_package_visit_id&&
-     !r.preventive_package_id&&!r.packReadyToClose;
- }
- function syncSelection(){
-   const first=selected.values().next().value;
-   $("selection").hidden=!first;
-   $("selected").textContent=first?join(first.asset,first.loc,selected.size+" selected"):"";
-   $("bulk").disabled=saving||needsReload||selected.size<2;
-   for(const cb of $("results").querySelectorAll(".ux-check")){
-     cb.checked=selected.has(cb.task);
-     cb.disabled=saving||needsReload||!!first&&first.key!==cb.task.key;
-   }
- }
- $("unselect").onclick=()=>{selected.clear();syncSelection()};
- $("bulk").onclick=()=>{
-   if(!valid()||saving||needsReload||selected.size<2)return;
-   const tasks=[...selected], snapshot=state.tasksData;
-   const box=showInfo("Bulk Done · Production");
-   put(box,"h3",join(tasks[0].asset,tasks[0].loc));
-   put(box,"p","Η κάθε εργασία θα καταγραφεί με την εκτιμώμενη διάρκειά της.");
-   const ul=put(box,"ul");
-   for(const t of tasks)put(ul,"li",join(t.ref,t.title,t.minutes+" min"));
-   const form=put(box,"form","","ux-tools");
-   const tech=put(form,"select");tech.required=true;tech.id="ux-performer";
-   tech.setAttribute("aria-label","Technician");
-   tech.add(new Option("Επιλέξτε τεχνικό",""));
-   const roster=(state.techniciansData||[]).filter(t=>t.active!==false&&t.id&&t.name);
-   for(const t of roster)tech.add(new Option(t.name,t.id));
-   const label=put(form,"label","Ημερομηνία και ώρα ολοκλήρωσης");
-   const when=put(form,"input");when.type="datetime-local";when.id="ux-when";label.htmlFor=when.id;
-   const now=new Date();
-   when.value=new Date(+now-now.getTimezoneOffset()*60000).toISOString().slice(0,16);
-   when.required=true;
-   const note=put(form,"input");note.placeholder="Κοινή σημείωση (προαιρετικά)";
-   const message=put(form,"strong",roster.length?"":"Δεν υπάρχουν διαθέσιμοι τεχνικοί.");
-   message.setAttribute("role","status");
-   const submit=put(form,"button","Επιβεβαίωση · "+tasks.length+" εργασίες","ux-primary");
-   submit.disabled=!roster.length;
-   form.onsubmit=async e=>{
-     e.preventDefault();
-     if(!valid()||saving||needsReload)return;
-     const person=roster.find(t=>String(t.id)===tech.value),at=new Date(when.value);
-     if(!person||!Number.isFinite(+at)||+at>Date.now()){
-       message.textContent="Έλεγξε τον τεχνικό και την ώρα ολοκλήρωσης.";return;
-     }
-     if(snapshot!==state.tasksData||tasks.some(t=>!eligible(t)||t.key!==tasks[0].key||!selected.has(t)||!snapshot.includes(t.record))){
-       message.textContent="Οι εργασίες άλλαξαν. Κλείσε το παράθυρο και επίλεξέ τες ξανά.";return;
-     }
-     const notes=note.value.trim()||null;
-     if(notes&&!confirm("Η κοινή σημείωση θα εφαρμοστεί σε όλες τις επιλεγμένες εργασίες. Συνέχεια;"))return;
-     saving=true;form.inert=true;submit.disabled=true;$("dismiss").disabled=true;
-     info.oncancel=ev=>ev.preventDefault();
-     let success=false;
-     try{
-       const res=await fetch(API+"/tasks/bulk-done",{method:"POST",headers:{"Content-Type":"application/json"},
-         signal:AbortSignal.timeout(30000),body:JSON.stringify({taskIds:tasks.map(t=>t.record.id),
-         technician_id:Number(person.id),completed_by:person.name,completed_at:at.toISOString(),notes})});
-       success=res.ok&&(await res.json()).success===true;
-     }catch{ /* A timeout may follow a commit. Never retry automatically. */ }
-     finally{
-       saving=false;info.oncancel=null;$("dismiss").disabled=false;form.inert=false;
-     }
-     if(!valid())return;
-     needsReload=true;selected.clear();syncSelection();
-     box.replaceChildren();
-     put(box,"p",success?"Ολοκληρώθηκαν "+tasks.length+" εργασίες.":"Δεν επιβεβαιώθηκε η ολοκλήρωση. Έλεγξε το History πριν από νέα προσπάθεια.");
-     try{
-       await loadTasks({valid});
-       if(valid()){needsReload=false;refreshProduction()}
-     }catch{put(box,"p","Η λίστα δεν ανανεώθηκε. Πάτησε Ανανέωση.")}
-   };
- };
  function list(h){
    const rows=h?executed:current,host=$(h?"hResults":"results");
    const last=Math.max(0,Math.ceil(rows.length/20)-1);
    const p=h?(hPage=Math.min(hPage,last)):(page=Math.min(page,last));
-   if(!h){
-     const visible=rows.slice(p*20,p*20+20);
-     for(const t of selected)if(!visible.includes(t))selected.delete(t);
-   }
    host.replaceChildren();
    const bar=put(host,"div","","ux-bar ux-caption");
    put(bar,"b",h?"Executions":"Active Tasks");
@@ -268,7 +187,7 @@ window.mountUnifiedTasks=function({active,request,load}){
    const cards=put(host,"div","","ux-panel");
    const head=put(cards,"div","","ux-row ux-head");
    for(const s of ["Machine / Area","Task · Section / Unit","Type",h?"Executed":"Due date",h?"Executed by":"Technician","Actions"])put(head,"span",s);
-   if(!rows.length)put(cards,"div","Δεν υπάρχουν εγγραφές για την επιλογή σου.","ux-pad");
+   if(!rows.length)put(cards,"div",h&&$("hStatus").textContent?"Αναμονή δεδομένων ή ελλιπές ιστορικό.":"Δεν υπάρχουν εγγραφές για την επιλογή σου.","ux-pad");
    for(const t of rows.slice(p*20,p*20+20)){
      const row=put(cards,"div","","ux-row");paint(row,t.kind);
      function cell(key,main,sub){
@@ -285,22 +204,17 @@ window.mountUnifiedTasks=function({active,request,load}){
      if(!h&&(late(t)||t.kind==="Breakdown"))due.classList.add("ux-late");
      cell("person",t.people.join(", ")||"—");
      const actions=put(row,"div","","ux-actions");
-     if(!h&&eligible(t)){
-       const cb=put(actions,"input","","ux-check");cb.type="checkbox";cb.task=t;
-       cb.setAttribute("aria-label","Bulk Done · "+t.ref);cb.title="Bulk Done · Production · ίδιο μηχάνημα";
-       cb.onchange=()=>{if(cb.checked)selected.add(t);else selected.delete(t);syncSelection()};
-     }
+     if(h&&historyPending.has(t.source))actions.inert=true;
      button(actions,"View",()=>view(t,h));
      if(h&&t.record){
        if(!t.record.breakdown_id&&!t.record.scheduled_maintenance_id&&["Planned","Preventive"].includes(t.kind)){
          button(actions,"↶",async()=>{
-           if(valid()&&await undoExecution(t.record.id)&&valid())readHistory();
+           if(valid()&&await undoExecution(t.record.id)&&valid())invalidateHistory();
          }).title="Undo";
        }
        button(actions,"⎙",()=>printExecution(t.record.id)).title="Print";
      }
    }
-   if(!h)syncSelection();
    if(last){
      const foot=put(host,"div","","ux-bar ux-caption");
      function go(n){if(h)hPage=n;else page=n;list(h);host.scrollIntoView({block:"start"})}
@@ -368,7 +282,7 @@ window.mountUnifiedTasks=function({active,request,load}){
    if(job.kind==="Planned"){module=window.utilityPlanned(ctx);module.show(h,job.page)}
    else{module=(job.kind==="BD"?window.utilityBreakdowns:window.utilityPreventive)(ctx);module.show()}
  }
- function refreshAfterWrite(){refresh();if(past.open)readHistory()}
+ function refreshAfterWrite(){refresh();invalidateHistory()}
  async function refresh(){
    if(!valid())return;
    controller?.abort();
@@ -386,27 +300,63 @@ window.mountUnifiedTasks=function({active,request,load}){
    }
    refreshProduction();
  }
- async function readHistory(){
-   if(!valid())return;
+ // One recent result per source, scoped to this signed-in workspace only.
+ const recent=new Map();
+ function periodQuery(){
+   const days=$("days").value;
+   if(!hRange&&days==="all")return "";
+   const [first,last]=hRange||[day(1-Number(days)),day(0)];
+   const start=new Date(first+"T00:00:00"),end=new Date(last+"T00:00:00");
+   end.setDate(end.getDate()+1);
+   return new URLSearchParams({since:start.toISOString(),until:end.toISOString()}).toString();
+ }
+ function invalidateHistory(){
+   recent.clear();
+   if(valid()&&past.open)readHistory();
+ }
+ function readHistory(){
+   if(!valid()||!past.open)return;
    hController?.abort();
-   const next=hController=new AbortController();
-   $("hStatus").textContent="Φόρτωση ιστορικού…";
+   const next=hController=new AbortController(),query=periodQuery();
    const signal=AbortSignal.any([next.signal,AbortSignal.timeout(20000)]);
-   const [prod,util]=await Promise.allSettled([
-     fetch(API+"/executions",{signal,cache:"no-store"}).then(async r=>{
-       if(!r.ok)throw Error();
-       const data=await r.json();
-       return production(data,true);
-     }),load(signal,true).then(r=>r.rows.map(j=>utility(j,true)))
-   ]);
-   if(!valid()||!past.open||next!==hController)return;
-   historyRows=[...(prod.value||[]),...(util.value||[])];
-   $("hStatus").textContent=[prod.status==="rejected"?"Δεν φορτώθηκε το Production.":"",util.status==="rejected"?"Δεν φορτώθηκαν τα Utilities.":""].join(" ").trim();
-   historyRender();
+   const pending=new Set(["Production","Utilities"]),failed=new Set(),parts=new Map();
+   for(const name of pending){
+     const cached=recent.get(name);
+     if(cached?.query===query&&Date.now()-cached.at<60000)parts.set(name,cached.rows);
+   }
+   function paintHistory(){
+     historyRows=[...(parts.get("Production")||[]),...(parts.get("Utilities")||[])];
+     const wait=[...pending].map(name=>(parts.has(name)?"Ανανέωση ":"Φόρτωση ")+name+"…");
+     $("hStatus").textContent=wait.concat([...failed].map(name=>"Δεν φορτώθηκε "+name+". Δοκίμασε Ανανέωση.")).join(" ");
+     historyRender();
+   }
+   async function fetchPart(name){
+     try{
+       let rows;
+       if(name==="Production"){
+         const res=await fetch(API+"/executions"+(query?"?"+query:""),{signal,cache:"no-store"});
+         if(!res.ok)throw Error();
+         rows=production(await res.json(),true);
+       }else{
+         rows=(await load(signal,true,query)).rows.map(j=>utility(j,true));
+       }
+       if(!valid()||!past.open||next!==hController||next.signal.aborted)return;
+       parts.set(name,rows);
+       recent.set(name,{query,rows,at:Date.now()});
+     }catch{
+       if(!valid()||!past.open||next!==hController||next.signal.aborted)return;
+       failed.add(name);parts.delete(name);recent.delete(name);
+     }
+     pending.delete(name);
+     paintHistory();
+   }
+   historyPending=pending;historyFailed=failed;
+   paintHistory();
+   for(const name of pending)fetchPart(name);
  }
  function openHistory(all){
    if(!valid())return;
-   historyRows=[];past.showModal();resetHistory(all);readHistory();
+   past.showModal();resetHistory(all);
  }
  function picker(hist){
    const input=$(hist?"hPeriod":"period");
@@ -417,7 +367,7 @@ window.mountUnifiedTasks=function({active,request,load}){
        if(dates.length!==2)return;
        const pair=dates.map(date);
        $(hist?"hClear":"clear").hidden=false;
-       if(hist){hRange=pair;$("days").value="all";hPage=0;historyRender()}
+       if(hist){hRange=pair;$("days").value="all";hPage=0;readHistory()}
        else{range=pair;quick="Range";page=0;render()}
      }});
  }
@@ -433,7 +383,7 @@ window.mountUnifiedTasks=function({active,request,load}){
  }
  function resetHistory(all=false){
    hSource=source;hPage=0;clearDates(true);
-   $("hSearch").value=$("tech").value=$("hType").value="";$("days").value=all?"all":"7";historyRender();
+   $("hSearch").value=$("tech").value=$("hType").value="";$("days").value=all?"all":"7";readHistory();
  }
  function report(h){
    const rows=h?executed:current;
@@ -493,24 +443,25 @@ window.mountUnifiedTasks=function({active,request,load}){
  $("history").onclick=()=>openHistory(false);
  $("close").onclick=()=>past.close();
  $("dismiss").onclick=()=>info.close();
- past.onclose=()=>{hController?.abort();hPick?.close()};
+ past.onclose=()=>{if(!past.open){hController?.abort();hPick?.close()}};
+ $("hRefresh").onclick=readHistory;
  $("print").onclick=()=>report(false);
  $("hPrint").onclick=()=>report(true);
  $("reset").onclick=()=>reset();
  $("hReset").onclick=()=>resetHistory();
  $("clear").onclick=()=>{clearDates(false);quick="All";page=0;render()};
- $("hClear").onclick=()=>{clearDates(true);hPage=0;historyRender()};
+ $("hClear").onclick=()=>{clearDates(true);hPage=0;readHistory()};
  $("group").onchange=()=>{$("target").value=$("assignee").value="";page=0;render()};
  $("target").onchange=$("assignee").onchange=$("search").oninput=()=>{page=0;render()};
  select("hType",new Map(types.map(k=>[k,k])),"All types");
  $("hType").onchange=$("hSearch").oninput=$("tech").onchange=()=>{hPage=0;historyRender()};
- $("days").onchange=()=>{clearDates(true);hPage=0;historyRender()};
+ $("days").onchange=()=>{clearDates(true);hPage=0;readHistory()};
  let manual=false;
  $("refresh").onclick=async()=>{
    if(!valid()||manual)return;
    manual=true;$("refresh").disabled=true;
    const utils=refresh();
-   try{await loadTasks({valid});needsReload=false;refreshProduction()}
+   try{await loadTasks({valid});refreshProduction()}
    catch{await utils;if(valid())$("status").textContent+=" Αποτυχία ανανέωσης Production."}
    finally{manual=false;$("refresh").disabled=false}
  };
@@ -518,7 +469,7 @@ window.mountUnifiedTasks=function({active,request,load}){
  let lastRows;
  const updates=new MutationObserver(()=>{
    if(!valid()||lastRows===state.tasksData)return;
-   lastRows=state.tasksData;refreshProduction();
+   lastRows=state.tasksData;recent.clear();refreshProduction();
    if(!manual&&!tab.hidden&&tab.getClientRects().length)refresh();
  });
  const kpi=new MutationObserver(()=>render());
@@ -535,12 +486,12 @@ window.mountUnifiedTasks=function({active,request,load}){
      if(done)kpi.observe(done,{childList:true,characterData:true,subtree:true});
      refreshProduction();refresh();
    }else{
-     selected.clear();updates.disconnect();kpi.disconnect();utilityRows=[];completed=null;
+     recent.clear();updates.disconnect();kpi.disconnect();utilityRows=[];completed=null;
      controller?.abort();hController?.abort();pick?.close();hPick?.close();
      past.close();info.close();utilityDialog?.close();
    }
  }
- return {dispose(){
+ return {clearHistoryCache:()=>recent.clear(),dispose(){
    disposed=true;switchMode(false);pick?.destroy();hPick?.destroy();root.remove();toggle.remove();
  }};
 };
