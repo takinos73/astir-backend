@@ -139,6 +139,7 @@ UNION ALL SELECT '25 breakdown guard', EXISTS (
  SELECT FROM pg_trigger t JOIN pg_class c ON c.oid=t.tgrelid JOIN pg_proc f ON f.oid=t.tgfoid
  WHERE c.relnamespace='infrastructure'::regnamespace AND c.relname='assets'
  AND t.tgname='breakdown_guard' AND t.tgenabled='O' AND f.proname='guard_breakdown')`;
+ require('./breakdown-recovery.cjs')({bundle,output,previous:after,base:sql});
  output('067_breakdowns.up.sql',bundle(false,{title:'Install Utilities breakdowns',rotated:true,pre:previous,sql,after}));
  output('068_breakdowns.verify.sql',`-- Read only. Expect 30 OK.
 SELECT check_name,CASE WHEN passed THEN 'OK' ELSE 'REVIEW' END AS flag FROM (

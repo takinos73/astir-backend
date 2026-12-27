@@ -1,3 +1,7 @@
+#utility-panel .ub-row :is(.ub-DELETE_BD,.ub-DELETE_TASK){margin-left:auto;background:#fff0f2;color:#a4142e;border-color:#efb6c0}
+#utility-panel .ub-dialog button.ub-danger,#utility-panel .ub-row :is(.ub-DELETE_BD,.ub-DELETE_TASK):hover{background:#b91d36;color:white;border-color:#b91d36}
+#utility-panel .ub-row :is(.ub-RECOVER_BD,.ub-RECOVER_TASK){color:#075b49;background:#d9f6ec;border-color:#8fdbc6}
+#utility-panel .ub-card details .ub-row{padding-top:12px}
 #utility-panel .ub-work{display:grid;gap:14px;overflow-wrap:anywhere}
 #utility-panel .ub-card{display:grid;gap:12px;min-width:0;background:var(--surface);border:1px solid var(--line);border-left:4px solid #ee465b;border-radius:12px;padding:18px}
 #utility-panel .ub-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}

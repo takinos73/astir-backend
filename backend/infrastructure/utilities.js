@@ -245,11 +245,12 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
         }
         if(incident){
           const {page="0",history="0"}=req.query;
-          if(typeof page!=="string"||!/^\d{1,6}$/.test(page)||!["0","1"].includes(history))return res.sendStatus(400);
-          const {rows}=await pool.query(breakdownSQL,[code,asset,history==="1",Number(page)*10]);
+          if(typeof page!=="string"||!/^\d{1,6}$/.test(page)||!["0","1","2"].includes(history))return res.sendStatus(400);
+          const kind=["active","history","deleted"][Number(history)];
+          const {rows}=await pool.query(breakdownSQL,[code,asset,kind,Number(page)*10]);
           if(!rows.length)return res.sendStatus(404);
           for(const b of rows[0].rows)b.totals=impactTotals(b);
-          return res.json({...rows[0],people:history==="1"?[]:await roster(identityPool)});
+          return res.json({...rows[0],people:kind==="active"?await roster(identityPool):[]});
         }
         if(orders){
           const {page="0",history="0"}=req.query;
@@ -301,7 +302,7 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
       return res.json({ systems: rows, canManageSystems: writable, registry });
     } catch (error) {
       if (stage === "mapping_save" || stage === "preventive_save" || stage === "breakdown_save") {
-        const reason = {P6401:"breakdown",P6402:"transition",P6301:"visit",P6302:"incomplete",P6201:"planned",P5201:"stale",P5301:"unapproved",P5401:"children",P5402:"parent",P5403:"linked","23503":"in_use",
+        const reason = {P6403:"reopen",P6401:"breakdown",P6402:"transition",P6301:"visit",P6302:"incomplete",P6201:"planned",P5201:"stale",P5301:"unapproved",P5401:"children",P5402:"parent",P5403:"linked","23503":"in_use",
           "23505":error.constraint==="assets_serial_uq"?"serial":"duplicate"}[error.code];
         if (reason) return res.status(409).json({error:reason});
         if (["22023","23514","23502"].includes(error.code)) return res.status(400).json({error:"Invalid fields"});

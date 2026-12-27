@@ -1,10 +1,12 @@
 // Utilities only. Reuse the profile's authenticated client and text-only DOM helpers.
 window.utilityBreakdowns=function({d,body,row,item,put,button,request,readOnly}){
-  let controller,page=0,history=false;
+  let controller,page=0,section="active";
+  const sections=["active","history","deleted"];
   const stop=()=>controller?.abort();
   const code=b=>"U-BD-"+String(b.number).padStart(4,"0");
   const names={CREATE:"New Breakdown",START:"Start",ASSIGN:"＋ Restoration Task",DONE:"✓ Done",
-    RESTORE:"Restore",CLOSE:"Close BD",VERIFY:"Verify Downtime",REOPEN:"Reopen"};
+    RESTORE:"Restore",CLOSE:"Close BD",VERIFY:"Verify Downtime",REOPEN:"Reopen",
+    DELETE_BD:"Delete BD",RECOVER_BD:"Recover BD",DELETE_TASK:"Delete Task",RECOVER_TASK:"Recover Task"};
   const types={DOWN:item.kind==="AREA"?"Μη διαθέσιμη περιοχή":"Εκτός λειτουργίας",SUPPLY:"Διακοπή παροχής",LINE:"Στάση γραμμής"};
   const stamp=t=>new Date(t).toLocaleString("el-GR",{dateStyle:"short",timeStyle:"medium"});
   const local=t=>{
@@ -25,6 +27,7 @@ window.utilityBreakdowns=function({d,body,row,item,put,button,request,readOnly})
     put(host,"p",b.target_label);
     if(b.description)put(host,"p",b.description);
     for(const t of b.tasks){
+      if(t.deleted)continue;
       put(host,"p",t.title+" · "+t.name+(t.done?" · "+t.done.minutes+" min · "+stamp(t.done.at)+" · "+t.done.note:" · Εκκρεμεί"));
     }
     for(const e of b.episodes){
@@ -66,6 +69,23 @@ window.utilityBreakdowns=function({d,body,row,item,put,button,request,readOnly})
       return el;
     };
     const impacts=[];
+    const change=op.startsWith("DELETE_")||op.startsWith("RECOVER_");
+    if(change){
+      if(op.endsWith("_TASK")){
+        const t=b.tasks[index];
+        put(form,"p","#"+(index+1)+" · "+t.title+" · "+t.name);
+        put(form,"small","Η αλλαγή αφορά μόνο αυτή την εργασία. Οι χρόνοι βλάβης παραμένουν ίδιοι.");
+      }else{
+        put(form,"p",b.target_label);
+        put(form,"small",op==="DELETE_BD"?
+          "Η βλάβη, οι εργασίες και οι χρόνοι της θα μεταφερθούν στο Deleted. Το ιστορικό ελέγχου διατηρείται.":
+          "Η βλάβη θα επιστρέψει στην κατάσταση "+b.state+". Οι χωριστά διαγραμμένες εργασίες παραμένουν διαγραμμένες.");
+      }
+      field("Αιτιολογία","note","textarea");
+      const confirm=field("Για επιβεβαίωση πληκτρολόγησε "+code(b),"confirm");
+      confirm.pattern=code(b);
+      confirm.autocomplete="off";
+    }
     if(op==="CREATE"||op==="ASSIGN")field("Τίτλος","title");
     if(op==="CREATE"||op==="RESTORE"){
       const at=field(op==="CREATE"?"Έναρξη βλάβης · τοπική ώρα":"Αποκατάσταση · τοπική ώρα","at","datetime-local",local(Date.now()).slice(0,16));
@@ -114,6 +134,7 @@ window.utilityBreakdowns=function({d,body,row,item,put,button,request,readOnly})
     const cancel=button(foot,"Ακύρωση",()=>m.close());
     const submit=put(foot,"button",op==="CREATE"?"Αποθήκευση":names[op]);
     submit.type="submit";submit.className="ut-primary";
+    if(op.startsWith("DELETE_"))submit.className="ub-danger";
     m.oncancel=e=>{if(submit.disabled)e.preventDefault()};
     const id=b?.id||crypto.randomUUID();
     form.onsubmit=async e=>{
@@ -122,6 +143,11 @@ window.utilityBreakdowns=function({d,body,row,item,put,button,request,readOnly})
       const fd=new FormData(form);
       const p={op,id,revision:data.revision};
       if(b)p.version=b.version;
+      if(change){
+        p.confirm=fd.get("confirm");
+        if(op.endsWith("_TASK"))p.index=index;
+        if(!fd.get("note").trim()){error.textContent="Συμπλήρωσε την αιτιολογία.";return}
+      }
       for(const key of ["title","description","note"])if(fd.has(key))p[key]=fd.get(key).trim();
       if(fd.has("at"))p.at=iso(fd.get("at"));
       if(op==="ASSIGN")p.person=+fd.get("person");
@@ -142,10 +168,14 @@ window.utilityBreakdowns=function({d,body,row,item,put,button,request,readOnly})
         const result=await request(row.code,item.code,p,AbortSignal.timeout(15000),{breakdowns:true});
         m.close();
         if(current.signal.aborted)return;
-        if(["CREATE","CLOSE","REOPEN"].includes(op)){history=op==="CLOSE";page=0}
+        if(["CREATE","CLOSE","REOPEN","DELETE_BD","RECOVER_BD"].includes(op)){
+          section=op==="DELETE_BD"?"deleted":op==="CLOSE"||(op==="RECOVER_BD"&&b.state==="CLOSED")?"history":"active";
+          page=0;
+        }
         show(code(result)+" · Αποθηκεύτηκε");
       }catch(err){
-        error.textContent=err.status===409?"Η εγγραφή άλλαξε. Κλείσε τη φόρμα και πάτησε Ανανέωση.":
+        error.textContent=err.reason==="reopen"?"Η εργασία είναι εκκρεμής. Κάνε πρώτα Reopen στη βλάβη.":
+          err.status===409?"Η εγγραφή άλλαξε. Κλείσε τη φόρμα και πάτησε Ανανέωση.":
           err.status===400?"Έλεγξε τα στοιχεία και τις ώρες. Δεν επιτρέπονται μελλοντικοί χρόνοι.":
           "Η αποθήκευση δεν επιβεβαιώθηκε. Έλεγξε με Ανανέωση πριν δοκιμάσεις ξανά.";
         submit.disabled=cancel.disabled=false;
@@ -161,16 +191,36 @@ window.utilityBreakdowns=function({d,body,row,item,put,button,request,readOnly})
     if(b.verification)put(top,"b","✓ Verified");
     put(top,"span",stamp(b.started_at));
     put(c,"h3",b.title);
-    box(c,"summary",totals(b));
+    box(c,"summary",b.deletion?"Deleted · "+stamp(b.deletion.at)+" · "+b.deletion.actor+" · "+b.deletion.note:totals(b));
     const more=put(c,"details","");
     put(more,"summary","Λεπτομέρειες & ιστορικό");
     details(more,b);
     const action=(parent,op,index)=>button(parent,names[op],()=>editor(data,op,b,index),"ub-"+op);
+    if(b.deletion){
+      if(!readOnly)action(box(c,"row"),"RECOVER_BD");
+      return;
+    }
     const active=["OPEN","IN_PROGRESS"].includes(b.state);
-    if(active)for(const [index,t] of b.tasks.entries()){
+    let removed;
+    for(const [index,t] of b.tasks.entries()){
+      if(t.deleted){
+        if(!readOnly){
+          if(!removed){
+            removed=put(c,"details","");
+            put(removed,"summary","Deleted Tasks · "+b.tasks.filter(task=>task.deleted).length);
+          }
+          const line=box(removed,"row");
+          put(line,"span","#"+(index+1)+" · "+t.title+" · "+t.name+" · "+stamp(t.deleted.at)+" · "+t.deleted.actor+" · "+t.deleted.note);
+          if(active||t.done)action(line,"RECOVER_TASK",index);
+          else put(line,"small","Εκκρεμής εργασία · απαιτείται Reopen για επαναφορά.");
+        }
+        continue;
+      }
+      if(!active&&(readOnly||!data.recovery))continue;
       const line=box(c,"row");
       put(line,"span",(t.done?"✓ ":"")+t.title+" · "+t.name+(t.done?" · "+t.done.minutes+" min":""));
       if(!readOnly&&!t.done&&b.state==="IN_PROGRESS")action(line,"DONE",index);
+      if(!readOnly&&data.recovery)action(line,"DELETE_TASK",index);
     }
     const foot=box(c,"row");
     button(foot,"Print",()=>print(b,foot),"ub-print");
@@ -179,14 +229,16 @@ window.utilityBreakdowns=function({d,body,row,item,put,button,request,readOnly})
       if(b.state==="OPEN")action(foot,"START");
       action(foot,"ASSIGN");
       if(b.state==="IN_PROGRESS"){
-        action(foot,"RESTORE").disabled=b.tasks.some(t=>!t.done);
-        if(b.tasks.some(t=>!t.done))put(foot,"small","Ολοκλήρωσε πρώτα τις εργασίες αποκατάστασης.");
+        const pending=b.tasks.some(t=>!t.done&&!t.deleted);
+        action(foot,"RESTORE").disabled=pending;
+        if(pending)put(foot,"small","Ολοκλήρωσε πρώτα τις εργασίες αποκατάστασης.");
       }
     }else{
       if(!b.verification)action(foot,"VERIFY");
       if(b.state==="RESTORED")action(foot,"CLOSE");
       action(foot,"REOPEN");
     }
+    if(data.recovery)action(foot,"DELETE_BD");
   }
   async function show(message=""){
     stop();
@@ -194,22 +246,23 @@ window.utilityBreakdowns=function({d,body,row,item,put,button,request,readOnly})
     body.replaceChildren();
     const work=box(body,"work","Φόρτωση…");
     try{
-      const data=await request(row.code,item.code,null,current.signal,{breakdowns:true,page,history});
+      const data=await request(row.code,item.code,null,current.signal,{breakdowns:true,page,history:sections.indexOf(section)});
       if(current.signal.aborted)return;
       if(page&&!data.rows.length){page--;return show(message)}
       work.replaceChildren();
       const tools=box(work,"row");
-      for(const h of [false,true]){
-        const label=h?"History · "+data.history:"Active · "+data.active;
-        button(tools,label,()=>{history=h;page=0;show()},h?"ub-history":"ub-active")
-          .setAttribute("aria-pressed",String(h===history));
+      for(const key of sections){
+        if(key==="deleted"&&(!data.recovery||readOnly))continue;
+        const label=key[0].toUpperCase()+key.slice(1)+" · "+data[key];
+        button(tools,label,()=>{section=key;page=0;show()},"ub-"+key)
+          .setAttribute("aria-pressed",String(key===section));
       }
       button(tools,"↻ Ανανέωση",()=>show());
-      if(!readOnly&&!history)button(tools,"＋ New Breakdown",()=>editor(data,"CREATE"),"ub-new");
+      if(!readOnly&&section==="active")button(tools,"＋ New Breakdown",()=>editor(data,"CREATE"),"ub-new");
       if(message)box(work,"message",message).setAttribute("role","status");
-      if(!data.rows.length)put(work,"p",history?"Δεν υπάρχουν κλειστές βλάβες.":"Δεν υπάρχουν ενεργές βλάβες.");
+      if(!data.rows.length)put(work,"p",section==="deleted"?"Δεν υπάρχουν διαγραμμένες βλάβες.":section==="history"?"Δεν υπάρχουν κλειστές βλάβες.":"Δεν υπάρχουν ενεργές βλάβες.");
       for(const b of data.rows)card(work,data,b);
-      const total=history?data.history:data.active;
+      const total=data[section];
       if(total>10){
         const nav=box(work,"row");
         button(nav,"‹ Previous",()=>{page--;show()}).disabled=!page;

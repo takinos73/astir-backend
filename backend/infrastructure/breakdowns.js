@@ -3,14 +3,18 @@ import {revision} from "./mapping.js";
 export const saveBreakdownSQL="SELECT infrastructure.save_breakdown($1,$2,$3::jsonb,$4) AS number";
 export const breakdownSQL=`
  WITH records AS MATERIALIZED (
-  SELECT * FROM infrastructure.utility_breakdowns WHERE system_code=$1 AND code=$2
+  SELECT v.*,to_jsonb(v) ? 'deleted' AS recovery,
+    nullif(to_jsonb(v)->'deleted','null'::jsonb) AS deletion
+  FROM infrastructure.utility_breakdowns v WHERE system_code=$1 AND code=$2
    AND current_user='astir_utilities_reader' AND session_user=current_user
  ), page AS (
-  SELECT id,number,title,description,target_label,started_at,episode_start,closed_at,state,version,tasks,episodes,verification
-  FROM records WHERE (state='CLOSED')=$3 ORDER BY number DESC LIMIT 10 OFFSET $4
+  SELECT id,number,title,description,target_label,started_at,episode_start,closed_at,state,version,tasks,episodes,verification,deletion
+  FROM records WHERE id IS NOT NULL AND $3=CASE WHEN deletion IS NOT NULL THEN 'deleted'
+    WHEN state='CLOSED' THEN 'history' ELSE 'active' END ORDER BY number DESC LIMIT 10 OFFSET $4
  )
- SELECT revision,count(*) FILTER(WHERE state<>'CLOSED')::int AS active,
-  count(closed_at)::int AS history,
+ SELECT revision,bool_and(recovery) AS recovery,
+  count(*) FILTER(WHERE deletion IS NULL AND state<>'CLOSED')::int AS active,
+  count(closed_at) FILTER(WHERE deletion IS NULL)::int AS history,count(deletion)::int AS deleted,
   (SELECT coalesce(json_agg(page ORDER BY number DESC),'[]') FROM page) AS rows
  FROM records GROUP BY revision`;
 
@@ -35,6 +39,14 @@ export function validBreakdown(p){
   if(!positive(p.version))return false;
   keys.push("version");
   switch(p.op){
+    case "DELETE_TASK":case "RECOVER_TASK":
+    case "DELETE_BD":case "RECOVER_BD":
+      if(p.op.endsWith("_TASK")){
+        if(!Number.isInteger(p.index)||p.index<0||p.index>=2147483647)return false;
+        keys.push("index");
+      }
+      return exact(p,[...keys,"note","confirm"])&&text(p.note,1000)&&
+        typeof p.confirm==="string"&&/^U-BD-[0-9]{4,19}$/.test(p.confirm);
     case "START":case "CLOSE":return exact(p,keys);
     case "ASSIGN":return exact(p,[...keys,"title","person"])&&text(p.title,120)&&positive(p.person);
     case "DONE":return exact(p,[...keys,"index","minutes","note"])&&positive(p.index+1)&&
@@ -57,7 +69,7 @@ function minutes(rows){
   return total/60000;
 }
 export function impactTotals(b){
-  if(!["RESTORED","CLOSED"].includes(b.state))return null;
+  if(b.deletion||!["RESTORED","CLOSED"].includes(b.state))return null;
   const intervals=b.episodes.flatMap(e=>e.impact);
   const of=kind=>intervals.filter(i=>i.kind===kind);
   const lines=of("LINE"),groups=new Map();

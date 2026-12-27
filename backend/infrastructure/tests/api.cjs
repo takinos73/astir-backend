@@ -69,7 +69,7 @@ async function run(){
    async config=>({on(){},async query(sql,args){
      if(sql===breakdownSQL){
        assert.equal(config.user,"astir_utilities_reader");
-       assert.deepEqual(args,["U-SYS-001","U-M-001",false,10]);
+       assert.deepEqual(args,["U-SYS-001","U-M-001","active",10]);
        return {rows:[{revision:"14",rows:[]}]};
      }
      if(sql===saveBreakdownSQL){
@@ -185,6 +185,9 @@ async function run(){
    assert.equal((await postBD(assignment)).status,200);
    for(const invalid of [{name:"fake"},{actor:"other"},{person:99},{version:0},{op:"DELETE"}])
      assert.equal((await postBD({...assignment,...invalid})).status,400);
+   const change={id:job.id,revision:"14",version:2,op:"DELETE_TASK",index:0,note:"Test",confirm:"U-BD-0001"};
+   for(const invalid of [{note:" "},{index:-1},{confirm:""},{person:7},{actor:"other"},{op:"DELETE_BD"}])
+     assert.equal((await postBD({...change,...invalid})).status,400);
    console.log("PASS breakdown authorization, paging, role isolation and server-bound identity");
    const pmUrl=base+"/U-SYS-001/assets/U-Z-001/preventive";
    const postPM=p=>fetch(pmUrl,{method:"POST",headers,body:JSON.stringify(p)});

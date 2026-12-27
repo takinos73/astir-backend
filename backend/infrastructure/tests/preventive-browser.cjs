@@ -147,6 +147,24 @@ module.exports=async({db,asRole,system,child,zone,revision,areaRevision})=>{
    await page.type(".ub-dialog [name=note]","Checked");await submitBD();
    await click(".ub-print");
    assert.match(await page.evaluate(()=>window.printed),/Redundant supply/);
+   const change=async op=>{
+     const confirm=await page.$eval(".ub-badge",n=>n.textContent);
+     await click(".ub-"+op);
+     await page.type(".ub-dialog [name=note]","Test correction");
+     await page.type(".ub-dialog [name=confirm]",confirm);
+     await submitBD();
+   };
+   await change("DELETE_TASK");
+   await click(".ub-print");
+   assert.doesNotMatch(await page.evaluate(()=>window.printed),/Repair/);
+   await change("DELETE_BD");
+   await wait(".ub-RECOVER_BD");
+   assert.equal(await page.$(".ub-print,.ub-REOPEN,.ub-RECOVER_TASK"),null);
+   await change("RECOVER_BD");
+   await click(".ub-card details:last-of-type summary");
+   await change("RECOVER_TASK");
+   await click(".ub-print");
+   assert.match(await page.evaluate(()=>window.printed),/Repair/);
    assert.ok(await page.$eval(".up-view",e=>e.scrollWidth<=e.clientWidth));
    await click(".up-footer button:last-child");
    await page.waitForSelector(".up-view",{hidden:true});
@@ -157,7 +175,7 @@ module.exports=async({db,asRole,system,child,zone,revision,areaRevision})=>{
    assert.equal(await page.$(".pm-new,.pm-done,.pm-undo"),null);
    await bdOpen();
    await click(".ub-history");await wait(".ub-print");
-   assert.equal(await page.$(".ub-new,.ub-REOPEN"),null);
+   assert.equal(await page.$(".ub-new,.ub-REOPEN,.ub-DELETE_BD,.ub-DELETE_TASK,.ub-deleted"),null);
    console.log("PASS Chrome Utilities area breakdown, task, restore, close, verify, print and read-only");
    assert.deepEqual(errors,[]);
    console.log("PASS Chrome → Express → in-memory registry, PP create/undo/close/print, PM auto-close, read-only reopen, mobile");

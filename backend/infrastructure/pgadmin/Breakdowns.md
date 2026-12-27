@@ -17,6 +17,18 @@
 - Close moves a restored incident into History. Verify records the Admin and reason before or after Close. Reopen starts a new period at server time under the same number. Previous intervals stay in the report. Verification resets and prior values remain in audit. Entered intervals have no direct edit action in this version.
 - Active incidents block target relocation and archiving. Closed history uses the saved target label. No hard delete, no migration, no Production synchronization. Avoid duplicate entry for assets still maintained in Production.
 
+## 6.4.1 · Reversible deletion
+
+1. Confirm a current backup and the same pgAdmin connection described above. Run [068_breakdowns.verify.sql](068_breakdowns.verify.sql) and expect 30 OK.
+2. Execute [069_breakdown_recovery.up.sql](069_breakdown_recovery.up.sql) once as a complete DO statement. Run [070_breakdown_recovery.verify.sql](070_breakdown_recovery.verify.sql) and expect 33 OK before deploying the matching application build. No new environment variable or role is needed. Reload any existing browser sessions before the first deletion.
+3. Use System View → Equipment or Maintenance Areas → View → Breakdowns as Admin. Delete BD moves the entire incident to Deleted. Recover BD returns it to its previous state. A deleted incident no longer blocks moving or archiving the target. Restore an archived target before accessing its incidents.
+4. Delete Task marks one task inside the incident. Deleted Tasks lists these separately. Done and Restore ignore deleted tasks. Recover Task restores the previous task status. Reopen a restored or closed incident first if recovering an unfinished task. Completed tasks may be recovered directly. A separately deleted task stays deleted after parent recovery.
+5. Each operation requires the displayed U-BD number and a reason. The server checks the target, version and number and journals before/after snapshots with the actor. No rows or numbers are erased. Removed tasks are omitted from ordinary reports. Changing a task does not change impact intervals or their verification.
+
+Assignment and completion timestamps are server entry times. Duration is manually entered in minutes (1–9999). There is no separate actual work interval in this release. Impact intervals must fit between episode start and restoration.
+
+To roll back 6.4.1, recover all deleted items first, pause Utilities BD writes and use [069_breakdown_recovery.down.sql](069_breakdown_recovery.down.sql). It refuses to remove pending deletions. Recheck 068 before reverting the application. Older builds cannot interpret deletion markers. If recovery is impractical, disable the feature and retain the schema instead.
+
 ## Disable and recovery
 
 Set `UTILITIES_BREAKDOWNS_ENABLED=false` and redeploy to hide the tab and remove these routes. The database guard remains active. Re-enable to resolve outstanding incidents. [067_breakdowns.down.sql](067_breakdowns.down.sql) is only for an empty module after disabling. It refuses to remove any breakdown records.
