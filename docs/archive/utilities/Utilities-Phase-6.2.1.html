@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="el">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob:; form-action 'none'; base-uri 'none'">
+<title>ASTIR CMMS · Utilities Planned Tasks 6.2.1 · Preview</title>
+<style>
+*{box-sizing:border-box}
+body{--paper:#fff;--bg:#f2f6fb;--edge:#d6e2f1;--ink:#132b48;--sub:#4c6585;--blue:#125bc4;--wash:#eaf3ff;--green:#00694f;--mint:#ddf7ee;--outer:#dee8f4;margin:0;background:var(--outer);color:var(--ink);font:14px/1.48 "Segoe UI",Arial,sans-serif}
+body.dark{color-scheme:dark;--paper:#182638;--bg:#101c2b;--outer:#09121f;--edge:#30445e;--ink:#eef6ff;--sub:#afc5de;--blue:#8fc4ff;--wash:#213d60;--green:#86e6cf;--mint:#133e3c}
+button,input,textarea{font:inherit;color:inherit}
+button{border:1px solid var(--edge);background:var(--paper);color:var(--blue);border-radius:8px;cursor:pointer;min-height:38px;padding:8px 14px;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:600}
+button:hover{background:var(--wash)}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #3697ff;outline-offset:2px}
+svg{display:block}.ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.wrap{width:min(1160px,96%);margin:22px auto}
+.tools,.bar,.row,nav,footer,.group,h2,.meta,.trail,.state,.actions{display:flex;align-items:center;gap:12px}
+.tools,.bar,footer,.row{justify-content:space-between}
+.tools{margin:0 2px 15px;flex-wrap:wrap}
+.brand{font-size:13px;font-weight:800;letter-spacing:1px;display:flex;align-items:center;gap:10px}
+.brand b{color:var(--blue)}.group{padding:4px;gap:3px;border:1px solid var(--edge);background:var(--paper);border-radius:11px}
+.group button{border:0;color:var(--sub);font-size:13px;min-height:34px}
+.group [aria-pressed=true],.primary{background:#145ed2;color:white}.primary:hover{background:#104bab}
+main{border-radius:18px;background:var(--bg);overflow:hidden;box-shadow:0 18px 50px #122e5017;border:1px solid var(--edge)}
+header{background:linear-gradient(112deg,#0e243f 15%,#173f65 76%,#14486c);color:white;position:relative;isolation:isolate}
+header:before{content:"";position:absolute;inset:0;background-image:linear-gradient(#8edaff15 1px,transparent 1px),linear-gradient(90deg,#8edaff15 1px,transparent 1px);background-size:26px 26px;mask-image:linear-gradient(90deg,transparent 37%,black);z-index:-1}
+.bar{margin:0 28px;padding:15px 0;border-bottom:1px solid #ffffff24}
+.trail{font-size:13px;color:#c3d9f3;flex-wrap:wrap;gap:8px}.trail b{color:white}.trail i{opacity:.55;font-style:normal}
+header button{color:white;background:#ffffff0d;border-color:#ffffff4d;font-size:13px;min-height:35px}header button:hover{background:#ffffff24}
+.hero{display:grid;grid-template-columns:1.65fr 1fr;align-items:center;padding:0 28px;gap:15px}
+.identity{padding:26px 0 30px}
+.state{font-weight:600;font-size:12px;color:#bfd6eb;flex-wrap:wrap}
+.code{color:#c3ebff;background:#458ed234;border:1px solid #70bafa75;font:700 13px Consolas,monospace;letter-spacing:.5px;padding:5px 9px;border-radius:6px}
+.active{display:flex;align-items:center;gap:7px;color:#9af3d9}.active:before{content:"";background:#50d9ac;border-radius:50%;width:7px;height:7px}
+h1{font-size:clamp(25px,3vw,34px);line-height:1.16;letter-spacing:-.7px;margin:15px 0 9px}
+.meta{color:#d8e9fb;flex-wrap:wrap;gap:8px 18px}.meta span{display:inline-flex;align-items:center;gap:7px}.meta .ic{color:#80d2ff}
+figure{margin:0;position:relative;display:grid;place-items:center;height:196px}
+figure>svg,figure>img{width:100%;height:174px;object-fit:contain;max-width:380px;border-radius:10px}
+figure button{position:absolute;right:0;bottom:12px;background:#102842dc;padding:7px}
+figure button:hover{background:#245178}
+nav{background:var(--paper);padding:0 26px;gap:25px;border-bottom:1px solid var(--edge);overflow:auto}
+nav button{color:var(--sub);background:none;border:none;border-bottom:3px solid transparent;border-radius:0;padding:16px 3px 13px;white-space:nowrap}
+nav [aria-pressed=true]{color:var(--blue);border-color:currentColor}
+#view{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(290px,1fr);gap:18px;padding:22px}
+article{background:var(--paper);border-radius:13px;border:1px solid var(--edge);padding:20px 22px;box-shadow:0 2px 4px #0e2e5004;min-width:0;overflow-wrap:anywhere}
+h2{font-size:17px;margin:0 0 16px;gap:10px}h2 .ic{color:var(--blue);width:20px;height:20px}
+dl{display:grid;grid-template-columns:1fr 1fr;gap:16px 25px;margin:0}
+dl div{min-width:0}dt,.sub,small,footer{font-size:13px;color:var(--sub)}dd{margin:3px 0 0;font-weight:600;font-size:15px}
+.full{grid-column:1/-1;border-top:1px solid var(--edge);padding-top:14px}
+.full dd{font-weight:400;white-space:pre-line}
+.tree{display:grid;gap:17px;position:relative}
+.tree:before{content:"";position:absolute;left:19px;top:24px;bottom:24px;border-left:2px dashed var(--edge)}
+.node{display:flex;align-items:center;gap:13px;position:relative}
+.node i{width:40px;height:40px;border-radius:10px;background:var(--wash);color:var(--blue);display:grid;place-items:center;flex:none}
+.node:last-child i{background:var(--mint);color:var(--green)}
+.node b{display:block;font-size:15px}
+footer{padding:15px 23px;border-top:1px solid var(--edge);background:var(--paper);gap:20px}
+footer span{display:flex;align-items:center;gap:9px}
+.note{margin:14px 4px;font-size:13px;color:var(--sub)}
+.empty{text-align:center;padding:35px 0}.empty .ic{margin:0 auto 15px;width:34px;height:34px;color:var(--sub)}
+dialog{background:var(--paper);color:var(--ink);border:1px solid var(--edge);border-radius:15px;width:min(490px,94vw);padding:23px}
+dialog::backdrop{background:#071d38a8}
+form{display:grid;gap:14px}input,textarea{display:block;width:100%;margin-top:5px;padding:9px;border:1px solid var(--edge);border-radius:7px;background:var(--bg)}textarea{resize:vertical}
+.actions{justify-content:flex-end;flex-wrap:wrap}
+@media(max-width:780px){#view{grid-template-columns:1fr;padding:12px}.hero{grid-template-columns:1fr;padding:0 18px;gap:0}.identity{padding:20px 0 5px}figure{height:150px}figure>svg,figure>img{height:138px}.bar{margin:0 18px}.tools{gap:9px}.group{order:3;flex:1 0 100%}.group button{flex:1;padding:8px 4px;font-size:12px}.trail{font-size:12px}nav{gap:14px;padding:0 12px}nav button{font-size:13px}article{padding:16px}footer{padding:12px;flex-wrap:wrap}dl{gap:12px}dd{font-size:14px}.bar button{padding:8px}.meta{font-size:13px}}
+
+body{--amber:#914807;--honey:#fff1ce;--red:#af2037;--pink:#ffebed}
+body.dark{--amber:#ffd183;--honey:#463318;--red:#ffa4ac;--pink:#492335}
+nav{flex-wrap:wrap;gap:0 20px}
+nav button{white-space:nowrap}
+#view.jobs{display:block;padding:18px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.kpis div,.list{background:var(--paper);border:1px solid var(--edge);border-radius:12px;overflow:hidden}
+.kpis div,.head,.job,.line{display:flex;align-items:center;gap:12px}
+.kpis div{padding:14px 17px;color:var(--sub);font-weight:600}
+.kpis strong{font-size:23px;margin-left:auto;color:var(--ink)}
+.mark,.tag{background:var(--honey);color:var(--amber);border-radius:6px;display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:4px 8px}
+.mark{padding:8px}.late{color:var(--red)!important;background:var(--pink)}.ok{background:var(--mint);color:var(--green)}
+.head{justify-content:space-between;padding:15px 19px;flex-wrap:wrap}
+.head h2{margin:0}.head button{font-size:13px}
+.job{padding:16px 18px;border-top:1px solid var(--edge);border-left:4px solid #eca524;display:grid;grid-template-columns:minmax(0,1.8fr) 130px 160px auto}
+.job:hover{background:var(--bg)}.job b,.job small{display:block;overflow-wrap:anywhere}
+.job b{margin-top:5px;font-size:15px}
+.job button{padding:7px 10px;min-height:34px;font-size:13px}
+.job .actions{gap:7px}
+.line{gap:7px;flex-wrap:wrap}
+button.done{background:var(--mint);color:var(--green);border-color:transparent}
+button.done:hover{background:var(--green);color:var(--paper)}
+select{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--edge);padding:10px;border-radius:7px;width:100%;margin-top:5px}
+dialog{width:min(570px,95vw);padding:0;overflow:auto;overflow-wrap:anywhere}
+dialog h2{background:linear-gradient(110deg,#102841,#18486f);color:white;padding:19px 22px;margin:0}
+form{padding:20px}label{font-weight:600;font-size:13px;min-width:0}input,textarea,select{font-size:14px;font-weight:400;min-width:0}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.target{padding:12px;background:var(--bg);border-left:4px solid #efa623;border-radius:7px}
+.target small{display:block}.paper{padding:22px;white-space:pre-wrap;overflow-wrap:anywhere}.paper .actions{margin-top:24px}
+@media(max-width:980px){.job{grid-template-columns:1fr 1fr}.job .actions{justify-content:start}.kpis{grid-template-columns:1fr 1fr}}
+@media(max-width:620px){.job,.pair{grid-template-columns:1fr}.kpis div{display:block;padding:10px;font-size:12px}.kpis strong{display:block}.mark{display:none}#view.jobs{padding:10px}nav button{font-size:12px;padding:10px 0;gap:4px}nav{gap:0 10px}.job{gap:8px}.job .actions{flex-wrap:wrap}.head{padding:12px}.hero figure{height:115px}.hero figure>svg{height:110px}}
+@media print{body{background:white!important;color:black!important;color-scheme:light!important}.wrap,.actions,dialog::backdrop{display:none!important}dialog[open]{position:static;width:100%;max-height:none;overflow:visible;border:none;background:white;color:black}.paper small,.paper dt{color:#333}}
+
+.blue{background:var(--wash);color:var(--blue)}
+</style>
+<div class="wrap">
+<div class="tools">
+<div class="brand"><svg width="29" height="28" viewBox="0 0 32 30"><path fill="#1584b7" d="M0 28 14 2h7L7 28Z"/><path fill="#428aff" d="M13 28 21 12l10 16h-7l-3-5-2 5Z"/></svg>ASTIR CMMS <b>6.2.1 · DEMO</b></div>
+<div class="group" id="switcher"></div><button id="theme"></button>
+</div>
+<main><header><div class="bar"><div class="trail"></div><button id="edit"></button></div><div class="hero"><div class="identity"></div><figure></figure></div></header>
+<nav aria-label="Πληροφορίες εγγραφής"></nav>
+<section id="view"></section>
+<footer><span id="hint"></span><button id="reset">Επαναφορά δείγματος</button></footer></main>
+<p class="note">Προεπισκόπηση 6.2.1 · Οι αλλαγές μένουν μόνο στην καρτέλα. Δεν υπάρχει σύνδεση με τη βάση του CMMS.</p></div>
+<dialog id="dialog" aria-label="Utilities"></dialog>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const paths={
+box:"M2 5h20v14H2zM5 8h8v8H5zm11 0h3m-3 4h3m-3 3h3M5 19v2m14-2v2",
+area:"M2 9V3h6m8 0h6v6m0 6v6h-6m-8 0H2v-6M7 8h10v8H7z",
+air:"M2 8h13a3 3 0 1 0-3-3M2 12h17a3 3 0 1 1-3 3M2 16h6a3 3 0 1 1-3 3",
+gas:"M2 8h20v8H2zM5 6v12M19 6v12M9 8V5h6v3M12 5V2M9 2h6",
+pin:"M12 22S4 14 4 9a8 8 0 1 1 16 0c0 5-8 13-8 13M15 9a3 3 0 1 0-6 0 3 3 0 1 0 6 0",
+edit:"m4 16 12-12 4 4L8 20l-5 1zM14 6l4 4",
+tree:"M9 3h6v5H9zM3 16h6v5H3zM15 16h6v5h-6zM12 8v4M6 16v-4h12v4",
+grid:"M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
+list:"M4 3h16v18H4zM8 8h8m-8 4h8m-8 4h5",
+tech:"M3 6h5m5 0h8M3 18h10m5 0h3M8 4h5v4H8zM13 16h5v4h-5z",
+moon:"M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12z",
+sun:"M17 12a5 5 0 1 0-10 0 5 5 0 1 0 10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1",
+photo:"M2 7h5l2-3h6l2 3h5v13H2zM16 13a4 4 0 1 0-8 0 4 4 0 1 0 8 0",
+info:"M22 12a10 10 0 1 0-20 0 10 10 0 1 0 20 0M12 16v-5m0-4v1"};
+function icon(k){return '<svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="'+paths[k]+'"/></svg>'}
+const art=(gas)=>`<svg viewBox="0 0 400 200" role="img" aria-label="Ενδεικτικό σκίτσο">
+<defs>
+<linearGradient id="y" x2=".15" y2="1"><stop stop-color="#ffe375"/><stop offset=".5" stop-color="#ffcb2b"/><stop offset="1" stop-color="#eda710"/></linearGradient>
+<linearGradient id="pipe" x2="0" y2="1"><stop stop-color="#b18008"/><stop offset=".25" stop-color="#ffe889"/><stop offset=".6" stop-color="#ffbf1d"/><stop offset="1" stop-color="#a66707"/></linearGradient>
+<linearGradient id="steel" x2="0" y2="1"><stop stop-color="#517693"/><stop offset=".24" stop-color="#d0dfeb"/><stop offset=".6" stop-color="#90a5bb"/><stop offset="1" stop-color="#36516b"/></linearGradient></defs>
+<g stroke="#7ed7ff" opacity=".4" fill="none"><path d="M22 179H380M44 185h311M34 22v149M29 36h10m-10 135h10M52 15h300M60 10v10m281-10v10" stroke-dasharray="4 2"/></g>
+${gas?`<path d="M67 124v49h25v-49m201 0v49h25v-49" fill="#527898" stroke="#92b3c9"/>
+<rect x="34" y="95" width="330" height="38" rx="4" fill="url(#pipe)"/>
+<g fill="url(#steel)" stroke="#213e59">${[52,103,158,259,281,332].map(x=>'<rect x="'+x+'" y="85" rx="3" width="12" height="58"/>').join('')}
+<path d="M115 94h43v40h-43zM126 70h21v26h-21z"/><rect x="131" y="44" width="10" height="27"/>
+<rect x="218" y="65" width="11" height="33"/><path d="M285 88h42v52h-42z"/></g>
+<g stroke="#ef6c59" stroke-width="6" fill="none"><ellipse cx="136" cy="43" rx="38" ry="10"/><path d="M98 43h76"/></g>
+<circle cx="224" cy="48" r="26" fill="#eff8ff" stroke="#7894a9" stroke-width="5"/><path d="M207 52a18 18 0 1 1 34 0" fill="none" stroke="#4b728d" stroke-width="3"/><path d="M224 48l9-10" stroke="#cc3b29" stroke-width="3"/><circle cx="224" cy="48" r="3" fill="#16293f"/>`:
+`<path d="M53 167h237l57-25-222-5z" fill="#05172a" opacity=".6"/>
+<path d="M60 42 110 21H342L292 42Z" fill="#ffe591"/><path d="M292 42 342 21v125l-50 24Z" fill="#b8790c"/>
+<path d="M60 42h232v125H60z" fill="url(#y)"/><path d="M60 42h49v120H60z" fill="#172c3c"/>
+<path d="M60 42 110 21h49l-50 21Z" fill="#52697c"/>
+<path d="M58 157h235v14H58zM293 157l51-23v13l-51 24z" fill="#102231"/>
+<g stroke="#926b19" fill="none"><path d="M177 42v115m62-115v115M110 46h180M111 153h179"/></g>
+<path d="M300 52l34-14v80l-34 15Z" fill="#2c3c47"/>
+<g stroke="#6b8190">${Array.from({length:16},(_,i)=>'<path d="M302 '+(56+i*4.7)+'l30-13M67 '+(93+i*3.6)+'h35"/>').join('')}</g>
+<rect x="66" y="54" width="36" height="28" rx="2" fill="#45596e"/><rect x="70" y="57" width="27" height="12" fill="#84d6ee"/><circle cx="94" cy="76" r="3" fill="#fb5143"/><circle cx="74" cy="76" r="2" fill="#56dfaf"/>
+<g fill="#2b3441"><path d="M115 93h4v17h-4zM181 93h4v17h-4zM243 93h4v17h-4z"/><text x="128" y="77" font-family="Arial" font-weight="900" font-size="10">KAESER</text><text x="190" y="77" font-family="Arial" font-size="9" font-weight="700">DSDX 243</text></g>
+<path d="M112 48h62m6 0h56m6 0h47" stroke="#fff4ae" stroke-width="2"/>`}
+</svg>`;
+const seed=[
+{code:"U-M-001",name:"Compressor DSDX 243",system:"Compressed Air",sys:"U-SYS-001",place:"Αεροστάσιο",type:"Αεροσυμπιεστής",maker:"KAESER",model:"DSDX 243",sn:"1697",desc:"Air Compressor with Inverter Drive"},
+{code:"U-Z-001",name:"Δίκτυο διανομής αέρα",system:"Compressed Air",sys:"U-SYS-001",place:"Litho",bounds:"Από τη βάνα εισόδου της Litho έως τις αναμονές των μηχανών.",desc:"Δίκτυο πεπιεσμένου αέρα και βάνες απομόνωσης."}];
+let records=structuredClone(seed),which=0,tab=3;
+const dialog=$('#dialog'),labels=['Equipment View','Maintenance Area View'],icons=['box','area'];
+function fields(rows){return '<dl>'+rows.map(([label,value,full])=>'<div class="'+(full?'full':'')+'"><dt>'+label+'</dt><dd>'+esc(value||'—')+'</dd></div>').join('')+'</dl>'}
+function card(i,t,body){return '<article><h2>'+icon(i)+t+'</h2>'+body+'</article>'}
+function render(){
+ const a=records[which],gas=!!which,dark=document.body.classList.contains('dark');
+ $('#theme').innerHTML=icon(dark?'sun':'moon')+(dark?'Modern':'Dark');
+ $('#switcher').innerHTML=labels.map((v,i)=>`<button aria-pressed="${i===which}" data-i="${i}">${icon(icons[i])}${v}</button>`).join('');
+ $('.trail').innerHTML=icon('air')+' Utilities <i>›</i> '+a.system+' <i>›</i> <b>'+(gas?'Maintenance Areas':'Equipment')+'</b>';
+ $('#edit').innerHTML=icon('edit')+'Edit';
+ $('.identity').innerHTML=`<div class="state"><span class="code">${a.code}</span><span class="active">Ενεργή εγγραφή</span>${gas?'· Δείγμα':''}</div>
+ <h1>${esc(a.name)}</h1><div class="meta"><span>${icon('pin')}${a.place}</span><span>${icon('air')}${a.system}</span>${gas?'':'<span>SN '+esc(a.sn)+'</span>'}</div>`;
+ $('figure').innerHTML=(a.photo?'<img src="'+a.photo+'" alt="Τοπική φωτογραφία">':art(gas))+'<button aria-label="Φωτογραφία" title="Προεπισκόπηση φωτογραφίας">'+icon('photo')+'</button>';
+ $('figure button').onclick=photo;
+ $('nav').innerHTML=['Overview','Technical Information',gas?'Linked Equipment · 0':'','Planned Tasks','History'].map((s,i)=>s?'<button data-i="'+i+'" aria-pressed="'+(i===tab)+'">'+icon(['grid','tech','box','list','clock'][i])+s+'</button>':'').join('');
+ $('#view').classList.toggle('jobs',tab>=3);
+ if(tab>=3)return paintJobs();
+ const tree=card('tree','Θέση στο σύστημα','<div class="tree">'+[['air','System · '+a.sys,a.system],['pin','Location',a.place],[icons[which],(gas?'Maintenance Area':'Equipment')+' · '+a.code,a.name]].map(([i,k,v])=>'<div class="node"><i>'+icon(i)+'</i><div><small>'+k+'</small><b>'+esc(v)+'</b></div></div>').join('')+'</div>');
+ let left;
+ if(tab===0)left=gas?card('area','Περιοχή συντήρησης',fields([['Τοποθεσία',a.place],['Συνδεδεμένα μηχανήματα','0'],['Όρια περιοχής',a.bounds,1],['Περιγραφή',a.desc,1]])):
+ card('list','Στοιχεία εξοπλισμού',fields([['Κατασκευαστής',a.maker],['Model',a.model],['Τύπος εξοπλισμού',a.type],['Serial Number',a.sn],['Περιγραφή',a.desc,1]]));
+ if(tab===1)left=card('tech','Τεχνικές πληροφορίες',fields(gas?[['Σύστημα',a.system],['Κωδικός περιοχής',a.code],['Όρια περιοχής',a.bounds,1],['Σχέδιο εγκατάστασης','Δεν έχει προστεθεί',1]]:
+ [['Τύπος εξοπλισμού',a.type],['Περιοχή συντήρησης','Χωρίς σύνδεση'],['Ημερομηνία εγκατάστασης','Δεν έχει καταχωριστεί'],['Κατάσταση λειτουργίας','Δεν έχει επιβεβαιωθεί'],['Τεχνικά χαρακτηριστικά',a.spec,1]]));
+ if(tab===2)left=card('box','Συνδεδεμένα μηχανήματα','<div class="empty">'+icon('box')+'<b>Δεν έχει συνδεθεί μηχάνημα στην περιοχή.</b><p class="sub">Εδώ εμφανίζονται μόνο μηχανήματα που συνδέονται με τη συγκεκριμένη περιοχή.</p></div>');
+ $('#view').innerHTML=left+tree;
+ $('#hint').innerHTML=icon('info')+(gas?'Ενδεικτικά όρια και κωδικός περιοχής.':'Η καρτέλα αφορά την απογραφή Utilities. Το ιστορικό παραμένει στο Production.');
+}
+$('#switcher').onclick=e=>{const b=e.target.closest('button');if(b){which=+b.dataset.i;tab=3;render()}};
+$('nav').onclick=e=>{const b=e.target.closest('button');if(b){tab=+b.dataset.i;render();$('nav [aria-pressed=true]').focus({preventScroll:true})}};
+$('#theme').onclick=()=>{document.body.classList.toggle('dark');render()};
+function form(title,body,save,done){
+ dialog.innerHTML='<h2>'+esc(title)+'</h2><form>'+body+'<small>Μόνο για την προεπισκόπηση. Δεν γίνεται αποθήκευση στο CMMS.</small><div class="actions"><button type="button">Ακύρωση</button><button class="primary">'+save+'</button></div></form>';
+ dialog.querySelector('[type=button]').onclick=()=>dialog.close();
+ dialog.querySelector('form').onsubmit=e=>{e.preventDefault();done(new FormData(e.target));dialog.close();render()};
+ dialog.showModal();
+}
+$('#edit').onclick=()=>{
+ const a=records[which],inputs={name:'Ονομασία',...(which?{bounds:'Όρια περιοχής'}:{maker:'Κατασκευαστής',model:'Model',sn:'Serial Number',type:'Τύπος εξοπλισμού',spec:'Τεχνικά χαρακτηριστικά'}),desc:'Περιγραφή'};
+ form('Edit · '+a.code,Object.entries(inputs).map(([k,v])=>'<label>'+v+(['bounds','desc','spec'].includes(k)?'<textarea rows="2" name="'+k+'" '+(k==='bounds'?'required':'')+'>'+esc(a[k]||'')+'</textarea>':'<input name="'+k+'" value="'+esc(a[k])+'" '+(['name','type'].includes(k)?'required':'')+'>')+'</label>').join(''),'Εφαρμογή στο δείγμα',data=>Object.assign(a,Object.fromEntries(data)));
+};
+function photo(){
+ const a=records[which];
+ form('Φωτογραφία ή σχέδιο','<label>Επιλογή αρχείου από τον υπολογιστή<input type="file" name="image" accept="image/jpeg,image/png,image/webp"></label><small>Χωρίς αρχείο επανέρχεται το σκίτσο.</small>','Προεπισκόπηση',data=>{
+ const f=data.get('image');if(a.photo)URL.revokeObjectURL(a.photo);a.photo=f.size?URL.createObjectURL(f):null;
+ });
+}
+$('#reset').onclick=()=>{for(const r of records)if(r.photo)URL.revokeObjectURL(r.photo);records=structuredClone(seed);jobs=structuredClone(sample);tab=3;render()};
+paths.clock='M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 6v6l4 2';
+paths.print='M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6z';
+paths.check='M3 12l6 6L21 5';
+
+// In-memory demo only. Dates are relative to the local calendar.
+const date=(n=0)=>{
+ const d=new Date();d.setDate(d.getDate()+n);
+ return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+};
+const fmt=v=>v.split('-').reverse().join('/');
+const techs=['Χωρίς ανάθεση','Γ. Νικολάου','Μ. Αντωνίου','Α. Δημητρίου'];
+const sample=[
+ ['Έλεγχος διαρροής στο κύκλωμα λαδιού',-2,30,1],
+ ['Αντικατάσταση φίλτρου εισαγωγής',1,45,2],
+ ['Καταγραφή ενδείξεων ελεγκτή',5,15,0],
+ ['Έλεγχος σήμανσης εξοπλισμού',-5,20,3],
+ ['Έλεγχος σήμανσης βανών',0,40,2],
+ ['Ενημέρωση σχεδίου δικτύου',4,60,0],
+ ['Απογραφή σημείων ελέγχου',-4,30,1]
+].map(([title,n,min,person],i)=>({id:101+i,owner:i<4?0:1,title,due:date(n),min,person,notes:'',
+ finish:[3,6].includes(i)?{by:person,actual:min,comment:'Ολοκληρώθηκε ο έλεγχος.',day:date(n)}:null}));
+let jobs=structuredClone(sample);
+const code=j=>'U-WO-'+String(j.id).padStart(4,'0');
+const late=j=>!j.finish&&j.due<date();
+const target=()=>'<div class="target"><small>Compressed Air · '+records[which].place+'</small><b>'+records[which].code+' · '+esc(records[which].name)+'</b></div>';
+function paintJobs(){
+ const all=jobs.filter(j=>j.owner===which),active=all.filter(j=>!j.finish),history=all.filter(j=>j.finish);
+ const done=tab===4;
+ const list=done?history.sort((a,b)=>b.finish.day.localeCompare(a.finish.day)):active.sort((a,b)=>a.due.localeCompare(b.due));
+ const stats=[['list','Planned',active.length,''],['clock','Overdue',active.filter(late).length,'late'],['tech','Εκτίμηση',active.reduce((a,j)=>a+j.min,0)+'′','blue'],['check','Done',history.length,'ok']];
+ $('#view').innerHTML='<div class="kpis">'+stats.map(([i,l,n,c])=>'<div><span class="mark '+c+'">'+icon(i)+'</span>'+l+'<strong>'+n+'</strong></div>').join('')+'</div>'+
+ '<section class="list"><div class="head"><h2>'+icon(done?'check':'list')+(done?'Ιστορικό εργασιών':'Προγραμματισμένες εργασίες')+'</h2><button class="primary" data-op="new">＋ Planned Task</button></div>'+
+ (list.map(j=>{
+ const f=j.finish;
+ return '<div class="job" data-id="'+j.id+'"><div><div class="line"><span class="tag">Planned</span><small>'+code(j)+'</small></div><b>'+esc(j.title)+'</b></div>'+
+ '<div><span class="tag '+(done?'ok':late(j)?'late':'')+'">'+(done?'✓ Done':late(j)?'Overdue':j.due===date()?'Σήμερα':'Scheduled')+'</span><small>'+fmt(done?f.day:j.due)+'</small></div>'+
+ '<div>'+techs[done?f.by:j.person]+'<small>'+(done?'Διάρκεια '+f.actual:'Εκτίμηση '+j.min)+' min</small></div>'+
+ '<div class="actions"><button data-op="wo" title="Προβολή και εκτύπωση">'+icon('print')+' WO</button>'+
+ (done?'<button data-op="undo">↶ Undo</button>':'<button data-op="edit">Edit</button><button class="done" data-op="done">✓ Done</button>')+'</div></div>';
+ }).join('')||'<div class="empty">Δεν υπάρχουν '+(done?'ολοκληρωμένες':'ανοιχτές')+' εργασίες.</div>')+'</section>';
+ $('#hint').innerHTML=icon('info')+'Δοκιμαστικά δεδομένα · Οι εργασίες αφορούν μόνο '+(which?'την περιοχή.':'το μηχάνημα.');
+}
+const people=(p,required=false)=>'<label>'+(required?'Εκτέλεση από':'Ανάθεση σε')+'<select name="person" required>'+techs.map((t,i)=>'<option value="'+(required&&!i?'':i)+'" '+(p===i?'selected':'')+'>'+(required&&!i?'Επίλεξε τεχνικό':t)+'</option>').join('')+'</select></label>';
+const duration=(m,label)=>'<label>'+label+' (min)<input type="number" min="1" max="99999" required name="minutes" value="'+m+'"></label>';
+function editTask(j){
+ form(j?'Edit · '+code(j):'Νέα εργασία · Planned',target()+
+ '<label>Τίτλος εργασίας<input name="title" required maxlength="160" pattern=".*\\S.*" autofocus value="'+esc(j?.title||'')+'"></label>'+
+ '<div class="pair"><label>Προθεσμία<input name="due" type="date" required value="'+(j?.due||date())+'"></label>'+duration(j?.min||30,'Εκτίμηση')+'</div>'+people(j?.person||0)+
+ '<label>Οδηγίες<textarea name="notes" rows="3" maxlength="1500">'+esc(j?.notes||'')+'</textarea></label>',
+ 'Αποθήκευση',data=>{
+ const v=Object.fromEntries(data);
+ const values={title:v.title.trim(),notes:v.notes.trim(),due:v.due,min:+v.minutes,person:+v.person};
+ if(j)Object.assign(j,values);
+ else jobs.push({...values,id:101+jobs.length,owner:which,finish:null});
+ tab=3;render();
+ });
+}
+function workOrder(j){
+ const a=records[which],f=j.finish;
+ dialog.innerHTML='<div class="paper"><b>ASTIR CMMS · UTILITIES · DEMO</b><h3>Work Order · '+code(j)+'</h3>'+target()+'<h3>'+esc(j.title)+'</h3>'+
+ fields([['Τύπος','Planned'],['Κατάσταση',f?'Done':'Open'],[which?'Όρια περιοχής':'Serial Number',which?a.bounds:a.sn,true],['Προθεσμία',fmt(j.due)],['Εκτίμηση',j.min+' min'],['Ανάθεση',techs[j.person]],['Οδηγίες',j.notes||'—',true],...(f?[['Ολοκλήρωση',fmt(f.day)],['Τεχνικός',techs[f.by]],['Διάρκεια',f.actual+' min'],['Παρατηρήσεις',f.comment||'—',true]]:[])])+
+ '<div class="actions"><button id="back">Κλείσιμο</button><button class="primary" id="print">Εκτύπωση</button></div></div>';
+ $('#back').onclick=()=>dialog.close();$('#print').onclick=()=>window.print();dialog.showModal();
+}
+$('#view').onclick=e=>{
+ const b=e.target.closest('[data-op]');if(!b)return;
+ const j=jobs.find(x=>x.id===Number(b.closest('.job')?.dataset.id));
+ switch(b.dataset.op){
+ case 'new':case 'edit':editTask(j);break;
+ case 'wo':workOrder(j);break;
+ case 'done':
+ form('Ολοκλήρωση · '+code(j),target()+'<b>'+esc(j.title)+'</b>'+people(j.person,true)+duration(j.min,'Πραγματική διάρκεια')+'<label>Παρατηρήσεις<textarea name="comment" rows="3"></textarea></label>','✓ Done',data=>{
+ j.finish={by:+data.get('person'),actual:+data.get('minutes'),comment:data.get('comment'),day:date()};tab=4;render();
+ });break;
+ case 'undo':
+ form('Αναίρεση · '+code(j),target()+'<b>'+esc(j.title)+'</b><div>Η εργασία θα επιστρέψει στα Planned Tasks με την αρχική προθεσμία '+fmt(j.due)+'.</div>','Επαναφορά',()=>{j.finish=null;tab=3;render()});
+ }
+};
+
+render();
+</script></html>

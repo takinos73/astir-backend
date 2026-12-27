@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="el">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="connect-src 'none'; form-action 'none'">
+<title>ASTIR CMMS · 6.1.1 Locations Explorer</title>
+<link rel="stylesheet" href="../../../frontend/css/utilities.css">
+<link rel="stylesheet" href="../../../frontend/css/utilityProfile.css">
+<link rel="stylesheet" href="../../../frontend/css/utilityLocations.css">
+<style>
+body{background:#dce7f3;font:15px "Segoe UI",sans-serif}body[data-workspace-theme=classic]{background:#071424}
+#utility-panel::backdrop{background:transparent}
+body:has(dialog[open])>button{display:none}
+#utility-panel header .demo-theme{font-size:13px}
+#utility-panel :is(.ut-add,.ut-edit,.um-add,.um-row button,.um-actions,.um-buttons button:not(.up-open)){display:none}
+</style>
+<body data-workspace-theme="modern">
+<button onclick="start()">Άνοιγμα δείγματος Utilities</button>
+<script src="../../../frontend/js/features/utilityProfile.js"></script>
+<script src="../../../frontend/js/features/utilityLocations.js"></script>
+<script src="../../../frontend/js/features/utilityMapping.js"></script>
+<script src="../../../frontend/js/features/utilities.js"></script>
+<script>
+// Synthetic registry only. No session and no network calls.
+function start(){
+  const locations=["Λεβητοστάσιο","Αεροστάσιο","Litho","Γραφεία","Αποθήκη"].map((name,i)=>({
+    code:"LOC-00"+(i+1),name,description:["Κεντρικό λεβητοστάσιο και παροχές θέρμανσης","Παραγωγή και επεξεργασία πεπιεσμένου αέρα","Δίκτυα υποστήριξης παραγωγής","Κλιματισμός γραφείων",""][i]
+  }));
+  const registry={inventory:true,locations,systems:{}};
+  const items={};
+  const systems=["Compressed Air","Industrial Cooling","Heating","Natural Gas","Air Conditioning","Διανομή Ηλεκτρικής Ενέργειας"].map((name,i)=>{
+    const code="U-SYS-00"+(i+1),links={};
+    for(const n of [[1,2],[0,2],[0,3],[0,2],[3],[0,1,2,3]][i])
+      links[locations[n].code]={equipment:0,areas:0};
+    registry.systems[code]={links,history:[]};items[code]=[];
+    return {name,code,icon:i===5?"power":null,equipment_count:0,area_count:0,location_count:Object.keys(links).length};
+  });
+  let m=0,z=0;
+  function record(sys,loc,name,type,serial){
+    const s=systems[sys],l=locations[loc],link=registry.systems[s.code].links[l.code];
+    s[type?"equipment_count":"area_count"]++;link[type?"equipment":"areas"]++;
+    items[s.code].push({code:type?"U-M-00"+(++m):"U-Z-00"+(++z),kind:type?"EQUIPMENT":"AREA",
+      location_name:l.name,location_code:l.code,name,equipment_type:type,serial_number:serial,
+      bounds:type?null:"Ενδεικτικά όρια εντός της τοποθεσίας"});
+  }
+  record(0,1,"Compressor DSDX 243","Αεροσυμπιεστής","1697");
+  record(0,1,"Compressor CSD 125","Αεροσυμπιεστής");
+  record(0,1,"Ξηραντής 01","Ξηραντής");
+  record(0,2,"Δίκτυο πεπιεσμένου αέρα");
+  record(1,0,"Κυκλοφορητής 01","Αντλία");
+  record(2,0,"Καυστήρας Φ.Α.","Καυστήρας");
+  record(2,0,"Λέβητας 01","Λέβητας");
+  record(3,0,"Δίκτυο φυσικού αερίου");
+  record(5,0,"Περιοχή ηλεκτρολογικού πίνακα");
+  record(4,3,"Κλιματιστική μονάδα","HVAC");
+  const deny=async()=>{throw Error("Preview")};
+  const d=createUtilitiesPanel(async()=>({systems,registry,canManageSystems:true}),async(_,code)=>items[code],deny,deny);
+  const theme=document.createElement("button");
+  theme.textContent="Dark / Modern";theme.className="demo-theme";
+  theme.onclick=()=>{const t=document.body.dataset;t.workspaceTheme=t.workspaceTheme==="modern"?"classic":"modern"};
+  d.querySelector("header span").after(theme);
+  d.querySelector("footer").textContent="6.1.1   ·   Προεπισκόπηση με ενδεικτικά δεδομένα   ·   Χωρίς σύνδεση με το CMMS";
+  requestAnimationFrame(()=>d.querySelector(".ul-locations")?.click());
+}
+start();
+</script>
+</body></html>
