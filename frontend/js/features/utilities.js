@@ -506,18 +506,27 @@ function createUtilitiesPanel(load, loadAssets, saveSystem, saveMapping, profile
     try { sessionStorage.removeItem(key); } catch {}
   }
   function allowed() {
-    return auth && window.currentUserRole === "admin" && document.body.dataset.role === "admin" &&
-      localStorage.getItem("cmmsRole") === "admin" && localStorage.getItem("cmmsTechnicianId") === auth.id;
+    return auth && ["admin","planner","technician"].includes(auth.role) &&
+      window.currentUserRole === auth.role && document.body.dataset.role === auth.role &&
+      localStorage.getItem("cmmsRole") === auth.role && localStorage.getItem("cmmsTechnicianId") === auth.id;
   }
   function show(session) {
     auth = session;
     if (!allowed()) return clear();
+    const team=session.role!=="admin";
+    const active=()=>auth===session&&allowed();
+    const readWorkspace=async(signal,history,query="")=>{
+      try{return await read(signal,"?history="+Number(history)+(query?"&"+query:""),"/workspace")}
+      catch(err){
+        if(team&&auth===session&&[401,403,404].includes(err.status))clear();
+        throw err;
+      }
+    };
     entry = document.createElement("button");
     entry.type = "button";
     entry.id = "utilities-open";
     entry.textContent = "⚡  Utilities";
     entry.setAttribute("aria-haspopup","dialog");
-    const active=()=>auth===session&&allowed();
     const read = async (signal,path = "",base="/systems") => {
         if(!active())throw Object.assign(Error(),{status:403});
         const response = await fetch(API + "/api/utilities" + base + path, {
@@ -552,6 +561,13 @@ function createUtilitiesPanel(load, loadAssets, saveSystem, saveMapping, profile
           if(orders&&active())workspace?.clearHistoryCache();
           return response.json();
     };
+    if(team){
+      if(session.unified&&(session.readOnly||session.plannerTasks)){
+        workspace=window.mountUnifiedTasks?.({active,role:session.role,load:readWorkspace,
+          plannerTasks:session.plannerTasks,request:session.plannerTasks?request:undefined});
+      }
+      return;
+    }
     entry.onclick = () => {
       if (!active()) return clear();
       panel = createUtilitiesPanel(
@@ -562,14 +578,15 @@ function createUtilitiesPanel(load, loadAssets, saveSystem, saveMapping, profile
     menu.append(entry);
     if(session.unified===true&&window.mountUnifiedTasks){
       workspace=window.mountUnifiedTasks({active,request,
-        load:(signal,history,query="")=>read(signal,"?history="+Number(history)+(query?"&"+query:""),"/workspace")});
+        role:session.role,load:readWorkspace});
     }
   }
   window.astirUtilities = {
     login(data) {
       clear();
-      if (data.role !== "admin" || !data.utilitiesToken) return;
-      const session = {token:data.utilitiesToken, id:String(data.technician_id), unified:data.unifiedTasks===true};
+      const plannerTasks=data.role==="planner"&&data.utilitiesPlannerTasks===true;
+      if (!data.utilitiesToken || (data.role!=="admin"&&!plannerTasks&&data.utilitiesReadOnly!==true)) return;
+      const session = {role:data.role, plannerTasks, readOnly:data.utilitiesReadOnly===true, token:data.utilitiesToken, id:String(data.technician_id), unified:data.unifiedTasks===true};
       try { sessionStorage.setItem(key,JSON.stringify(session)); } catch {}
       show(session);
     },
@@ -585,7 +602,7 @@ function createUtilitiesPanel(load, loadAssets, saveSystem, saveMapping, profile
   window.addEventListener("load", () => {
     try {
       const saved = JSON.parse(sessionStorage.getItem(key));
-      if (!auth && saved?.token) show(saved);
+      if (!auth && saved?.token) show({role:"admin",...saved});
     } catch {}
   });
 })();

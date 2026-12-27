@@ -1,5 +1,5 @@
 // Utilities only. Reuse the profile's authenticated client and text-only DOM helpers.
-window.utilityBreakdowns=function({d,body,row,item,put,button,request,readOnly,initial}){
+window.utilityBreakdowns=function({d,body,row,item,put,button,request,readOnly,plannerTasks=false,initial}){
   let controller,page=initial?.page||0,section=initial?.closed?"history":"active";
   const sections=["active","history","deleted"];
   const stop=()=>controller?.abort();
@@ -253,7 +253,7 @@ window.utilityBreakdowns=function({d,body,row,item,put,button,request,readOnly,i
       const line=box(c,"row");
       line.dataset.taskIndex=index;
       put(line,"span",(t.done?"✓ ":"")+t.title+" · "+t.name+(t.done?" · "+t.done.minutes+" min":""));
-      if(!readOnly&&!t.done&&b.state==="IN_PROGRESS")action(line,"DONE",index);
+      if((!readOnly||plannerTasks)&&!t.done&&b.state==="IN_PROGRESS")action(line,"DONE",index);
       if(!readOnly&&data.recovery)action(line,"DELETE_TASK",index);
     }
     const foot=box(c,"row");

@@ -1,4 +1,4 @@
-import {workspaceSQL,workspaceCountSQL,historyBounds} from "./workspace.js";
+import {workspaceSQL,workspaceCountSQL,assignedCountSQL,historyBounds} from "./workspace.js";
 import {breakdownSQL,saveBreakdownSQL,validBreakdown,impactTotals} from "./breakdowns.js";
 import { randomBytes } from "node:crypto";
 import {preventiveSQL,savePreventiveSQL,validPreventive} from "./preventive.js";
@@ -115,6 +115,8 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
   }
   const route = "/api/utilities/systems";
   const unified=planned && preventive && breakdowns && env.UTILITIES_UNIFIED_TASKS==="true";
+  const teamRead=unified && env.UTILITIES_TEAM_READ==="true";
+  const plannerWrites=teamRead && env.UTILITIES_PLANNER_TASK_WRITES==="true";
   const workspaceRoute="/api/utilities/workspace";
   if(unified)app.get(workspaceRoute,handle);
   const plannedRoute=route+"/:code/assets/:asset/planned";
@@ -161,17 +163,27 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
       return res.status(400).json({ error: "Invalid system code" });
     }
     const started = Date.now();
-    let stage = "admin_check";
+    let stage = "role_check";
     try {
       // Only identity and the active technician roster use the CMMS pool.
       const user = await identityPool.query({
         text: `SELECT 1 FROM public.technicians WHERE id=$1 AND active IS TRUE
-          AND is_user IS TRUE AND lower(trim(role::text))='admin'`,
-        values: [session.id], query_timeout: 3500
+          AND is_user IS TRUE AND lower(trim(role::text))=ANY($2::text[])`,
+        values: [session.id,session.role==="planner"?["planner","supervisor"]:[session.role]], query_timeout: 3500
       });
       if (!user.rowCount) {
         sessions.delete(token);
-        return res.status(403).json({ error: "Admin only" });
+        return res.sendStatus(403);
+      }
+      // Only the existing task operations can be delegated. Inventory and
+      // breakdown lifecycle actions remain Admin-only.
+      const planner=session.role==="planner"&&plannerWrites;
+      if(session.role!=="admin"){
+        const workspaceRead=teamRead&&req.method==="GET"&&req.route.path===workspaceRoute;
+        const taskRead=planner&&req.method==="GET"&&(orders||maintenance||incident&&req.query.history!=="2");
+        const ops=orders?["EDIT","DONE","UNDO"]:maintenance?["DONE","UNDO"]:incident?["DONE"]:[];
+        const taskWrite=planner&&req.method==="POST"&&ops.includes(req.body?.op);
+        if(!workspaceRead&&!taskRead&&!taskWrite)return res.sendStatus(403);
       }
       if (req.method === "POST" || req.method === "PATCH") {
         const mapped = req.method === "POST" && code !== undefined && !asset;
@@ -243,9 +255,21 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
         if(!["0","1"].includes(history))return res.sendStatus(400);
         const bounds=historyBounds(req.query);
         if(!bounds||(bounds.length&&history!=="1"))return res.sendStatus(400);
-        const {rows}=await pool.query(workspaceSQL(history==="1",bounds.length>0),bounds);
-        const completed=history==="1"?rows.length:(await pool.query(workspaceCountSQL)).rows[0].completed;
+        const assigned=session.role==="technician";
+        const ids=assigned?[session.id]:[];
+        const {rows}=await pool.query(workspaceSQL(history==="1",bounds.length>0,assigned),[...bounds,...ids]);
+        const completed=history==="1"?rows.length:
+          (await pool.query(assigned?assignedCountSQL:workspaceCountSQL,ids)).rows[0].completed;
         if(sessions.get(token)!==session||session.expiry<=Date.now())return res.sendStatus(401);
+        // Team detail is built from these fields only, never from an asset's full task list.
+        if(session.role!=="admin"&&!planner){
+          const visible=rows.map(({system_code,system,code,name,location_name,serial_number,area_name,
+            kind,number,title,people,minutes,finished,due,started,cycle,completed,total})=>({
+            system_code,system,code,name,location_name,serial_number,area_name,
+            kind,number,title,people,minutes,finished,due,started,cycle,completed,total
+          }));
+          return res.json({rows:visible,completed});
+        }
         return res.json({rows,completed});
       }
       if (code !== undefined) {
@@ -264,7 +288,12 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
           const kind=["active","history","deleted"][Number(history)];
           const {rows}=await pool.query(breakdownSQL,[code,asset,kind,Number(page)*10]);
           if(!rows.length)return res.sendStatus(404);
-          for(const b of rows[0].rows)b.totals=impactTotals(b);
+          for(const b of rows[0].rows){
+            b.totals=impactTotals(b);
+            // Preserve task indices for DONE without exposing deleted task details.
+            if(planner)b.tasks=b.tasks.map(t=>t.deleted?{deleted:true}:t);
+          }
+          if(planner){rows[0].recovery=false;delete rows[0].deleted}
           return res.json({...rows[0],people:kind==="deleted"?[]:await roster(identityPool)});
         }
         if(orders){
@@ -340,13 +369,14 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
     res.status(204).end();
   });
   return {
-    issue(id) {
+    issue(id,role) {
+      if(role!=="admin"&&(!teamRead||!["planner","technician"].includes(role)))return null;
       const now = Date.now();
       for (const [key, value] of sessions) if (value.expiry <= now) sessions.delete(key);
       if (sessions.size >= 256) sessions.delete(sessions.keys().next().value);
       const token = randomBytes(32).toString("hex");
-      sessions.set(token, { id, expiry: now + TTL });
-      return { utilitiesToken: token, ...(unified?{unifiedTasks:true}:{}) };
+      sessions.set(token, { id, role, expiry: now + TTL });
+      return { utilitiesToken: token, ...(role==="planner"&&plannerWrites?{utilitiesPlannerTasks:true}:role!=="admin"?{utilitiesReadOnly:true}:{}), ...(unified?{unifiedTasks:true}:{}) };
     }
   };
 }

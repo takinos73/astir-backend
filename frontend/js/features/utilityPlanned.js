@@ -1,5 +1,5 @@
 // Loaded on demand by the Utilities profile. No Production task state is shared.
-window.utilityPlanned=function({d,body,row,item,put,button,request,readOnly,select}){
+window.utilityPlanned=function({d,body,row,item,put,button,request,readOnly,plannerTasks=false,select}){
   let controller;
   const stop=()=>controller?.abort();
   const date=s=>s.split("-").reverse().join("/");
@@ -145,7 +145,7 @@ window.utilityPlanned=function({d,body,row,item,put,button,request,readOnly,sele
         node(person,"up-label",(history?"Διάρκεια "+j.actual:"Εκτίμηση "+j.minutes)+" min");
         const actions=node(line,"wo-actions");
         button(actions,"WO",()=>preview(j),"wo-print").title="Προβολή και εκτύπωση Work Order";
-        if(readOnly)continue;
+        if(readOnly&&!plannerTasks)continue;
         if(history)button(actions,"↶ Undo",()=>editor("UNDO",data,j),"wo-undo");
         else{
           button(actions,"Edit",()=>editor("EDIT",data,j),"wo-edit");

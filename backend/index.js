@@ -2861,7 +2861,7 @@ app.post("/auth/login-v2", async (req, res) => {
        SUCCESS
     ===================== */
 
-    const utilitySession = role === "admin" && utilities ? utilities.issue(technician.id) : null;
+    const utilitySession = utilities?.issue(technician.id, role);
     if (utilitySession) res.set("Cache-Control", "private, no-store");
     return res.json({
 

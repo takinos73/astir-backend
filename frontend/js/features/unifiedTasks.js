@@ -1,5 +1,7 @@
-// Opt-in Admin view. Leave the existing Tasks DOM, filters and Production data intact.
-window.mountUnifiedTasks=function({active,request,load}){
+// Opt-in unified view. Leave the existing Tasks DOM, filters and Production data intact.
+window.mountUnifiedTasks=function({active,request,load,role,plannerTasks=false}){
+ const planner=role==="planner"&&plannerTasks;
+ const team=role!=="admin";
  const tab=document.getElementById("tab-tasks");
  if(!tab||!active()||document.getElementById("unified-tasks"))return;
  const put=(p,tag,text="",cls="")=>{
@@ -13,7 +15,7 @@ window.mountUnifiedTasks=function({active,request,load}){
  const root=put(tab,"div","","ux");root.id="unified-tasks";root.hidden=true;
  const $=key=>root.querySelector("#ux-"+key);
  root.innerHTML=`
- <div class="ux-bar"><div><h2>Maintenance Tasks</h2><small>Production & Utilities · Admin</small></div>
+ <div class="ux-bar"><div><h2>Maintenance Tasks</h2><small>Production & Utilities · <span id="ux-scope"></span></small></div>
  <div class="ux-flex" id="ux-top"><button id="ux-refresh">↻ Ανανέωση</button><button id="ux-brief">☀ Daily Brief</button>
  <button id="ux-add" class="ux-primary">＋ New Task</button></div></div>
  <div id="ux-status" role="status"></div>
@@ -42,6 +44,9 @@ window.mountUnifiedTasks=function({active,request,load}){
  <button id="ux-hReset">Reset</button></div></div>
  <div id="ux-hStatus" role="status"></div><div id="ux-hResults"></div><div class="ux-flex" id="ux-summary"></div></div></dialog>
  <dialog id="ux-info"><div class="ux-cap"><b id="ux-infoTitle"></b><button id="ux-dismiss" aria-label="Close">×</button></div><div class="ux-pad" id="ux-content"></div></dialog>`;
+ $("scope").textContent=role==="technician"?"Technician · Utilities μόνο οι αναθέσεις μου · Ανάγνωση":
+   planner?"Planner · Utilities Tasks":team?"Planner · Utilities μόνο για ανάγνωση":"Admin";
+ if(team)$("add").hidden=true;
  const past=$("past"),info=$("info");
  const types=["Breakdown","Planned","Preventive","PP"],sources=["All","Production","Utilities"];
  const tone=k=>k==="Breakdown"?"red":k==="Planned"?"amber":"blue";
@@ -207,7 +212,7 @@ window.mountUnifiedTasks=function({active,request,load}){
      if(h&&historyPending.has(t.source))actions.inert=true;
      button(actions,"View",()=>view(t,h));
      if(h&&t.record){
-       if(!t.record.breakdown_id&&!t.record.scheduled_maintenance_id&&["Planned","Preventive"].includes(t.kind)){
+       if(role!=="technician"&&!t.record.breakdown_id&&!t.record.scheduled_maintenance_id&&["Planned","Preventive"].includes(t.kind)){
          button(actions,"↶",async()=>{
            if(valid()&&await undoExecution(t.record.id)&&valid())invalidateHistory();
          }).title="Undo";
@@ -225,6 +230,14 @@ window.mountUnifiedTasks=function({active,request,load}){
  }
  function view(t,h){
    if(!valid())return;
+   if(t.job&&team&&!planner){
+     const box=showInfo(join(t.ref,"Utilities · Μόνο ανάγνωση"));
+     put(box,"h3",t.title);
+     put(box,"p",join(t.asset,t.loc,t.unit));
+     put(box,"p",join(t.kind,t.status,fmt(t.date),t.minutes!=null?t.minutes+" min":""));
+     put(box,"p",join(h?"Εκτέλεση":"Ανάθεση",...t.people));
+     return;
+   }
    if(t.job)return openUtility(t,h);
    const r=t.record;
    if(h)past.close();
@@ -247,7 +260,7 @@ window.mountUnifiedTasks=function({active,request,load}){
    const body=put(d,"div","","up-content ut-orders");
    d.showModal();
    let module,first=true,changed=false;
-   const ctx={d,body,put,button,item:{...job,kind:job.target_kind},row:{code:job.system_code,name:job.system},
+   const ctx={d,body,put,button,readOnly:team,plannerTasks:planner,item:{...job,kind:job.target_kind},row:{code:job.system_code,name:job.system},
      initial:{kind:h?"history":job.kind,page:job.page,closed:job.closed},
      select:history=>module.show(history),
      async request(...args){
@@ -342,7 +355,7 @@ window.mountUnifiedTasks=function({active,request,load}){
        }
        if(!valid()||!past.open||next!==hController||next.signal.aborted)return;
        parts.set(name,rows);
-       recent.set(name,{query,rows,at:Date.now()});
+       if(!team||name==="Production")recent.set(name,{query,rows,at:Date.now()});
      }catch{
        if(!valid()||!past.open||next!==hController||next.signal.aborted)return;
        failed.add(name);parts.delete(name);recent.delete(name);
@@ -434,6 +447,7 @@ window.mountUnifiedTasks=function({active,request,load}){
  $("brief").onclick=()=>summary(true);
  $("analytics").onclick=()=>summary(false);
  $("add").onclick=()=>{
+   if(team)return;
    const box=showInfo("New Task");
    put(box,"p","Production · Δημιουργία εργασίας σε μηχάνημα");
    native(box,"＋ Production","addTaskBtn");

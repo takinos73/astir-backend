@@ -1,4 +1,4 @@
-// Admin pilot: compact projections only. Existing detail endpoints own every write.
+// Unified Tasks: compact projections only. Existing detail endpoints own every write.
 // Page indices follow the ordering of each profile tab. The UI also verifies the ID.
 // An omitted range preserves the existing all-dates API. Bounds are UTC instants
 // calculated from local calendar midnights, including days with a DST change.
@@ -8,17 +8,21 @@ export function historyBounds({since,until}){
   return valid(since)&&valid(until)&&since<until?[since,until]:null;
 }
 
-export function workspaceSQL(history,bounded=false){
+// An assignee parameter always comes from the authenticated session. A performer
+// on a preventive visit or a retrospective breakdown log is not an assignment.
+export function workspaceSQL(history,bounded=false,assignedOnly=false){
+  const who=bounded?"$3":"$1";
   const pm=history?"utility_visits":"utility_preventive";
   return `
     WITH planned AS (
       SELECT p.*, (row_number() OVER (PARTITION BY system_code,code ORDER BY finished_at DESC,due,wo)-1)/20 AS page
       FROM infrastructure.utility_planned p
       WHERE p.id IS NOT NULL AND (p.finished_at IS NOT NULL)=${history}
+      ${assignedOnly?"AND p.assignee="+who+"::int":""}
     ), preventive AS (
       SELECT p.*, (row_number() OVER (PARTITION BY system_code,code${history?"":",kind"}
         ORDER BY ${history?"closed_at DESC,":""}due,number,cycle)-1)/10 AS page
-      FROM infrastructure.${pm} p WHERE id IS NOT NULL
+      FROM infrastructure.${pm} p WHERE id IS NOT NULL ${assignedOnly?"AND false":""}
     ), faults AS (
       SELECT b.*, (row_number() OVER (PARTITION BY system_code,code,(state='CLOSED') ORDER BY number DESC)-1)/10 AS page
       FROM infrastructure.utility_breakdowns b WHERE id IS NOT NULL AND deleted IS NULL
@@ -43,6 +47,7 @@ export function workspaceSQL(history,bounded=false){
         NULL,episode_start,page,NULL,NULL,NULL,(ord-1)::int,state='CLOSED'
       FROM faults CROSS JOIN LATERAL jsonb_array_elements(tasks) WITH ORDINALITY AS t(task,ord)
       WHERE NOT (task ? 'deleted') AND (task ? 'done')=${history}
+      ${assignedOnly?"AND task ? 'assigned_by' AND task->>'person'="+who+"::int::text":""}
     )
     SELECT i.system_code,s.name AS system,i.code,i.name,i.kind AS target_kind,i.bounds,i.revision,i.location_name,i.serial_number,i.area_name,
       j.id,j.kind,j.number,j.title,j.people,j.minutes,j.finished,j.due::text,j.started,j.page::int,j.cycle,
@@ -54,6 +59,9 @@ export function workspaceSQL(history,bounded=false){
     ${history&&bounded?"AND j.finished >= $1::timestamptz AND j.finished < $2::timestamptz":""}
     ORDER BY j.finished DESC,j.due NULLS FIRST,j.number DESC,j.task_index`;
 }
+
+// Derive the technician KPI from precisely the same subset as All dates.
+export const assignedCountSQL=`SELECT count(*)::int AS completed FROM (${workspaceSQL(true,false,true)}) assigned`;
 
 export const workspaceCountSQL=`
  SELECT (

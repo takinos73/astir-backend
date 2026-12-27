@@ -9,7 +9,7 @@ async function run(){
  assert.equal(readerConfig({...env,UTILITIES_DATABASE_URL:env.UTILITIES_DATABASE_URL+"?sslmode=disable"}),null);
  assert.equal(readerConfig({...env,UTILITIES_DATABASE_URL:env.UTILITIES_DATABASE_URL.replace("astir_utilities_reader","other")}),null);
  let admin=true, reads=0, failed=false;
- const api=mountUtilities(app,{async query(q){ assert.deepEqual(q.values,[42]);return {rowCount:admin?1:0}; }},env,
+ const api=mountUtilities(app,{async query(q){ assert.deepEqual(q.values,[42,["admin"]]);return {rowCount:admin?1:0}; }},env,
    async config=>{
     assert.equal(config.ssl.rejectUnauthorized,true);
     return {on(){},async query(sql,args){
@@ -28,9 +28,9 @@ async function run(){
      {method,headers:{"x-cmms-role":"admin",Authorization:"Bearer "+token}});
    assert.equal((await call("fake")).status,401);
    assert.equal(reads,0);
-   assert.equal(api.issue(42).unifiedTasks,undefined);
+   assert.equal(api.issue(42,"admin").unifiedTasks,undefined);
    assert.equal((await fetch(base+"workspace")).status,404);
-   const token=api.issue(42).utilitiesToken;
+   const token=api.issue(42,"admin").utilitiesToken;
    const detail=(code,auth=token)=>fetch(base+'systems/'+code+'/assets',{headers:{Authorization:'Bearer '+auth}});
    assert.equal((await detail('U-SYS-001','fake')).status,401);
    assert.equal((await detail('F-SYS-001')).status,400);
@@ -44,10 +44,10 @@ async function run(){
    assert.equal(bad.status,503);
    assert.ok(!(await bad.text()).includes("private"));
    admin=false;
-   assert.equal((await detail('U-SYS-001',api.issue(42).utilitiesToken)).status,403);
+   assert.equal((await detail('U-SYS-001',api.issue(42,"admin").utilitiesToken)).status,403);
    assert.equal((await call(token)).status,403);
    assert.equal((await call(token)).status,401);
-   const second=api.issue(42).utilitiesToken;
+   const second=api.issue(42,"admin").utilitiesToken;
    assert.equal((await call(second,"DELETE")).status,204);
    assert.equal((await call(second)).status,401);
    assert.equal(reads,2);
@@ -57,6 +57,46 @@ async function run(){
  writeApp.use(express.json());
  const writeEnv={...env,UTILITIES_SYSTEM_WRITES:"true",UTILITIES_WRITER_DATABASE_URL:env.UTILITIES_DATABASE_URL.replace("_reader","_writer")};
  const {mappingSQL,applyMappingSQL,iconsSQL,inventorySQL,manageSQL}=await import("../mapping.js");
+ // A team session only permits the unified projection, never the Admin endpoints.
+ const teamApp=express();
+ const identities=new Map([[7,"technician"],[8,"supervisor"]]);
+ const {workspaceSQL,assignedCountSQL}=await import("../workspace.js");
+ const team=mountUtilities(teamApp,{async query(q){
+   const [id,roles]=q.values;
+   return {rowCount:roles.includes(identities.get(id))?1:0};
+ }},{...writeEnv,UTILITIES_MAPPING_ENABLED:"true",UTILITIES_INVENTORY_ENABLED:"true",UTILITIES_PROFILES_ENABLED:"true",
+   UTILITIES_PLANNED_ENABLED:"true",UTILITIES_PREVENTIVE_ENABLED:"true",UTILITIES_BREAKDOWNS_ENABLED:"true",
+   UTILITIES_UNIFIED_TASKS:"true",UTILITIES_TEAM_READ:"true"},async config=>({
+   on(){},async query(sql,args){
+     assert.equal(config.user,"astir_utilities_reader");
+     if(sql===assignedCountSQL){assert.deepEqual(args,[7]);return {rows:[{completed:2}]}}
+     if(sql===workspaceSQL(false,false,true))assert.deepEqual(args,[7]);
+     else {assert.equal(sql,workspaceSQL(true));assert.deepEqual(args,[])}
+     return {rows:[{title:"Check",id:"private",task_index:3,revision:"private"}]};
+   }
+ }));
+ const ts=teamApp.listen(0,"127.0.0.1");
+ try{
+   await once(ts,"listening");
+   const prefix="http://127.0.0.1:"+ts.address().port+"/api/utilities/";
+   for(const role of ["manager","shift_foreman","other",undefined])assert.equal(team.issue(9,role),null);
+   for(const [id,role] of [[7,"technician"],[8,"planner"]]){
+     const session=team.issue(id,role);
+     assert.equal(session.utilitiesReadOnly,true);
+     const call=(path,method="GET")=>fetch(prefix+path,{method,headers:{Authorization:"Bearer "+session.utilitiesToken}});
+     const query="workspace?history="+Number(id===8);
+     assert.deepEqual(await (await call(query)).json(),{rows:[{title:"Check"}],completed:id===7?2:1});
+     for(const path of ["systems","systems/U-SYS-001/assets","systems/U-SYS-001/assets/U-M-001/profile",
+       ...["planned","preventive","breakdowns"].map(kind=>"systems/U-SYS-001/assets/U-M-001/"+kind)]){
+       assert.equal((await call(path)).status,403);
+       assert.equal((await call(path.replace(/assets$/,"mapping"),path.endsWith("profile")?"PATCH":"POST")).status,403);
+     }
+     identities.delete(id);
+     assert.equal((await call(query)).status,403);
+     assert.equal((await call(query)).status,401);
+   }
+   console.log("PASS team workspace only, assigned totals, supervisor alias, revoked roles");
+ }finally{ts.close()}
  const mappingApp=express();
  mappingApp.use(express.json());
  let saves=0;
@@ -67,7 +107,7 @@ async function run(){
  const mapping=mountUtilities(mappingApp,{async query(q){
    if(q.text.includes("id::int AS id"))return {rows:q.values[0]===99?[]:[{id:7,name:"Tech"}]};
    return {rowCount:admin?1:0};
- }},{...writeEnv,UTILITIES_MAPPING_ENABLED:"true",UTILITIES_INVENTORY_ENABLED:"true",UTILITIES_PROFILES_ENABLED:"true",UTILITIES_PLANNED_ENABLED:"true",UTILITIES_PREVENTIVE_ENABLED:"true",UTILITIES_BREAKDOWNS_ENABLED:"true",UTILITIES_UNIFIED_TASKS:"true"},
+ }},{...writeEnv,UTILITIES_MAPPING_ENABLED:"true",UTILITIES_INVENTORY_ENABLED:"true",UTILITIES_PROFILES_ENABLED:"true",UTILITIES_PLANNED_ENABLED:"true",UTILITIES_PREVENTIVE_ENABLED:"true",UTILITIES_BREAKDOWNS_ENABLED:"true",UTILITIES_UNIFIED_TASKS:"true",UTILITIES_TEAM_READ:"true",UTILITIES_PLANNER_TASK_WRITES:"true"},
    async config=>({on(){},async query(sql,args){
      if(sql===breakdownSQL){
        assert.equal(config.user,"astir_utilities_reader");
@@ -77,7 +117,7 @@ async function run(){
      if(sql===saveBreakdownSQL){
        assert.equal(config.user,"astir_utilities_writer");
        assert.equal(args[3],"technician:42");
-       assert.equal(args[2].name,"Tech");
+       assert.equal(args[2].name,args[2].op==="DONE"?null:"Tech");
        return {rows:[{number:42}]};
      }
      if(sql===preventiveSQL){
@@ -100,7 +140,7 @@ async function run(){
      if(sql===savePlannedSQL){
        assert.equal(config.user,"astir_utilities_writer");
        assert.equal(args[3],"technician:42");
-       assert.equal(args[2].name,"Tech");
+       assert.equal(args[2].name,args[2].op==="UNDO"?null:"Tech");
        if(args[2].version===2)throw {code:"P5201"};
        return {rows:[{wo:15}]};
      }
@@ -130,7 +170,9 @@ async function run(){
  try{
    await once(ms,"listening");
    const base="http://127.0.0.1:"+ms.address().port+"/api/utilities/systems";
-   const session=mapping.issue(42);
+   assert.equal(api.issue(7,"technician"),null);
+   assert.equal(api.issue(8,"planner"),null);
+   const session=mapping.issue(42,"admin");
    assert.equal(session.unifiedTasks,true);
    const headers={"Content-Type":"application/json",Authorization:"Bearer "+session.utilitiesToken};
    const send=body=>fetch(base+"/U-SYS-001/mapping",{method:"POST",headers,body:JSON.stringify(body)});
@@ -228,6 +270,27 @@ async function run(){
    assert.equal((await postPM({...complete,name:"other"})).status,400);
    assert.equal((await postPM({op:"CLOSE",id:job.id,revision:"14",version:1})).status,409);
    console.log("PASS preventive permissions, role isolation, validation, paging and incomplete visit");
+   const planner=mapping.issue(42,"planner");
+   assert.equal(planner.utilitiesPlannerTasks,true);
+   const sendWith=(session,url,data)=>fetch(url,{method:"POST",
+     headers:{...headers,Authorization:"Bearer "+session.utilitiesToken},body:JSON.stringify(data)});
+   const tech=mapping.issue(7,"technician");
+   const simple={id:job.id,revision:"14",version:1};
+   for(const [path,payload] of [[orders,done],[orders,{...job,op:"EDIT",version:1}],
+     [orders,{...simple,op:"UNDO"}],[pmUrl,complete],[pmUrl,{...simple,op:"UNDO",index:0}],
+     [bdUrl,{...simple,op:"DONE",index:0,workStart:historical.workStart,workEnd:historical.workEnd,note:"Repair"}]]){
+     assert.equal((await sendWith(tech,path,payload)).status,403);
+     assert.equal((await sendWith(planner,path,payload)).status,200);
+   }
+   for(const [path,ops] of [[orders,["CREATE","DELETE"]],[pmUrl,["CREATE","CLOSE","EDIT"]],
+      [bdUrl,["CREATE","START","REOPEN","RESTORE","DELETE_BD","DELETE_TASK","ASSIGN","HISTORY_TASK","UNDO","EDIT"]],
+      [base,["EDIT"]],[base+"/U-SYS-001/mapping",["EDIT","DONE"]]]){
+     for(const op of ops)assert.equal((await sendWith(planner,path,{op})).status,403);
+   }
+   const ph={Authorization:"Bearer "+planner.utilitiesToken};
+   assert.equal((await fetch(bdUrl+"?history=2",{headers:ph})).status,403);
+   assert.equal((await fetch(url,{headers:ph})).status,403);
+   console.log("PASS Planner task operations, blocked lifecycle, registry and technician writes");
    admin=false;
    assert.equal((await postJob(job)).status,403);
    assert.equal((await send(area)).status,401); // The rejected session was invalidated.
@@ -252,7 +315,7 @@ async function run(){
  try{
    await once(live,"listening");
    const url="http://127.0.0.1:"+live.address().port+"/api/utilities/systems";
-   const token=writer.issue(42).utilitiesToken;
+   const token=writer.issue(42,"admin").utilitiesToken;
    assert.equal((await fetch(url+"/U-SYS-001/assets/U-M-001/profile")).status,404);
    assert.equal((await fetch(url+"/U-SYS-001/assets/U-M-001/planned")).status,404);
    assert.equal((await fetch(url+"/U-SYS-001/assets/U-M-001/breakdowns")).status,404);

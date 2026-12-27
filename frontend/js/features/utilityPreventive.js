@@ -1,5 +1,5 @@
 // Phase 6.3. All dates and transitions come from the Utilities service.
-window.utilityPreventive=function({d,body,row,item,put,button,request,readOnly,initial}){
+window.utilityPreventive=function({d,body,row,item,put,button,request,readOnly,plannerTasks=false,initial}){
   let controller,kind=initial?.kind||"PP",page=initial?.page||0;
   const stop=()=>controller?.abort();
   const date=s=>s.split("-").reverse().join("/");
@@ -158,7 +158,7 @@ window.utilityPreventive=function({d,body,row,item,put,button,request,readOnly,i
       const text=node(line,"");put(text,"b",t.title);
       if(done)node(text,"up-label",[t.log.name,stamp(t.log.at),t.log.note].filter(Boolean).join(" · "));
       node(line,"up-label",(done?"Διάρκεια "+t.log.minutes:"Εκτίμηση "+t.minutes)+" min");
-      if(!closed&&!readOnly)button(line,done?"↶ Undo":"✓ Done",()=>editor(data,done?"UNDO":"DONE",p,i),done?"pm-undo":"pm-ok pm-done");
+      if(!closed&&(!readOnly||plannerTasks))button(line,done?"↶ Undo":"✓ Done",()=>editor(data,done?"UNDO":"DONE",p,i),done?"pm-undo":"pm-ok pm-done");
     }
     const foot=node(panel,"pm-bottom");
     node(foot,"up-label",(closed?"Κλείσιμο "+stamp(p.closed_at):single?"Ανανέωση με το Done":ready?"Έτοιμη για κλείσιμο":"Εκκρεμούν "+(p.steps.length-n)+" εργασίες")+" · Επόμενος κύκλος "+date(p.next_due));

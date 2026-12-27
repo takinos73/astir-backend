@@ -304,7 +304,7 @@ async function run(testSystems=false){
        await assert.rejects(manage('ARCHIVE',await itemVersion(child)),{code:'P6201'});
        await assert.rejects(writeJob(zone,{...job,op:'EDIT',revision:areaProfile.revision,version:1}),{code:'P5201'});
        await writeJob(zone,{...job,id:require('node:crypto').randomUUID(),revision:areaProfile.revision});
-       await writeJob(child,{...job,op:'EDIT',minutes:45,version:1});
+       await writeJob(child,{...job,op:'EDIT',minutes:45,version:1,person:7,name:'Tech'});
        const done={...job,op:'DONE',version:2,actual:55,person:1,name:'Tech',comment:'OK'};
        await writeJob(child,done);
        await assert.rejects(writeJob(child,done),{code:'P5201'});
@@ -518,7 +518,7 @@ async function run(testSystems=false){
        await assert.rejects(exec(undo642),/Timed work exists/);
        await flags(check642,36);
        console.log('PASS Utilities actual times, boundaries, concurrency rules, history, legacy records and downgrade');
-       const {workspaceSQL,workspaceCountSQL}=await import('../workspace.js');
+       const {workspaceSQL,workspaceCountSQL,assignedCountSQL}=await import('../workspace.js');
        await asRole('astir_utilities_reader');
        const activeWork=await rows(workspaceSQL(false)),pastWork=await rows(workspaceSQL(true));
        assert.equal((await rows(workspaceCountSQL))[0].completed,pastWork.length);
@@ -533,7 +533,19 @@ async function run(testSystems=false){
        const bounded=await db.query(workspaceSQL(true,true),[new Date(start).toISOString(),new Date(end).toISOString()]);
        assert.equal(bounded.rows.length,pastWork.filter(j=>+new Date(j.finished)<end).length);
        assert.ok(bounded.rows.every(j=>+new Date(j.finished)>=start&&+new Date(j.finished)<end));
-       console.log('PASS unified Utilities active and history projections');
+       const mine=async (id,history)=> (await db.query(workspaceSQL(history,false,true),[id])).rows;
+       const assigned=await mine(7,false),history7=await mine(7,true);
+       assert.ok(assigned.some(j=>j.kind==="Planned"&&j.title==="Filter"));
+       assert.ok(assigned.some(j=>j.kind==="BD"&&j.title==="Wrong assignment"));
+       assert.ok(assigned.every(j=>j.people.includes("Tech")&&["Planned","BD"].includes(j.kind)));
+       assert.ok(history7.some(j=>j.title==="Area task"));
+       assert.ok(history7.every(j=>j.kind==="BD"&&j.title!=="Historical"));
+       assert.equal((await db.query(assignedCountSQL,[7])).rows[0].completed,history7.length);
+       assert.deepEqual(await mine(8,false),[]);
+       assert.deepEqual(await mine(8,true),[]);
+       const range7=await db.query(workspaceSQL(true,true,true),[new Date(start).toISOString(),new Date(end+1000).toISOString(),7]);
+       assert.equal(range7.rows.length,history7.length);
+       console.log('PASS unified Utilities active and history projections, assigned-only scope and counts');
        if(process.env.UT_PREVENTIVE_BROWSER==="1"){
          await require("./preventive-browser.cjs")({db,asRole,system,child,zone,revision,areaRevision:areaProfile.revision});
        }

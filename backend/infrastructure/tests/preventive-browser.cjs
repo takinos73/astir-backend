@@ -11,7 +11,7 @@ module.exports=async({db,asRole,system,child,zone,revision,areaRevision})=>{
  const conn="postgres://astir_utilities_reader:mock@example.invalid/astircmms";
  const api=mountUtilities(app,{async query(q){
    return q.text.includes("id::int AS id")?{rows:[{id:7,name:"Local technician"}]}:{rowCount:1};
- }},{UTILITIES_UNIFIED_TASKS:"true",UTILITIES_ENABLED:"true",UTILITIES_DATABASE_URL:conn,UTILITIES_WRITER_DATABASE_URL:conn.replace("_reader","_writer"),
+ }},{UTILITIES_TEAM_READ:"true",UTILITIES_PLANNER_TASK_WRITES:"true",UTILITIES_UNIFIED_TASKS:"true",UTILITIES_ENABLED:"true",UTILITIES_DATABASE_URL:conn,UTILITIES_WRITER_DATABASE_URL:conn.replace("_reader","_writer"),
    UTILITIES_SYSTEM_WRITES:"true",UTILITIES_MAPPING_ENABLED:"true",UTILITIES_INVENTORY_ENABLED:"true",
    UTILITIES_PROFILES_ENABLED:"true",UTILITIES_PLANNED_ENABLED:"true",UTILITIES_PREVENTIVE_ENABLED:"true",UTILITIES_BREAKDOWNS_ENABLED:"true"},
    async config=>({on(){},async query(sql,args){await asRole(config.user);return db.query(sql,args)}}));
@@ -41,6 +41,7 @@ module.exports=async({db,asRole,system,child,zone,revision,areaRevision})=>{
      await page.addScriptTag({path:path.join(root,"js/features",name+".js")});
    }
    await page.evaluate(({token,system,child,zone,revision,areaRevision})=>{
+     window.originalFetch=window.fetch;
      window.API=location.origin;
      window.currentUserRole="admin";
      localStorage.cmmsRole="admin";localStorage.cmmsTechnicianId="42";
@@ -59,7 +60,7 @@ module.exports=async({db,asRole,system,child,zone,revision,areaRevision})=>{
        request:window.profileClient,readOnly
      });
      window.showProfile(false);
-   },{token:api.issue(42).utilitiesToken,system,child,zone,revision,areaRevision});
+   },{token:api.issue(42,"admin").utilitiesToken,system,child,zone,revision,areaRevision});
    const wait=s=>page.waitForSelector(s,{timeout:4000});
    const click=async s=>{
      try{await wait(s);await page.click(s)}
@@ -309,6 +310,56 @@ module.exports=async({db,asRole,system,child,zone,revision,areaRevision})=>{
    await page.evaluate(()=>window.astirUtilities.logout());
    assert.equal(await page.$(".ux-switch"),null);
    console.log("PASS Unified Tasks switch, Production isolation, Utilities PP detail, History, logout");
+   for(const [role,id] of [["planner",8],["technician",7]]){
+     await page.evaluate(({role,id,session})=>{
+       window.fetch=window.originalFetch;
+       document.body.dataset.role=window.currentUserRole=localStorage.cmmsRole=role;
+       localStorage.cmmsTechnicianId=String(id);
+       window.astirUtilities.login({...session,role,technician_id:id});
+     },{role,id,session:api.issue(id,role)});
+     assert.equal(await page.$("#utilities-open"),null);
+     await click(".ux-switch");
+     await page.waitForFunction(()=>document.querySelector("#ux-status")?.textContent==="",{timeout:4000});
+     await click("#ux-sources button:last-child");
+     const list=await page.$eval("#ux-results",n=>n.textContent);
+     assert.match(list,/Wrong assignment/);
+     assert.equal(list.includes("U-PP-"),role==="planner");
+     assert.equal(await page.$eval("#ux-add",e=>e.hidden),true);
+     if(role==="planner"){
+       await click("#ux-types button:nth-child(2)");
+       await click("#ux-results .ux-actions button");
+       await wait(".wo-edit");
+       assert.equal(await page.$(".wo-new"),null);
+       const saveOrder=async()=>{
+         await click(".wo-dialog [type=submit]");
+         await page.waitForSelector(".wo-dialog",{hidden:true,timeout:4000});
+       };
+       await click(".wo-edit");await saveOrder();
+       await click(".wo-done");await page.select(".wo-dialog select","7");await saveOrder();
+       await click(".wo-undo");await saveOrder();
+       await wait(".wo-edit");
+       await click("#utility-panel header button");
+       await page.waitForFunction(()=>!document.querySelector("#utility-panel")&&!document.querySelector("#ux-status").textContent,{timeout:4000});
+       await click("#ux-types button:last-child");
+       await click("#ux-results .ux-actions button");
+       await wait(".pm-card");
+       assert.ok(await page.$(".pm-done,.pm-undo"));
+       assert.equal(await page.$(".pm-new,.pm-close"),null);
+       await click("#utility-panel header button");
+     }else{
+       await click("#ux-results .ux-actions button");
+       await wait("#ux-info[open]");
+       assert.equal(await page.$("#utility-panel,#ux-content button"),null);
+       await click("#ux-dismiss");
+     }
+     await click("#ux-stats button:last-child");
+     await page.waitForFunction(()=>!document.querySelector("#ux-hStatus").textContent,{timeout:4000});
+     assert.equal(await page.$eval("#ux-hResults",n=>n.textContent.includes("Network log")),role==="planner");
+     await click("#ux-close");
+     await page.evaluate(()=>window.astirUtilities.logout());
+     assert.equal(await page.$("#unified-tasks"),null);
+   }
+   console.log("PASS Chrome Planner and Technician read scopes, task summary, history and logout");
    assert.deepEqual(errors,[]);
    console.log("PASS Chrome → Express → in-memory registry, PP create/undo/close/print, PM auto-close, read-only reopen, mobile");
  }finally{if(browser)await browser.close();server.close()}

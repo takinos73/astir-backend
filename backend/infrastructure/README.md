@@ -1,5 +1,61 @@
 # ASTIR CMMS · Infrastructure registry 001
 
+## 6.5.4 · Έλεγχος πρόσβασης στις εργασίες
+
+### Production
+
+Η καταγραφή αφορά τα κουμπιά που ελέγχθηκαν στον κώδικα. Η εμφάνιση ενός κουμπιού από μόνη της δεν αποδεικνύει εξουσιοδότηση από τον server.
+
+| Ενέργεια | Συμπεριφορά που βρέθηκε |
+| --- | --- |
+| Tasks, History, New Task | Η κανονική οθόνη περιλαμβάνει Admin, Planner και Technician. Το New Task ανοίγει χωρίς ρητό έλεγχο ρόλου στον συγκεκριμένο χειριστή. |
+| Done | Η καρτέλα εργασίας εμφανίζει Done για μη ολοκληρωμένη εργασία. |
+| Edit και Delete | Η canEditTask ελέγχει Planned, ημερομηνία και απουσία προληπτικής συντήρησης. Δεν ελέγχει ρόλο. Η διαγραφή έχει πρόσθετους περιορισμούς κατάστασης στον server. |
+| Follow-up | Η καρτέλα περιορίζει την ενέργεια σε Admin και Planner για επιλέξιμες εργασίες. |
+| Undo | Η undoExecution ελέγχει Admin ή Planner. Οι καρτέλες πακέτων έχουν χωριστούς ελέγχους. |
+| Bulk Done | Παραμένει στο Asset View για επιλέξιμες εργασίες του ίδιου μηχανήματος. |
+
+Πριν από την καθολική μετάβαση, χρειάζεται απόφαση για New Task, Edit και Delete του Technician και χωριστή επαλήθευση εξουσιοδότησης των διαδρομών Production. Ο έλεγχος της 6.5.4 δεν αλλάζει τις λειτουργίες Production.
+
+Κώδικας αναφοράς — `frontend/js/features/auth.js`, `frontend/js/features/tasks.js`, `frontend/app.js`, `backend/index.js`.
+
+### Utilities
+
+Το login-v2 αναγνωρίζει το supervisor ως planner. Η σύνδεση χρησιμοποιεί κωδικό ανά ρόλο. Η ταυτότητα του επιλεγμένου τεχνικού δεν επιβεβαιώνεται με προσωπικό κωδικό. Αυτό πρέπει να ληφθεί υπόψη πριν δοθεί δυνατότητα υπογραφής ολοκλήρωσης εργασίας.
+
+Οι ρόλοι της εφαρμογής είναι ανεξάρτητοι από τους ρόλους της PostgreSQL. Οι αναγνώσεις Utilities χρησιμοποιούν τον υφιστάμενο reader. Δεν χρειάζεται αλλαγή δικαιωμάτων βάσης.
+
+### Πιλοτική πρόσβαση στο Unified Tasks
+
+Η πρόσβαση της ομάδας είναι κλειστή από προεπιλογή. Με ενεργό το Unified Tasks, όρισε `UTILITIES_TEAM_READ=true`, κάνε deploy και νέο login. Η είσοδος είναι **Tasks → Unified Tasks**. Οι ρυθμίσεις Dark και Modern χρησιμοποιούν τους ίδιους κανόνες.
+
+| Ρόλος | Utilities σε Tasks, History, KPI και εκτύπωση | Αλλαγές Utilities |
+| --- | --- | --- |
+| Admin | Όλες οι διαθέσιμες εγγραφές | Υφιστάμενες ενέργειες |
+| Planner / Supervisor | Όλες οι διαθέσιμες εργασίες | Μόνο με ενεργό το UTILITIES_PLANNER_TASK_WRITES |
+| Technician | Μόνο οι αναθέσεις στο ID της συνδεδεμένης εγγραφής τεχνικού | Καμία |
+| Manager / Shift Foreman | Χωρίς νέα πρόσβαση | Καμία |
+
+Ο server επαληθεύει τον ενεργό ρόλο σε κάθε αίτημα. Με ενεργό μόνο το UTILITIES_TEAM_READ η ομάδα έχει πρόσβαση μόνο στο GET του workspace.
+
+Για τις ενέργειες Planner / Supervisor ενεργοποίησε επιπλέον το `UTILITIES_PLANNER_TASK_WRITES=true` και κάνε deploy και νέο login. Το δικαίωμα περιορίζεται στις διαδρομές εργασιών και στη λίστα ενεργών τεχνικών που χρειάζονται οι φόρμες.
+
+| Εργασία Utilities | Ενέργειες Planner |
+| --- | --- |
+| Planned | Edit και Done στις ανοικτές, Undo από το History |
+| PM / PP | Done και Undo μόνο για βήματα ανοικτού κύκλου. Το Done σε μεμονωμένη PM κλείνει αυτόματα τον κύκλο. |
+| Breakdown | Done σε εκκρεμή εργασία αποκατάστασης βλάβης σε εξέλιξη |
+
+Δημιουργία, διαγραφή, κλείσιμο επίσκεψης PP, αλλαγές κατάστασης βλάβης και μητρώο παραμένουν στον Admin. Για επιστροφή του Planner σε ανάγνωση απενεργοποίησε μόνο το UTILITIES_PLANNER_TASK_WRITES και κάνε deploy και νέο login.
+
+ Το Production διατηρεί τη δική του ορατότητα. Για έλεγχο του προσωπικού συνόλου Utilities επίλεξε το φίλτρο Utilities.
+
+- Στις Planned η ανάθεση προκύπτει από το assignee, ακόμη κι αν η εκτέλεση έγινε από άλλον.
+- Σε BD μετρά κάθε επιμέρους εργασία με ρητή ανάθεση στο person. Μια ιστορική καταχώριση χωρίς ανάθεση εξαιρείται.
+- Οι ανοικτές PM/PP και το ιστορικό τους δεν διαθέτουν ανάθεση. Παραμένουν ορατά σε Admin και Planner.
+- Για δοκιμή χρησιμοποίησε δύο τεχνικούς με διαφορετικές αναθέσεις και έλεγξε λίστα, Completed, History και Print μετά από κάθε αλλαγή χρήστη. Επιβεβαίωσε ότι ο Planner βλέπει και τις μη ανατεθειμένες.
+- Για επιστροφή αφαίρεσε το `UTILITIES_TEAM_READ` ή όρισέ το σε `false`, κάνε deploy και νέο login. Το Admin pilot παραμένει ενεργό.
+
 ## Unified Tasks pilot (6.5.1)
 
 After the [6.4.2 breakdown upgrade](pgadmin/Breakdowns.md), keep the existing Planned, Preventive and Breakdown features enabled. Set `UTILITIES_UNIFIED_TASKS=true`, deploy, refresh and sign in again as Admin. Open **Tasks → Unified Tasks**. The pilot itself adds no migration or grants.
@@ -8,7 +64,7 @@ The original Production screen remains the default. **← Production Tasks** ret
 
 The Admin route `GET /api/utilities/workspace?history=0` reads current work from Utilities views. History uses `history=1` on demand. An open package counts as one visit. Closed visits contribute one execution per step. Breakdown rows represent individual recovery tasks. Only active Utilities targets are included. All changes go through the existing detail forms and routes.
 
-Check both themes, source isolation, History, date reset and the Production fallback. Other roles should see only their existing screens. Do not use the combined counts for audits when a source reports a loading error.
+Check both themes, source isolation, History, date reset and the Production fallback. With UTILITIES_TEAM_READ off, other roles should see only their existing screens. Do not use the combined counts for audits when a source reports a loading error.
 
 Σχέδιο εγκατάστασης για το μητρώο Utilities. Δεν συνδέεται με τον υπάρχοντα server, δεν φορτώνεται κατά το startup και δεν απαιτεί αλλαγή του backend/package.json. Το Production παραμένει παγωμένο. Δεν υπάρχει έγκριση εκτέλεσης στο Render.
 
