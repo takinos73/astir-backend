@@ -114,6 +114,7 @@ UNION ALL SELECT '19 planned writer and archive protection', EXISTS (
  AND NOT has_function_privilege('astir_utilities_reader',oid,'EXECUTE'))
  AND EXISTS (SELECT FROM pg_trigger WHERE tgrelid=(SELECT oid FROM pg_class WHERE relnamespace='infrastructure'::regnamespace AND relname='assets')
  AND tgname='planned_archive' AND tgenabled='O')`;
+ require('./preventive.cjs')({bundle,output,previous:after});
  output('063_planned.up.sql',bundle(false,{title:'Install Utilities planned tasks',rotated:true,pre:previous,sql,after}));
  output('064_planned.verify.sql',`-- Read only. PROD NEW after 063. Expect 24 OK.
 SELECT check_name,CASE WHEN passed THEN 'OK' ELSE 'REVIEW' END AS flag FROM (

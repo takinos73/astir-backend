@@ -1,0 +1,49 @@
+/* Utilities PP and PM share the profile palette and keep their blue identity. */
+#utility-panel .pm-work{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+#utility-panel :is(.pm-tools,.pm-switch,.pm-top,.pm-badges,.pm-meta,.pm-progress,.pm-bottom){
+ display:flex;align-items:center;gap:12px;flex-wrap:wrap
+}
+#utility-panel .pm-switch{margin-right:auto;gap:4px;padding:4px;border:1px solid var(--line);border-radius:11px;background:var(--surface)}
+#utility-panel .pm-switch button{font-size:13px;border:0;color:var(--sub);padding:7px 12px;min-height:34px;background:transparent}
+#utility-panel .pm-switch [aria-pressed=true]{background:var(--tint);color:var(--blue)}
+#utility-panel .pm-card{background:var(--surface);border:1px solid var(--line);border-top:3px solid #428afa;border-radius:12px;overflow:hidden}
+#utility-panel .pm-top{padding:18px 22px;justify-content:space-between}
+#utility-panel .pm-top>div{min-width:0}
+#utility-panel .pm-top>div:first-child{flex:1 1 300px}
+#utility-panel .pm-title{font-size:19px;font-weight:700;line-height:1.3;margin:7px 0 3px}
+#utility-panel .pm-meta{gap:20px}
+#utility-panel .pm-meta b{font-size:15px}
+#utility-panel .pm-progress{padding:10px 22px;background:var(--bg);color:var(--sub);font-size:13px}
+#utility-panel .pm-progress progress{flex:1;min-width:45px;height:12px;accent-color:#2874e7}
+#utility-panel .pm-line{display:grid;grid-template-columns:30px minmax(0,1fr) 136px auto;align-items:center;gap:12px;padding:10px 22px;border-bottom:1px solid var(--line);min-height:54px}
+#utility-panel .pm-line:hover{background:var(--bg)}
+#utility-panel .pm-line button{font-size:13px;min-height:32px;padding:4px 11px;width:86px}
+#utility-panel .pm-num,#utility-panel .pm-tag{background:var(--tint);color:var(--blue);font-size:12px;font-weight:700}
+#utility-panel .pm-tag{border-radius:6px;padding:4px 8px}
+#utility-panel .pm-num{border-radius:50%;width:28px;height:28px;display:grid;place-items:center}
+#utility-panel .pm-work .pm-ok{color:#8becd6;background:#12423c}
+#utility-panel .pm-work .pm-late{background:#542633;color:#ffb5ba}
+body[data-workspace-theme="modern"] #utility-panel .pm-work .pm-ok{background:#dcf6ec;color:#006550}
+body[data-workspace-theme="modern"] #utility-panel .pm-work .pm-late{background:#ffe9ed;color:#ac2036}
+#utility-panel .pm-bottom{padding:13px 22px;justify-content:space-between}
+#utility-panel .pm-work button:disabled{opacity:.55;cursor:not-allowed}
+#utility-panel .pm-message{color:var(--blue);font-weight:600}
+#utility-panel .pm-dialog{width:min(565px,95vw);max-height:92dvh;overflow:auto}
+#utility-panel .pm-target{padding:12px;background:var(--bg);border-left:4px solid #4089fa;border-radius:8px}
+#utility-panel .pm-draft{display:grid;gap:10px}
+#utility-panel .pm-draft-row,#utility-panel .pm-pair{display:grid;grid-template-columns:minmax(0,1fr) 84px 40px;gap:8px;align-items:end}
+#utility-panel .pm-draft-row button{height:43px;padding:0}
+#utility-panel .pm-pair{grid-template-columns:1fr 1fr}
+#utility-panel .pm-dialog input{min-width:0}
+@media(max-width:720px){
+ #utility-panel .pm-line{grid-template-columns:28px minmax(0,1fr) auto;gap:5px 9px;padding:11px}
+ #utility-panel .pm-line>.up-label{grid-column:2}
+ #utility-panel .pm-line button{grid-column:3;grid-row:1/3}
+ #utility-panel :is(.pm-top,.pm-bottom,.pm-progress){padding:12px}
+ #utility-panel .pm-meta{gap:12px}
+ #utility-panel .pm-meta b{font-size:13px}
+ #utility-panel .pm-progress progress{order:3;flex-basis:100%}
+ #utility-panel .pm-pair{grid-template-columns:1fr}
+ #utility-panel .pm-switch button{padding:7px}
+ #utility-panel .pm-tools{gap:6px}
+}

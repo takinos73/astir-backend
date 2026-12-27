@@ -132,12 +132,14 @@ window.openUtilityProfile=function openUtilityProfile({panel,row,item,items,syst
     const b=button(tabs,name,()=>{tab=i;render()});
     b.insertAdjacentHTML("afterbegin",glyph(["grid","tech","box"][i]));
   });
-  let orders;
+  let orders,preventive,preventiveTab=-1;
   function render(){
     [...tabs.children].forEach((b,i)=>b.setAttribute("aria-pressed",String(tab===i)));
     body.replaceChildren();
     body.classList.toggle("ut-orders",tab>=choices.length);
     orders?.stop();
+    preventive?.stop();
+    if(tab===preventiveTab)return preventive.show();
     if(tab>=choices.length)return orders.show(tab>choices.length);
     if(tab===0){
       const c=card(area?"area":"list",area?"Περιοχή συντήρησης":"Στοιχεία εξοπλισμού");
@@ -194,9 +196,14 @@ window.openUtilityProfile=function openUtilityProfile({panel,row,item,items,syst
       if(profile.planned && window.utilityPlanned && !orders){
         orders=window.utilityPlanned({d,body,row,item,put,button,request,readOnly,
           select(history){tab=choices.length+Number(history);render()}});
-        for(const [i,title] of ["Planned Tasks","History"].entries()){
+        for(const [i,title] of ["Planned Tasks",profile.preventive?"Planned History":"History"].entries()){
           button(tabs,title,()=>{tab=choices.length+i;render()});
         }
+      }
+      if(profile.preventive && window.utilityPreventive && !preventive){
+        preventiveTab=tabs.children.length;
+        preventive=window.utilityPreventive({d,body,row,item,put,button,request,readOnly});
+        button(tabs,"Preventive",()=>{tab=preventiveTab;render()});
       }
       paint(profile.photo);camera.hidden=readOnly;render();status.textContent=readOnly?"Μόνο ανάγνωση · Επεξεργασία από το System View":"Απογραφή Utilities";
     }catch{
@@ -279,7 +286,7 @@ window.openUtilityProfile=function openUtilityProfile({panel,row,item,items,syst
     };
     modal.showModal();
   }
-  d.onclose=()=>{controller?.abort();orders?.stop();d.remove()};
+  d.onclose=()=>{controller?.abort();orders?.stop();preventive?.stop();d.remove()};
   render();d.showModal();load();
 };
 })();

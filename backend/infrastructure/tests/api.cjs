@@ -60,11 +60,24 @@ async function run(){
  let saves=0;
  const {profileSQL,saveProfileSQL}=await import("../profiles.js");
  const {plannedSQL,savePlannedSQL}=await import("../planned.js");
+ const {preventiveSQL,savePreventiveSQL}=await import("../preventive.js");
  const mapping=mountUtilities(mappingApp,{async query(q){
    if(q.text.includes("id::int AS id"))return {rows:q.values[0]===99?[]:[{id:7,name:"Tech"}]};
    return {rowCount:admin?1:0};
- }},{...writeEnv,UTILITIES_MAPPING_ENABLED:"true",UTILITIES_INVENTORY_ENABLED:"true",UTILITIES_PROFILES_ENABLED:"true",UTILITIES_PLANNED_ENABLED:"true"},
+ }},{...writeEnv,UTILITIES_MAPPING_ENABLED:"true",UTILITIES_INVENTORY_ENABLED:"true",UTILITIES_PROFILES_ENABLED:"true",UTILITIES_PLANNED_ENABLED:"true",UTILITIES_PREVENTIVE_ENABLED:"true"},
    async config=>({on(){},async query(sql,args){
+     if(sql===preventiveSQL){
+       assert.equal(config.user,"astir_utilities_reader");
+       assert.deepEqual(args,["U-SYS-001","U-Z-001","PP",10]);
+       return {rows:[{revision:"14",rows:[]}]};
+     }
+     if(sql===savePreventiveSQL){
+       assert.equal(config.user,"astir_utilities_writer");
+       assert.equal(args[3],"technician:42");
+       if(args[2].op==="DONE")assert.equal(args[2].name,"Tech");
+       if(args[2].op==="CLOSE")throw {code:"P6302"};
+       return {rows:[{number:42}]};
+     }
      if(sql===plannedSQL){
        assert.equal(config.user,"astir_utilities_reader");
        assert.deepEqual(args,["U-SYS-001","U-M-001",true,20]);
@@ -151,6 +164,24 @@ async function run(){
    assert.equal((await postJob(done)).status,200);
    assert.equal((await postJob({...done,person:null})).status,400);
    console.log("PASS planned task API, paging, active roster, actor, validation and stale version");
+   const pmUrl=base+"/U-SYS-001/assets/U-Z-001/preventive";
+   const postPM=p=>fetch(pmUrl,{method:"POST",headers,body:JSON.stringify(p)});
+   const pp={op:"CREATE",id:job.id,revision:"14",kind:"PP",title:"Air",due:"2028-02-29",months:3,
+     steps:[{title:"Check",minutes:5},{title:"Read",minutes:10}]};
+   assert.equal((await fetch(pmUrl)).status,401);
+   assert.equal((await fetch(pmUrl+"?kind=XX",{headers})).status,400);
+   assert.equal((await fetch(pmUrl+"?page=1",{headers})).status,200);
+   assert.equal((await postPM(pp)).status,200);
+   for(const invalid of [{months:0},{due:"2027-02-29"},{steps:[]},{actor:"other"},{kind:"PM"},
+     {steps:[{title:"Check",minutes:15,log:{}}]},{steps:[{title:" ",minutes:15}]}]){
+     assert.equal((await postPM({...pp,...invalid})).status,400);
+   }
+   const complete={op:"DONE",id:job.id,revision:"14",version:1,index:0,person:7,actual:10,note:""};
+   assert.equal((await postPM(complete)).status,200);
+   assert.equal((await postPM({...complete,person:99})).status,400);
+   assert.equal((await postPM({...complete,name:"other"})).status,400);
+   assert.equal((await postPM({op:"CLOSE",id:job.id,revision:"14",version:1})).status,409);
+   console.log("PASS preventive permissions, role isolation, validation, paging and incomplete visit");
    admin=false;
    assert.equal((await postJob(job)).status,403);
    assert.equal((await send(area)).status,401); // The rejected session was invalidated.
@@ -178,6 +209,7 @@ async function run(){
    const token=writer.issue(42).utilitiesToken;
    assert.equal((await fetch(url+"/U-SYS-001/assets/U-M-001/profile")).status,404);
    assert.equal((await fetch(url+"/U-SYS-001/assets/U-M-001/planned")).status,404);
+   assert.equal((await fetch(url+"/U-SYS-001/assets/U-M-001/preventive")).status,404);
    assert.equal((await fetch(url+"/U-SYS-001/mapping",{method:"POST"})).status,404);
    const payload={name:"Water",description:""};
    const send=(data,path="",auth=token)=>fetch(url+path,{method:path?"PATCH":"POST",

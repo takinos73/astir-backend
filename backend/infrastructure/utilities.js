@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import {preventiveSQL,savePreventiveSQL,validPreventive} from "./preventive.js";
 import {plannedSQL,savePlannedSQL,validOrder,roster} from "./planned.js";
 import {profileSQL,saveProfileSQL,validProfile} from "./profiles.js";
 import {mappingSQL,applyMappingSQL,mappingValues,mappingConflict,manageSQL,inventorySQL,iconsSQL,revision} from "./mapping.js";
@@ -101,6 +102,7 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
   const inventory = mapping && env.UTILITIES_INVENTORY_ENABLED === "true";
   const profiles = inventory && env.UTILITIES_PROFILES_ENABLED === "true";
   const planned = profiles && env.UTILITIES_PLANNED_ENABLED === "true";
+  const preventive = planned && env.UTILITIES_PREVENTIVE_ENABLED === "true";
   function getReader() {
     reader ??= makePool(config).then(pool => {
       pool.on("error", error => logFailure("reader_idle", error));
@@ -110,6 +112,11 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
   }
   const route = "/api/utilities/systems";
   const plannedRoute=route+"/:code/assets/:asset/planned";
+  const preventiveRoute=route+"/:code/assets/:asset/preventive";
+  if(preventive){
+    app.get(preventiveRoute,handle);
+    app.post(preventiveRoute,handle);
+  }
   if(planned){
     app.get(plannedRoute,handle);
     app.post(plannedRoute,handle);
@@ -136,6 +143,7 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
     const code = req.params.code;
     const asset=req.params.asset;
     const orders=planned && req.route.path===plannedRoute;
+    const maintenance=preventive && req.route.path===preventiveRoute;
     if(asset!==undefined && !/^U-[MZ]-[0-9]{3,19}$/.test(asset))return res.sendStatus(400);
     if (code !== undefined && !/^U-SYS-[0-9]{3,19}$/.test(code)) {
       return res.status(400).json({ error: "Invalid system code" });
@@ -154,13 +162,13 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
         return res.status(403).json({ error: "Admin only" });
       }
       if (req.method === "POST" || req.method === "PATCH") {
-        const mapped = req.method === "POST" && code !== undefined && !orders;
+        const mapped = req.method === "POST" && code !== undefined && !asset;
         const styled = inventory && !mapped && req.body?.icon !== undefined;
         const managed = styled || (mapped && ["EDIT","ARCHIVE","RESTORE"].includes(req.body?.op));
         let values;
-        if(orders){
+        if(orders||maintenance){
           const p=req.body;
-          if(!req.is("application/json")||!validOrder(p))return res.status(400).json({error:"Invalid order"});
+          if(!req.is("application/json")||!(maintenance?validPreventive(p):validOrder(p)))return res.status(400).json({error:"Invalid order"});
           const name=p.person?(await roster(identityPool,p.person))[0]?.name:null;
           if(p.person&&!name)return res.status(400).json({error:"technician"});
           values=[code,asset,{...p,name},"technician:"+session.id];
@@ -191,6 +199,11 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
         }).catch(error => { writer = undefined; throw error; });
         const pool = await writer;
         if (sessions.get(token) !== session || session.expiry <= Date.now()) return res.sendStatus(401);
+        if(maintenance){
+          stage="preventive_save";
+          const {rows}=await pool.query(savePreventiveSQL,values);
+          return res.json({number:rows[0].number});
+        }
         if(orders){
           stage="mapping_save";
           const {rows}=await pool.query(savePlannedSQL,values);
@@ -209,6 +222,14 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
       const pool = await getReader();
       if (code !== undefined) {
         stage = "assets_query";
+        if(maintenance){
+          stage="preventive_read";
+          const {page="0",kind="PP"}=req.query;
+          if(typeof page!=="string"||!/^\d{1,6}$/.test(page)||!["PP","PM","history"].includes(kind))return res.sendStatus(400);
+          const {rows}=await pool.query(preventiveSQL,[code,asset,kind,Number(page)*10]);
+          if(!rows.length)return res.sendStatus(404);
+          return res.json({...rows[0],people:kind==="history"?[]:await roster(identityPool)});
+        }
         if(orders){
           const {page="0",history="0"}=req.query;
           if(typeof page!=="string"||!/^\d{1,6}$/.test(page)||!["0","1"].includes(history))return res.sendStatus(400);
@@ -219,6 +240,7 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
         if(asset){
           const {rows}=await pool.query(profileSQL,[code,asset]);
           if(planned&&rows.length)rows[0].planned=true;
+          if(preventive&&rows.length)rows[0].preventive=true;
           return rows.length?res.json(rows[0]):res.sendStatus(404);
         }
         if (inventory && req.query.inventory==="1") {
@@ -256,8 +278,8 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
       }
       return res.json({ systems: rows, canManageSystems: writable, registry });
     } catch (error) {
-      if (stage === "mapping_save") {
-        const reason = {P6201:"planned",P5201:"stale",P5301:"unapproved",P5401:"children",P5402:"parent",P5403:"linked","23503":"in_use",
+      if (stage === "mapping_save" || stage === "preventive_save") {
+        const reason = {P6301:"visit",P6302:"incomplete",P6201:"planned",P5201:"stale",P5301:"unapproved",P5401:"children",P5402:"parent",P5403:"linked","23503":"in_use",
           "23505":error.constraint==="assets_serial_uq"?"serial":"duplicate"}[error.code];
         if (reason) return res.status(409).json({error:reason});
         if (["22023","23514","23502"].includes(error.code)) return res.status(400).json({error:"Invalid fields"});
