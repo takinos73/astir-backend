@@ -57,6 +57,7 @@ UNION ALL SELECT '27 recovery operations', EXISTS (SELECT FROM pg_proc
  AND prosrc LIKE '%DELETE_BD%' AND prosrc LIKE '%RECOVER_BD%' AND prosrc LIKE '%DELETE_TASK%' AND prosrc LIKE '%RECOVER_TASK%')
 UNION ALL SELECT '28 deleted breakdown archive guard', EXISTS (SELECT FROM pg_proc
  WHERE pronamespace='infrastructure'::regnamespace AND proname='guard_breakdown' AND prosrc LIKE '%b.deleted IS NULL%')`;
+ require('./breakdown-time.cjs')({bundle,output,previous:after,writer});
  output('069_breakdown_recovery.up.sql',bundle(false,{title:'Enable reversible Utilities breakdown and task deletion',rotated:true,pre:previous,sql,after}));
  output('070_breakdown_recovery.verify.sql',`-- Read only. Expect 33 OK.
 SELECT check_name,CASE WHEN passed THEN 'OK' ELSE 'REVIEW' END AS flag FROM (

@@ -1,11 +1,11 @@
 // Utilities only. Reuse the profile's authenticated client and text-only DOM helpers.
-window.utilityBreakdowns=function({d,body,row,item,put,button,request,readOnly}){
-  let controller,page=0,section="active";
+window.utilityBreakdowns=function({d,body,row,item,put,button,request,readOnly,initial}){
+  let controller,page=initial?.page||0,section=initial?.closed?"history":"active";
   const sections=["active","history","deleted"];
   const stop=()=>controller?.abort();
   const code=b=>"U-BD-"+String(b.number).padStart(4,"0");
   const names={CREATE:"New Breakdown",START:"Start",ASSIGN:"＋ Restoration Task",DONE:"✓ Done",
-    RESTORE:"Restore",CLOSE:"Close BD",VERIFY:"Verify Downtime",REOPEN:"Reopen",
+    RESTORE:"Restore",CLOSE:"Close BD",VERIFY:"Verify Downtime",REOPEN:"Reopen",HISTORY_TASK:"＋ Historical Task",
     DELETE_BD:"Delete BD",RECOVER_BD:"Recover BD",DELETE_TASK:"Delete Task",RECOVER_TASK:"Recover Task"};
   const types={DOWN:item.kind==="AREA"?"Μη διαθέσιμη περιοχή":"Εκτός λειτουργίας",SUPPLY:"Διακοπή παροχής",LINE:"Στάση γραμμής"};
   const stamp=t=>new Date(t).toLocaleString("el-GR",{dateStyle:"short",timeStyle:"medium"});
@@ -28,7 +28,10 @@ window.utilityBreakdowns=function({d,body,row,item,put,button,request,readOnly})
     if(b.description)put(host,"p",b.description);
     for(const t of b.tasks){
       if(t.deleted)continue;
-      put(host,"p",t.title+" · "+t.name+(t.done?" · "+t.done.minutes+" min · "+stamp(t.done.at)+" · "+t.done.note:" · Εκκρεμεί"));
+      const log=t.done;
+      put(host,"p",t.title+" · "+t.name+(log?" · "+log.minutes+" min · "+log.note:" · Εκκρεμεί"));
+      if(log)put(host,"p",(log.workStart?"Περίοδος "+(log.episode+1)+" · "+stamp(log.workStart)+" → "+stamp(log.workEnd):
+        "Παλαιά εγγραφή χωρίς πραγματικές ώρες")+" · Καταχώρηση "+stamp(log.at));
     }
     for(const e of b.episodes){
       put(host,"b",stamp(e.start)+" → "+stamp(e.end)+" · "+e.restore.note);
@@ -86,7 +89,8 @@ window.utilityBreakdowns=function({d,body,row,item,put,button,request,readOnly})
       confirm.pattern=code(b);
       confirm.autocomplete="off";
     }
-    if(op==="CREATE"||op==="ASSIGN")field("Τίτλος","title");
+    const historical=op==="HISTORY_TASK";
+    if(op==="CREATE"||op==="ASSIGN"||historical)field("Τίτλος","title");
     if(op==="CREATE"||op==="RESTORE"){
       const at=field(op==="CREATE"?"Έναρξη βλάβης · τοπική ώρα":"Αποκατάσταση · τοπική ώρα","at","datetime-local",local(Date.now()).slice(0,16));
       if(op==="CREATE")field("Περιγραφή","description","textarea").required=false;
@@ -114,15 +118,37 @@ window.utilityBreakdowns=function({d,body,row,item,put,button,request,readOnly})
         field("Έλεγξα την επίπτωση σε εξοπλισμό, παροχή και γραμμές","reviewed","checkbox");
       }
     }
-    if(op==="ASSIGN"){
+    if(op==="ASSIGN"||historical){
       const who=field("Τεχνικός","person","select");
       put(who,"option","Επιλογή τεχνικού").value="";
       for(const t of data.people)put(who,"option",t.name+" · #"+t.id).value=t.id;
-      put(form,"small","Η ανάθεση εμφανίζεται μόνο στο Utilities BD. Δεν αποστέλλεται ειδοποίηση.");
+      if(!historical)put(form,"small","Η ανάθεση εμφανίζεται μόνο στο Utilities BD. Δεν αποστέλλεται ειδοποίηση.");
     }
-    if(op==="DONE"){
-      put(form,"p",b.tasks[index].title+" · "+b.tasks[index].name);
-      Object.assign(field("Διάρκεια (min)","minutes","number"),{min:1,max:9999});
+    if(op==="DONE"||historical){
+      let period;
+      if(historical){
+        period=field("Περίοδος βλάβης","episode","select");
+        for(const [i,e] of b.episodes.entries())put(period,"option",(i+1)+" · "+stamp(e.start)+" → "+stamp(e.end)).value=i;
+        period.value=String(b.episodes.length-1);
+        put(form,"small","Η εργασία θα καταγραφεί ως ολοκληρωμένη. Η κατάσταση και οι χρόνοι της βλάβης παραμένουν ίδιοι.");
+      }else put(form,"p",b.tasks[index].title+" · "+b.tasks[index].name+" · Βλάβη από "+stamp(b.episode_start));
+      const times=box(form,"times");
+      const start=field("Έναρξη εργασίας","workStart","datetime-local","",times);
+      const end=field("Ολοκλήρωση","workEnd","datetime-local","",times);
+      const duration=box(form,"duration");
+      duration.setAttribute("aria-live","polite");
+      const update=()=>{
+        const e=historical?b.episodes[+period.value]:{start:b.episode_start};
+        const from=Date.parse(e.start),to=e.end?Date.parse(e.end):Date.now();
+        const a=Date.parse(start.value),z=Date.parse(end.value),mins=(z-a)/60000;
+        const problem=a<from||z>to?"Οι ώρες πρέπει να είναι εντός της περιόδου βλάβης και όχι στο μέλλον.":
+          (start.value&&end.value&&(!Number.isInteger(mins)||mins<1||mins>9999))?"Η διάρκεια πρέπει να είναι 1–9.999 ολόκληρα λεπτά.":"";
+        end.setCustomValidity(problem);
+        duration.textContent=problem||(start.value&&end.value?"Διάρκεια · "+mins+" min":"Τοπική ώρα · "+Intl.DateTimeFormat().resolvedOptions().timeZone);
+      };
+      start.oninput=end.oninput=update;
+      if(period)period.onchange=()=>{start.value=end.value="";update()};
+      update();
       field("Εργασίες που εκτελέστηκαν","note","textarea");
     }
     if(op==="VERIFY"){put(form,"p",totals(b));details(form,b);field("Τεκμηρίωση επαλήθευσης","note","textarea")}
@@ -150,8 +176,12 @@ window.utilityBreakdowns=function({d,body,row,item,put,button,request,readOnly})
       }
       for(const key of ["title","description","note"])if(fd.has(key))p[key]=fd.get(key).trim();
       if(fd.has("at"))p.at=iso(fd.get("at"));
-      if(op==="ASSIGN")p.person=+fd.get("person");
-      if(op==="DONE")Object.assign(p,{minutes:+fd.get("minutes"),index});
+      if(op==="ASSIGN"||historical)p.person=+fd.get("person");
+      if(op==="DONE"||historical){
+        p.workStart=iso(fd.get("workStart"));p.workEnd=iso(fd.get("workEnd"));
+        if(historical)p.episode=+fd.get("episode");
+        else p.index=index;
+      }
       if(op==="RESTORE"){
         p.reviewed=fd.has("reviewed");
         p.impact=impacts.filter(i=>i.part.isConnected).map(i=>({
@@ -174,7 +204,10 @@ window.utilityBreakdowns=function({d,body,row,item,put,button,request,readOnly})
         }
         show(code(result)+" · Αποθηκεύτηκε");
       }catch(err){
-        error.textContent=err.reason==="reopen"?"Η εργασία είναι εκκρεμής. Κάνε πρώτα Reopen στη βλάβη.":
+        error.textContent=err.reason==="workWindow"?"Η εργασία πρέπει να βρίσκεται ολόκληρη μεταξύ έναρξης βλάβης και αποκατάστασης, χωρίς μελλοντικούς χρόνους.":
+          err.reason==="workOverlap"?"Ο ίδιος τεχνικός έχει ήδη εργασία σε βλάβη Utilities σε αυτό το διάστημα.":
+          err.reason==="workBusy"?"Αποθηκεύεται άλλη εργασία του τεχνικού. Δοκίμασε ξανά.":
+          err.reason==="reopen"?"Η εργασία είναι εκκρεμής. Κάνε πρώτα Reopen στη βλάβη.":
           err.status===409?"Η εγγραφή άλλαξε. Κλείσε τη φόρμα και πάτησε Ανανέωση.":
           err.status===400?"Έλεγξε τα στοιχεία και τις ώρες. Δεν επιτρέπονται μελλοντικοί χρόνοι.":
           "Η αποθήκευση δεν επιβεβαιώθηκε. Έλεγξε με Ανανέωση πριν δοκιμάσεις ξανά.";
@@ -218,6 +251,7 @@ window.utilityBreakdowns=function({d,body,row,item,put,button,request,readOnly})
       }
       if(!active&&(readOnly||!data.recovery))continue;
       const line=box(c,"row");
+      line.dataset.taskIndex=index;
       put(line,"span",(t.done?"✓ ":"")+t.title+" · "+t.name+(t.done?" · "+t.done.minutes+" min":""));
       if(!readOnly&&!t.done&&b.state==="IN_PROGRESS")action(line,"DONE",index);
       if(!readOnly&&data.recovery)action(line,"DELETE_TASK",index);
@@ -238,6 +272,7 @@ window.utilityBreakdowns=function({d,body,row,item,put,button,request,readOnly})
       if(b.state==="RESTORED")action(foot,"CLOSE");
       action(foot,"REOPEN");
     }
+    if(b.episodes.length)action(foot,"HISTORY_TASK");
     if(data.recovery)action(foot,"DELETE_BD");
   }
   async function show(message=""){

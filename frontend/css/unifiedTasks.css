@@ -1,0 +1,68 @@
+#tab-tasks.ux-unified>:is(.tasks-workspace-header,.kpi-strip,.tasks-toolbar-panel,.bulk-actions,.table-card,.tasks-pagination),
+#unified-tasks[hidden],#unified-tasks [hidden]{display:none!important}
+#tab-tasks .ux-switch{display:block;margin:0 0 12px auto;background:#16365a;border:1px solid #4779aa;color:white;border-radius:9px;padding:9px 16px;cursor:pointer}
+#unified-tasks{
+ --ux-bg:#101c2b;--ux-card:#182839;--ux-edge:#354a62;--ux-text:#f2f7ff;--ux-muted:#b8cce1;
+ --ux-blue:#80bcff;--ux-amber:#ffc260;--ux-red:#ff8c95;
+ background:var(--ux-bg);color:var(--ux-text);border-radius:16px;padding:20px;min-width:0;font:14px/1.45 "Segoe UI",sans-serif;
+}
+body[data-workspace-theme="modern"] #unified-tasks{
+ --ux-bg:#f2f6fb;--ux-card:white;--ux-edge:#d3e2f5;--ux-text:#112843;--ux-muted:#506789;
+ --ux-blue:#1558be;--ux-amber:#984f00;--ux-red:#b71936;
+}
+#unified-tasks *{box-sizing:border-box}
+#unified-tasks :is(h2,h3){margin:0;color:inherit}
+#unified-tasks small{display:block;color:var(--ux-muted);font:12px/1.5 "Segoe UI",sans-serif;margin:3px 0}
+#unified-tasks :is(button,input,select):not(.numInput){
+ display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:0;max-width:100%;width:auto;height:39px;margin:0;
+ padding:0 12px;font:600 13px "Segoe UI",sans-serif;border-radius:8px;border:1px solid var(--ux-edge);background:var(--ux-card);color:var(--ux-text);cursor:pointer;white-space:nowrap;
+}
+#unified-tasks input:not(.numInput){font-weight:400;cursor:text}
+#unified-tasks input::placeholder{color:var(--ux-muted)}
+#unified-tasks input[type=search]{flex:1 1 200px}
+#unified-tasks :is(#ux-target,#ux-tech){max-width:min(100%,300px)}
+#unified-tasks button:hover{border-color:var(--ux-blue);color:var(--ux-blue)}
+#unified-tasks button:disabled{opacity:.5;cursor:default}
+#unified-tasks button:is(.ux-primary,[aria-pressed=true]){background:#155bcc;color:white;border-color:#155bcc}
+#unified-tasks :is(.ux-bar,.ux-cap,.ux-flex,.ux-group,.ux-tags,.ux-actions){display:flex;align-items:center;flex-wrap:wrap;gap:9px}
+#unified-tasks :is(.ux-bar,.ux-cap){justify-content:space-between}
+#unified-tasks .ux-tools{display:grid;gap:14px;padding:16px;grid-template-columns:minmax(0,1fr)}
+#unified-tasks .ux-group{gap:4px}
+#unified-tasks .ux-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:16px 0}
+#unified-tasks .ux-stats button{height:auto;min-height:64px;justify-content:space-between;color:var(--ux-muted);padding:12px;flex-wrap:wrap;white-space:normal}
+#unified-tasks .ux-stats b{font-size:23px;color:var(--ux-blue)}
+#unified-tasks .ux-stats button:nth-child(2) b,#unified-tasks .ux-late{color:var(--ux-red)}
+#unified-tasks .ux-stats button:nth-child(3) b{color:var(--ux-amber)}
+#unified-tasks .ux-panel{background:var(--ux-card);border:1px solid var(--ux-edge);border-radius:12px}
+#unified-tasks .ux-row{display:grid;grid-template-columns:1.3fr 2fr 105px 110px 1fr 132px;gap:12px;align-items:center;padding:13px 15px;border-left:4px solid var(--ux-tone,transparent);overflow-wrap:anywhere}
+#unified-tasks .ux-row+.ux-row{border-top:1px solid var(--ux-edge)}
+#unified-tasks .ux-row:hover{background:color-mix(in srgb,var(--ux-blue) 4%,transparent)}
+#unified-tasks .ux-head{font-size:12px;text-transform:uppercase;color:var(--ux-muted)}
+#unified-tasks .ux-caption{margin:17px 0 10px}
+#unified-tasks .ux-actions{gap:4px}
+#unified-tasks .ux-actions button{height:34px;padding:0 8px;color:var(--ux-blue)}
+#unified-tasks :is(.ux-badge,.ux-tags button){color:var(--ux-tone);background:color-mix(in srgb,var(--ux-tone) 10%,var(--ux-card));border-radius:6px;padding:5px 9px;display:inline-flex;font-size:12px}
+#unified-tasks .ux-tags [aria-pressed=true]{border-color:currentColor;box-shadow:0 0 0 1px}
+#unified-tasks dialog{padding:0;max-width:95vw;width:1450px;max-height:91vh;margin:auto;background:var(--ux-bg);color:var(--ux-text);border:1px solid var(--ux-edge);border-radius:15px}
+#unified-tasks dialog::backdrop{background:#071527ad}
+#unified-tasks #ux-info{width:630px}
+#unified-tasks .ux-pad{padding:18px}
+#unified-tasks .ux-cap{background:#112e50;color:white;font-size:20px;padding:14px 20px}
+#unified-tasks #ux-summary{margin-top:12px}
+#unified-tasks .ux-link{width:100%;height:auto;white-space:normal;padding:11px;text-align:left;justify-content:flex-start;margin:5px 0}
+#unified-tasks [role=status]:not(:empty){padding:10px;color:var(--ux-amber)}
+#utility-panel.ux-detail .ux-focus{outline:2px solid #448cff;outline-offset:2px}
+#utility-panel.ux-detail .up-content{overflow:auto;max-height:70vh;padding:18px}
+@media(max-width:1250px){
+ #unified-tasks .ux-row{grid-template-columns:1fr 1.5fr 1fr}
+ #unified-tasks .ux-head{display:none}
+}
+@media(max-width:760px){
+ #unified-tasks{padding:9px}
+ #unified-tasks :is(.ux-tools,.ux-pad){padding:10px}
+ #unified-tasks :is(.ux-stats,.ux-row){grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ #unified-tasks .ux-row{padding:12px}
+ #unified-tasks .ux-task{grid-row:1;grid-column:1/-1}
+ #unified-tasks .ux-actions{grid-column:1/-1}
+ #unified-tasks :is(button,input,select):not(.numInput){padding:0 7px}
+}

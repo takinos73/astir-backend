@@ -496,8 +496,10 @@ function createUtilitiesPanel(load, loadAssets, saveSystem, saveMapping, profile
   const menu = document.querySelector(".main-tabs");
   if (!menu) return;
   const key = "astir.utilities.session";
-  let entry, panel, auth;
+  let entry, panel, auth, workspace;
   function clear() {
+    workspace?.dispose();
+    workspace=null;
     entry?.remove();
     panel?.close();
     auth = null;
@@ -515,11 +517,11 @@ function createUtilitiesPanel(load, loadAssets, saveSystem, saveMapping, profile
     entry.id = "utilities-open";
     entry.textContent = "⚡  Utilities";
     entry.setAttribute("aria-haspopup","dialog");
-    entry.onclick = () => {
-      if (!allowed()) return clear();
-      const read = async (signal,path = "") => {
-        const response = await fetch(API + "/api/utilities/systems" + path, {
-          signal, cache:"no-store", redirect:"error", headers:{ Authorization:"Bearer " + auth.token }
+    const active=()=>auth===session&&allowed();
+    const read = async (signal,path = "",base="/systems") => {
+        if(!active())throw Object.assign(Error(),{status:403});
+        const response = await fetch(API + "/api/utilities" + base + path, {
+          signal, cache:"no-store", redirect:"error", headers:{ Authorization:"Bearer " + session.token }
         });
         if (!response.ok) throw Object.assign(Error(), {status:response.status});
         return response.json();
@@ -535,11 +537,7 @@ function createUtilitiesPanel(load, loadAssets, saveSystem, saveMapping, profile
           if (!response.ok || !result?.code) throw Object.assign(Error(),{status:response.status,reason:result?.error});
           return result;
       };
-      panel = createUtilitiesPanel(
-        read,
-        async (signal,code,inventory) => (await read(signal,"/" + encodeURIComponent(code) + "/assets"+(inventory?"?inventory=1":""))).assets,
-        write, (code,data)=>write(code,data,true),
-        async (system,asset,data,signal,orders)=>{
+    const request=async (system,asset,data,signal,orders)=>{
           if(!allowed()||auth!==session)throw Object.assign(Error(),{status:403});
           const suffix=orders?.breakdowns?"/breakdowns"+(data?"":"?page="+orders.page+"&history="+Number(orders.history)):
             orders?.preventive?"/preventive"+(data?"":"?page="+orders.page+"&kind="+encodeURIComponent(orders.kind)):
@@ -552,16 +550,25 @@ function createUtilitiesPanel(load, loadAssets, saveSystem, saveMapping, profile
           });
           if(!response.ok)throw Object.assign(Error(),{status:response.status,reason:(await response.json().catch(()=>null))?.error});
           return response.json();
-        }
-      );
+    };
+    entry.onclick = () => {
+      if (!active()) return clear();
+      panel = createUtilitiesPanel(
+        read,
+        async (signal,code,inventory) => (await read(signal,"/" + encodeURIComponent(code) + "/assets"+(inventory?"?inventory=1":""))).assets,
+        write, (code,data)=>write(code,data,true),request);
     };
     menu.append(entry);
+    if(session.unified===true&&window.mountUnifiedTasks){
+      workspace=window.mountUnifiedTasks({active,request,
+        load:(signal,history)=>read(signal,"?history="+Number(history),"/workspace")});
+    }
   }
   window.astirUtilities = {
     login(data) {
       clear();
       if (data.role !== "admin" || !data.utilitiesToken) return;
-      const session = {token:data.utilitiesToken, id:String(data.technician_id)};
+      const session = {token:data.utilitiesToken, id:String(data.technician_id), unified:data.unifiedTasks===true};
       try { sessionStorage.setItem(key,JSON.stringify(session)); } catch {}
       show(session);
     },

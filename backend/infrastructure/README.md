@@ -1,5 +1,15 @@
 # ASTIR CMMS · Infrastructure registry 001
 
+## Unified Tasks pilot (6.5.1)
+
+After the [6.4.2 breakdown upgrade](pgadmin/Breakdowns.md), keep the existing Planned, Preventive and Breakdown features enabled. Set `UTILITIES_UNIFIED_TASKS=true`, deploy, refresh and sign in again as Admin. Open **Tasks → Unified Tasks**. The pilot itself adds no migration or grants.
+
+The original Production screen remains the default. **← Production Tasks** returns to it with its filters intact. To disable the pilot for everyone, unset the flag, redeploy and sign in again.
+
+The Admin route `GET /api/utilities/workspace?history=0` reads current work from Utilities views. History uses `history=1` on demand. An open package counts as one visit. Closed visits contribute one execution per step. Breakdown rows represent individual recovery tasks. Only active Utilities targets are included. All changes go through the existing detail forms and routes.
+
+Check both themes, source isolation, History, date reset and the Production fallback. Other roles should see only their existing screens. Do not use the combined counts for audits when a source reports a loading error.
+
 Σχέδιο εγκατάστασης για το μητρώο Utilities. Δεν συνδέεται με τον υπάρχοντα server, δεν φορτώνεται κατά το startup και δεν απαιτεί αλλαγή του backend/package.json. Το Production παραμένει παγωμένο. Δεν υπάρχει έγκριση εκτέλεσης στο Render.
 
 ## Περιεχόμενο

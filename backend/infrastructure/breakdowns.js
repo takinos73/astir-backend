@@ -49,8 +49,16 @@ export function validBreakdown(p){
         typeof p.confirm==="string"&&/^U-BD-[0-9]{4,19}$/.test(p.confirm);
     case "START":case "CLOSE":return exact(p,keys);
     case "ASSIGN":return exact(p,[...keys,"title","person"])&&text(p.title,120)&&positive(p.person);
-    case "DONE":return exact(p,[...keys,"index","minutes","note"])&&positive(p.index+1)&&
-      positive(p.minutes)&&p.minutes<=9999&&text(p.note,1000);
+    case "DONE":case "HISTORY_TASK":{
+      const {workStart,workEnd}=p;
+      if(!validTime(workStart)||!validTime(workEnd)||!text(p.note,1000))return false;
+      const minutes=(Date.parse(workEnd)-Date.parse(workStart))/60000;
+      if(!positive(minutes)||minutes>9999)return false;
+      keys.push("workStart","workEnd","note");
+      if(p.op==="DONE")return exact(p,[...keys,"index"])&&Number.isInteger(p.index)&&positive(p.index+1);
+      return exact(p,[...keys,"episode","title","person"])&&Number.isInteger(p.episode)&&
+        positive(p.episode+1)&&text(p.title,120)&&positive(p.person);
+    }
     case "REOPEN":case "VERIFY":return exact(p,[...keys,"note"])&&text(p.note,1000);
     case "RESTORE":return exact(p,[...keys,"note","at","reviewed","impact"])&&validTime(p.at)&&
       text(p.note,1000)&&p.reviewed===true&&Array.isArray(p.impact)&&p.impact.length<=100&&p.impact.every(interval);

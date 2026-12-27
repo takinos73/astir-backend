@@ -736,13 +736,13 @@ function highlightHistoryText(value) {
    - Task attachments
 ========================================================= */
 
-async function viewHistoryEntry(executionId) {
+async function viewHistoryEntry(executionId, record = null) {
 
   /* =====================
      FIND EXECUTION
   ===================== */
 
-  const h =
+  const h = record ??
     state.executionsData.find(
       e => e.id === executionId
     );

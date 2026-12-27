@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="el"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ASTIR CMMS · Maintenance Tasks · 6.5.1 Preview</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+<script async src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--bg:#edf3fa;--card:white;--ink:#132a45;--sub:#506989;--line:#d5e1ef;--tint:#f5f8fd;--focus:#1559ce;--accent:#175cd7;--green:#08725a;--red:#bd203a;--amber:#9a5000;--blue:#145ccc}
+:root.dark{color-scheme:dark;--bg:#0b1522;--card:#142438;--ink:#edf5ff;--sub:#afc3da;--line:#324762;--tint:#1b304a;--focus:#8cbaff;--green:#61e5b7;--red:#ff99a7;--amber:#ffc267;--blue:#96bfff}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "Segoe UI",Arial,sans-serif}
+button,select,input{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-height:40px;min-width:0}
+button,select{cursor:pointer;font-weight:600}
+button{display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap}
+button:hover,select:hover{border-color:var(--focus);color:var(--focus)}
+:focus-visible{outline:3px solid #589df4;outline-offset:1px}
+button:disabled{opacity:.5;cursor:default}
+h1,h2,h3,p{margin:0}
+small,.sub{color:var(--sub);font-size:13px}
+small{display:block;margin-top:3px}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.flex,header,.bar,.group,.brand,.range,.tags{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.bar{justify-content:space-between}
+header,.side,.cap{background:#102641;color:#fff}
+header{padding:13px 22px;gap:14px;border-bottom:1px solid #274663}
+header select,.cap button{background:#1c3b5a;color:#fff;border-color:#44627e}
+header select:hover,.cap button:hover{color:#7ce6ee}
+header label{font-size:12px;color:#c3d6e9}
+header label select{font-size:14px;margin-left:7px}
+.brand{font-size:21px;font-weight:780;letter-spacing:-.4px;margin-right:auto}
+.brand i{height:31px;width:33px;background:linear-gradient(115deg,#49e2d5,#60a9ff);clip-path:polygon(0 100%,45% 0,68% 0,23% 100%,38% 100%,68% 36%,100% 100%,75% 100%,68% 82%,60% 100%)}
+.preview{color:#93e5e9;background:#17415a;padding:5px 9px;border-radius:6px;letter-spacing:1px;font-size:10px}
+.shell{display:grid;grid-template-columns:212px minmax(0,1fr);min-height:calc(100vh - 67px)}
+.side{padding:20px 11px;display:flex;flex-direction:column;gap:5px}
+.side div{display:flex;align-items:center;gap:11px;padding:13px;color:#c8d8ea;border-radius:9px;font-weight:550}
+.side div svg{color:#94b1ce}
+.side div.current{background:#21496d;box-shadow:inset 4px 0 #46d3eb;color:#fff}
+.side .current svg{color:#7feaf5}
+.side div:last-child{margin-top:13px;border:1px solid #295071}
+main{padding:24px clamp(16px,2vw,38px);min-width:0}
+h1{font-size:clamp(23px,2.1vw,31px);letter-spacing:-.8px;line-height:1.25}
+.lead{margin:5px 0 0;color:var(--sub)}
+button.primary,.group button[aria-pressed=true]{background:var(--accent);color:white;border-color:transparent}
+button.primary:hover{background:#12489f}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:20px 0}
+.stats button{gap:12px;text-align:left;padding:15px 17px;border-radius:12px;font-size:14px}
+.stats b{font-size:26px;margin-left:auto}
+.sign{display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:11px;background:color-mix(in srgb,currentColor 11%,transparent)}
+.sign svg{width:21px;height:21px}
+.panel,dialog{border:1px solid var(--line);background:var(--card);border-radius:15px;box-shadow:0 6px 24px #10294806}
+.tools{padding:16px;display:grid;gap:13px}
+.group{gap:3px;padding:3px;border-radius:10px;background:var(--tint)}
+.group button{border:0;background:transparent;color:var(--sub);min-height:35px;padding:7px 13px}
+.tags{gap:6px}
+.tags button{font-size:13px;padding:7px 10px;min-height:36px}
+.tags button:before{content:'';background:var(--tone);height:8px;width:8px;border-radius:50%}
+.tags button[aria-pressed=true]{background:color-mix(in srgb,var(--tone) 10%,var(--card));border-color:var(--tone);color:var(--tone)}
+.bottom{border-top:1px solid var(--line);padding-top:13px}
+.bottom input[type=search],.filters input[type=search]{flex:1 1 175px}
+.range{flex-wrap:nowrap;gap:0;position:relative}
+.range input{width:220px;cursor:pointer;padding-right:32px}
+.range button{position:absolute;right:4px;padding:0 6px;min-height:30px;font-size:18px;border:0;background:transparent}
+.range button[hidden]{display:none}
+.bottom select,.filters select{max-width:215px}
+.titlebar{margin:18px 2px 10px}
+.titlebar h2{font-size:17px}
+.list{overflow:hidden}
+.row{display:grid;grid-template-columns:minmax(0,1.14fr) minmax(0,1.9fr) minmax(102px,.82fr) minmax(97px,.8fr) minmax(95px,.85fr) 78px;align-items:center;gap:14px;padding:15px 18px;position:relative;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.row:before{content:"";position:absolute;inset:9px auto 9px 0;width:4px;background:var(--tone);border-radius:0 4px 4px 0}
+.row:not(.head):hover{background:var(--tint)}
+.head{font-size:11px;letter-spacing:.7px;text-transform:uppercase;color:var(--sub);background:var(--tint);padding-block:12px;font-weight:700;border:0}
+.row strong{display:block;font-weight:650}
+.row small,.summary{font-size:12px}
+.badge{color:var(--tone);background:color-mix(in srgb,currentColor 10%,transparent);padding:5px 8px;font-size:12px;border-radius:6px;display:inline-block;font-weight:700}
+.source{display:flex;gap:5px;align-items:center;color:var(--sub);font-size:12px;font-weight:600;margin-bottom:4px}
+.source svg{width:15px;height:15px}
+.row button{font-size:13px;color:var(--focus);padding:7px;min-height:36px}
+.due{font-size:13px;font-weight:650}
+.late{color:var(--red)}
+footer{color:var(--sub);font-size:12px;margin:15px 0}
+dialog{color:var(--ink);padding:0;width:min(560px,96vw);max-height:92dvh;overflow:auto}
+dialog::backdrop{background:#061a35ac}
+dialog section,form{padding:20px;display:grid;gap:14px}
+form{padding:0}
+form input,form select{display:block;width:100%;margin-top:5px}
+.cap{position:sticky;top:0;z-index:2;padding:13px 20px;gap:10px}
+.cap h2{font-size:20px;overflow-wrap:anywhere}
+.cap button{font-size:20px}
+.box{padding:14px;background:var(--tint);border-radius:9px;display:grid;gap:10px;overflow-wrap:anywhere}
+.check{display:flex;gap:9px;align-items:center}
+input[type=checkbox]{flex:none;width:21px;min-height:21px;height:21px;accent-color:var(--accent)}
+.empty{text-align:center;padding:44px;color:var(--sub)}
+#history{width:min(1360px,96vw);background:var(--bg)}
+#history .row{grid-template-columns:105px 1.15fr 1.85fr 1fr 1fr 136px}
+#history .row .actions{display:flex;gap:5px;justify-content:flex-end}
+.summary{display:flex;flex-wrap:wrap;gap:8px}
+.summary b{padding:8px 11px}
+#calendar{width:min(354px,95vw);padding:10px}
+#calendar .flatpickr-calendar{margin:auto;box-shadow:none}
+#calendar .flatpickr-calendar:before,#calendar .flatpickr-calendar:after{display:none}
+#calendar .flatpickr-input{display:none}
+#calendar .bar{margin:6px 0}
+#calendar small{text-align:center}
+#dates{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;gap:2px}
+#dates button{padding:4px;border:0;min-height:38px}
+#dates button.mark{background:var(--accent);color:white}
+#printout{display:none}
+@media(max-width:1280px){
+.shell{grid-template-columns:175px minmax(0,1fr)}.side div{padding:12px 8px;font-size:13px}
+.stats button{padding:12px;gap:8px;font-size:13px}.stats{gap:8px}.sign{width:32px;height:32px}
+.row{gap:10px;padding-inline:14px;font-size:13px}
+}
+@media(max-width:1100px){
+.shell{display:block}.side{display:none}header label span{display:none}
+#history .row{grid-template-columns:85px 1.15fr 1.7fr 1fr .95fr 130px}
+}
+@media(max-width:850px){
+main{padding:16px 12px}header{gap:8px;padding:12px}header .brand{font-size:17px}.brand i{width:25px;height:25px}
+header select{padding:7px;min-height:40px}header label select{margin-left:0}header #who{display:none}
+.stats{grid-template-columns:1fr 1fr;margin:14px 0}.stats button{font-size:13px;padding:10px}.stats b{font-size:21px}.sign{display:none}
+.tools,.filters{padding:11px}.group{flex:1 1 100%;justify-content:space-between}.group button{font-size:13px;padding:7px;flex:auto;min-height:40px}
+.bottom select,.filters select,.range,.range input,.bottom input[type=search],.filters input[type=search]{width:100%;max-width:none;flex-basis:100%}
+.tags button{padding:6px 8px;font-size:12px;min-height:40px}.row,#history .row{grid-template-columns:1fr auto;gap:9px;padding:16px;grid-template-areas:"asset type" "task task" "person due" "go go"}
+#history .row{grid-template-areas:"asset type" "task task" "person due" "go go"}
+.asset{grid-area:asset}.task{grid-area:task}.kind{grid-area:type;text-align:right}.due{grid-area:due;text-align:right}.person{grid-area:person}.row .actions{grid-area:go;display:flex;gap:7px}
+.row button{min-height:42px;width:100%}.row small{font-size:12px;margin:2px 0}.task strong{font-size:16px}
+.row.head,#history .row.head{display:none}.cap{padding:10px 12px}dialog section{padding:12px}
+.cap h2{font-size:17px} .tags{gap:5px}
+}
+@media(max-width:480px){.brand{width:100%}.preview{margin-left:auto}header label span{display:inline}.stats button{gap:5px;font-size:12px}.stats b{font-size:19px}.cap{flex-wrap:nowrap}}
+@media print{body>*:not(#printout),dialog[open],.actions{display:none!important}#printout{display:block}body{background:white;color:black;--card:white;--ink:black;--sub:#334155;--tint:white;--line:#ddd;--blue:#145ccc;--amber:#904b04;--red:#b82131}#printout .row{display:block;break-inside:avoid}#printout .row.head{display:none}#printout .row>div{display:inline-block;vertical-align:top;width:19%}.row:before{display:none}}
+#moreFilters{display:none}
+@media(max-width:850px){
+ #moreFilters{display:inline-flex}
+ .tools:not(.expanded)>.optional{display:none}
+ .tools>.bar>.flex{width:100%;gap:6px}
+ .tools>.bar>.flex button{flex:1;padding:8px;font-size:13px}
+ .tools>.bar>.flex button svg{display:none}
+ .tools.expanded #moreFilters{color:var(--focus);border-color:var(--focus)}
+ .tools>.bar>.flex button:focus-visible{outline-offset:0}
+ .stats{margin-block:10px}
+ .titlebar{margin-top:12px}
+}
+@media(max-width:370px){
+ .tools>.bar>.flex button{padding-inline:3px;font-size:12px}
+ header label span{display:none}
+}
+</style>
+<header><div class="brand"><i></i>ASTIR CMMS <b class="preview">PREVIEW 6.5.1</b></div><b id="who"></b>
+<label><span>Role</span><select id="role" aria-label="Role"><option>Admin</option><option>Technician</option></select></label>
+<label><span>Appearance</span><select id="theme" aria-label="Appearance"><option>Modern</option><option>Dark</option></select></label></header>
+<div class="shell"><aside class="side" id="nav" aria-label="Ενδεικτική πλοήγηση"></aside>
+<main><div class="bar"><div><h1>Maintenance Tasks</h1><p class="lead" id="lead"></p></div>
+<div class="flex"><button id="brief">Daily Brief</button><button id="add" class="primary">＋ New Task</button></div></div>
+<div class="stats" id="stats"></div>
+<div class="panel tools" id="toolbar">
+<div class="bar"><div class="group" id="sources"></div><div class="flex"><button id="moreFilters" aria-expanded="false">Filters</button><button id="past">History</button><button id="analytics">KPI / Analytics</button></div></div>
+<div class="bar optional"><div id="types" class="tags"></div><div class="group" id="datesQuick"></div></div>
+<div class="flex bottom optional"><select id="machine" aria-label="Machine or Equipment"></select>
+<div class="range"><input id="period" aria-label="Task period" readonly placeholder="Select period"><button aria-label="Clear task period" id="clear" hidden>×</button></div>
+<input type="search" aria-label="Search tasks" id="search" placeholder="Search task, machine, serial or ID…">
+<button id="reset">Reset</button><button id="print">Print Tasks</button></div></div>
+<div class="bar titlebar"><h2 id="heading"></h2><span id="counter" class="sub" aria-live="polite"></span></div>
+<div id="list" class="panel list"></div><footer class="bar"><span>Ενδεικτικά δεδομένα · Οι αλλαγές χάνονται με ανανέωση.</span><span>ASTIR CMMS &nbsp; / &nbsp; Tasks</span></footer>
+</main></div>
+<dialog id="history"><div class="bar cap"><h2>Executed Tasks</h2><button aria-label="Close History" onclick="this.closest('dialog').close()">×</button></div>
+<section><div class="panel tools filters"><div class="bar"><div class="group" id="hSources"></div><button id="hPrint">Print</button></div>
+<div class="flex"><select id="days" aria-label="History period"><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="all">All dates</option></select>
+<select id="hType" aria-label="History type"></select><input id="hSearch" type="search" aria-label="Search history" placeholder="Free Text Search">
+<select id="tech" aria-label="Technician"></select>
+<div class="range"><input id="hPeriod" aria-label="Custom history period" readonly placeholder="Select period"><button id="hClear" aria-label="Clear history period" hidden>×</button></div>
+<button id="hReset">Reset</button></div></div>
+<div class="panel list" id="hList"></div><div class="summary" id="summary"></div>
+<div class="bar"><small id="hCount" aria-live="polite"></small><button onclick="this.closest('dialog').close()">Close</button></div></section></dialog>
+<dialog id="detail"><div class="bar cap"><h2 id="ref"></h2><button aria-label="Close details" onclick="this.closest('dialog').close()">×</button></div><section id="content"></section></dialog>
+<dialog id="calendar"><div class="bar"><b>Select period</b><button aria-label="Close calendar" onclick="this.closest('dialog').close()">×</button></div><div id="picker"></div><small>Επίλεξε αρχή και τέλος περιόδου</small></dialog>
+<div id="printout"></div>
+<script>
+const $=id=>document.getElementById(id);
+const paths=['M3 4h18v16H3z M7 9l2 2 3-4 M15 9h3 M7 15l2 2 3-4 M15 15h3','M2 12h5l3-9 4 18 3-9h5','M12 3 2 20h20z M12 9v4 M12 16v.1','M4 13l5 5L20 6','M3 21V9l6 4V9l6 4V3h5l1 18z','M14 2 4 14h7l-1 8 10-13h-7z'];
+const icon=n=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+paths[n]+'"/></svg>';
+const tasks=[
+['Production','PMC500','L2 · SN 10152050','Έλεγχος αισθητήρα τροφοδοσίας','Πώματα / Είσοδος','Breakdown','BD-00462','Άμεσα','08:05'],
+['Utilities','Δίκτυο αέρα','Litho · Περιοχή','Εντοπισμός διαρροής','Compressed Air / Κλάδος L1','Breakdown','U-BD-0003','Άμεσα','08:20'],
+['Utilities','DSDX 243','Αεροστάσιο · SN 1697','Καταγραφή ωρών λειτουργίας','Compressed Air / Controller','Preventive','U-PM-006','Χθες','10 min'],
+['Production','LTG Oven','F2 · SN 201 003','Έλεγχος αλυσίδας μεταφοράς','Μεταφορά / Κίνηση','Preventive','WO-0283','Σήμερα','20 min'],
+['Utilities','Chiller 01','Ψυχροστάσιο · U-M-004','Επιθεώρηση βάνας επιστροφής','Industrial Cooling / Επιστροφή','Planned','U-WO-0012','Σήμερα','45 min'],
+['Utilities','CSD 125','Αεροστάσιο · U-M-002','Έλεγχοι βάρδιας συμπιεστή','Compressed Air / Επίσκεψη','PP','U-PP-005','Σήμερα','3 εργασίες',['Ένδειξη ωρομετρητή','Καταγραφή θερμοκρασίας','Καταγραφή πίεσης']],
+['Production','PMC250','L1 · SN 437062','Έλεγχος συστήματος λίπανσης','Πύργος εισαγωγής / Μαχαίρια','Planned','WO-0301','Αύριο','30 min']
+].map(([source,asset,loc,title,unit,kind,ref,due,info,steps])=>({source,asset,loc,title,unit,kind,ref,due,info,steps,done:false}));
+
+const svg=i=>icon(i);
+paths.push('M3 3v18h18M8 16V9m5 7V5m5 11v-4','M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z','M12 2 3 7v10l9 5 9-5V7z M3 7l9 5 9-5 M12 12v10','M5 3h11l4 4v14H5z M9 16v-4m3 4v-7m3 7v-2','M12 12a4 4 0 1 0 0-8 4 4 0 1 0 0 8 M4 21q0-6 8-6t8 6','M3 4h7v16H3z M14 5l4-1 4 15-4 1z','M12 6q-4-3-10-2v15q6-1 10 2 4-3 10-2V4q-6-1-10 2v15','M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v5l4 2','M6 9V3h12v6M6 17H3V9h18v8h-3 M6 14h12v7H6z','M5 12a7 7 0 0 1 14 0m-16 3h18m-15 4h12M12 2v2');
+const staff=['Δ. Νικολάου','Π. Γεωργίου','Ε. Μακρή'];
+const isTech=()=>$('role').value==='Technician';
+const types=['Breakdown','Planned','Preventive','PP'],sources=['All','Production','Utilities'];
+const tone=k=>k==='Breakdown'?'red':k==='Planned'?'amber':'blue';
+const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replaceAll('ς','σ');
+const ymd=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+const day=n=>{const d=new Date();d.setDate(d.getDate()+n);return ymd(d)};
+const today=day(0),lastSunday=day(6-((new Date().getDay()+6)%7)),monday=day(-((new Date().getDay()+6)%7));
+const fmt=d=>d.split('-').reverse().join('/');
+const inRange=(d,r)=>!r||(d>=r[0]&&d<=r[1]);
+const match=(t,q)=>norm([t.asset,t.loc,t.title,t.unit,t.ref,t.person,t.kind,t.source].join(' ')).includes(norm(q.trim()));
+const visible=()=>tasks.filter(t=>!isTech()||t.person===staff[0]);
+tasks.forEach((t,i)=>Object.assign(t,{date:day([0,0,-1,0,0,0,1][i]),person:staff[[0,0,0,1,0,0,2][i]],minutes:[35,40,10,20,45,30,30][i]}));
+const old=['Αλλαγή τροφοδοτικού','Αποκατάσταση παροχής','Καταγραφή πίεσης','Έλεγχος αλυσίδας','Αντικατάσταση φίλτρου','Μηνιαία επίσκεψη','Ρύθμιση οδηγών','Έλεγχος επαφών'];
+old.forEach((title,i)=>tasks.push({...tasks[i%7],title,ref:['BD-00443','U-BD-0002','U-PM-003','WO-0265','U-WO-0008','U-PP-002','WO-0213','BD-00370'][i],person:staff[[0,1,0,2,0,1,0,2][i]],date:day(-[0,1,2,3,5,14,55,96][i]),done:true,executed:day(-[0,1,2,3,5,14,55,96][i])}));
+let source='All',type='',when='All',range=null,hSource='All',hRange=null,shown=[],logged=[],serial=1;
+function group(id,choices,selected,action){
+ const el=$(id);el.replaceChildren();
+ for(const x of choices){
+   const b=document.createElement('button');b.textContent=x;b.setAttribute('aria-pressed',String(x===selected));
+   if(types.includes(x))b.style.setProperty('--tone','var(--'+tone(x)+')');
+   b.onclick=()=>action(x);el.append(b);
+ }
+}
+function options(id,values,all){
+ const key=$(id),before=key.value;
+ key.replaceChildren(new Option(all,''),...values.map(v=>new Option(v,v)));
+ if(values.includes(before))key.value=before;
+}
+function dates(hist,r){
+ const input=$(hist?'hPeriod':'period');
+ input.value=r?fmt(r[0])+' – '+fmt(r[1]):'';
+ $(hist?'hClear':'clear').hidden=!r;
+}
+function pool(){return visible().filter(t=>source==='All'||t.source===source)}
+const soon=t=>t.date>=today&&t.date<=day(7);
+const late=t=>t.date<today;
+function rows(items,h){
+ const head=h?['Date','Asset / Area','Task','Type','Executed by','Actions']:['Machine / Area','Task · Section / Unit','Type','Due date','Technician','Action'];
+ return '<div class="row head">'+head.map(k=>'<div>'+k+'</div>').join('')+'</div>'+(!items.length?'<div class="empty">Δεν βρέθηκαν εργασίες για τα επιλεγμένα φίλτρα.</div>':'')+items.map(t=>{
+   const i=tasks.indexOf(t);
+   const asset='<div class="asset"><span class="source">'+svg(t.source==='Production'?4:5)+t.source+'</span><strong>'+esc(t.asset)+'</strong><small>'+esc(t.loc)+'</small></div>';
+   const work='<div class="task"><strong>'+esc(t.title)+'</strong><small>'+esc(t.unit)+' · '+(h?t.minutes+' min':t.info)+'</small></div>';
+   const kind='<div class="kind"><span class="badge">'+t.kind+'</span><small>'+t.ref+'</small></div>';
+   const due='<div class="due '+(!h&&(late(t)||t.kind==='Breakdown')?'late':'')+'">'+(h?fmt(t.executed):fmt(t.date)+'<small>'+(late(t)?'Overdue':t.kind==='Breakdown'?'Άμεσα':t.date===today?'Today':'Scheduled')+'</small>')+'</div>';
+   const person='<div class="person">'+t.person+'</div>';
+   const actions='<div class="actions"><button aria-label="View '+t.ref+'" onclick="view('+i+')">View</button>'+(h?(!isTech()?'<button title="Undo" aria-label="Undo '+t.ref+'" onclick="undo('+i+')">↶</button>':'')+'<button aria-label="Print '+t.ref+'" title="Print" onclick="paper([tasks['+i+']],true)">'+svg(14)+'</button>':'')+'</div>';
+   return '<div class="row" style="--tone:var(--'+tone(t.kind)+')">'+(h?due+asset+work+kind:asset+work+kind+due)+person+actions+'</div>';
+ }).join('');
+}
+function render(){
+ $('who').textContent=isTech()?staff[0]:'Maintenance Admin';
+ $('lead').textContent=(isTech()?'Οι εργασίες μου':'Εποπτεία συντήρησης')+'  ·  '+new Date().toLocaleDateString('el-GR',{dateStyle:'full'});
+ $('nav').innerHTML=['Management','Dashboard','Assets','Tasks','Incidents','Production Reports','Technicians','Audit Reports','Library','Docs','Utilities'].map((l,i)=>'<div class="'+(i===3?'current':'')+'">'+svg([6,7,8,0,1,9,10,0,11,12,5][i])+l+'</div>').join('');
+ $('add').style.display=isTech()?'none':'';
+ group('sources',sources,source,x=>{source=x;$('machine').value='';render()});
+ group('types',types,type,x=>{type=x===type?'':x;render()});
+ group('datesQuick',['All','Today','This Week','Overdue'],when,x=>{range=null;when=x;render()});
+ dates(false,range);
+ const jobs=pool(),pending=jobs.filter(t=>!t.done);
+ const counts=[pending.length,pending.filter(late).length,pending.filter(soon).length,jobs.length-pending.length];
+ $('stats').innerHTML=['Total','Overdue','Due ≤ 7 days','Completed'].map((k,i)=>'<button onclick="metric('+i+')"><span class="sign" style="color:var(--'+['blue','red','amber','green'][i]+')">'+svg([0,2,13,3][i])+'</span>'+k+'<b>'+counts[i]+'</b></button>').join('');
+ options('machine',[...new Set(jobs.map(t=>t.asset))],'All Machines / Equipment');
+ const activeFilters=[type,when!=='All',$('machine').value,$('search').value].filter(Boolean).length;
+ $('moreFilters').textContent='Filters'+(activeFilters?' · '+activeFilters:'');
+ shown=pending.filter(t=>(!type||t.kind===type)&&(!$('machine').value||t.asset===$('machine').value)&&match(t,$('search').value)&&inRange(t.date,range)&&(
+  when==='Today'?t.date===today:when==='This Week'?t.date>=monday&&t.date<=lastSunday:when==='Overdue'?late(t):true));
+ $('list').innerHTML=rows(shown,false);
+ $('heading').textContent=isTech()?'My Tasks':'Active Tasks';
+ $('counter').textContent=shown.length+' / '+pending.length+' tasks · '+source;
+}
+function reset(keep=false){if(!keep)source='All';type='';when='All';range=null;$('machine').value='';$('search').value='';render()}
+function metric(i){
+ if(i===3)return openHistory(true);
+ reset(true);
+ if(i===1)when='Overdue';
+ if(i===2){when='Range';range=[today,day(7)]}
+ render();
+}
+function historyRender(){
+ group('hSources',sources,hSource,x=>{hSource=x;historyRender()});
+ dates(true,hRange);
+ const days=$('days').value;
+ logged=visible().filter(t=>t.done&&(hSource==='All'||hSource===t.source)&&(!$('tech').value||$('tech').value===t.person)&&(!$('hType').value||$('hType').value===t.kind)&&match(t,$('hSearch').value)&&inRange(t.executed,hRange)&&(days==='all'||t.executed>=day(1-Number(days)))).reverse().sort((a,b)=>b.executed.localeCompare(a.executed));
+ $('hList').innerHTML=rows(logged,true);
+ $('hCount').textContent=logged.length+' executions · '+logged.reduce((n,t)=>n+t.minutes,0)+' min';
+ $('summary').innerHTML=types.map(k=>{const set=logged.filter(t=>t.kind===k);return '<b class="badge" style="--tone:var(--'+tone(k)+')">'+k+' · '+set.length+' / '+set.reduce((n,t)=>n+t.minutes,0)+' min</b>'}).join('');
+}
+function historyReset(all=false){
+ hSource=source;hRange=null;$('days').value=all?'all':'7';$('hSearch').value='';$('hType').value='';
+ options('tech',isTech()?[staff[0]]:staff,'All technicians');
+ $('tech').value=isTech()?staff[0]:'';$('tech').disabled=isTech();
+ historyRender();
+}
+function openHistory(all=false){historyReset(all);$('history').showModal();$('history').scrollTop=0}
+function modal(title,body){$('ref').textContent=title;$('content').innerHTML=body;$('detail').showModal();$('detail').scrollTop=0}
+function view(i){
+ const t=tasks[i];
+ modal(t.source+' / '+t.ref,'<span class="sub">'+esc(t.asset)+' · '+esc(t.loc)+'</span><h2>'+esc(t.title)+'</h2><p>'+esc(t.unit)+' · '+t.person+'</p><div class="box">'+(t.steps?t.steps.map(s=>'<label class="check"><input type="checkbox" '+(t.done?'checked disabled':'')+'>'+s+'</label>').join(''):t.kind==='Breakdown'?'Η ολοκλήρωση της εργασίας δεν κλείνει τη βλάβη.':'Διάρκεια · '+t.minutes+' min')+'</div><small>'+(t.done?'Ολοκλήρωση '+fmt(t.executed):'Προθεσμία '+fmt(t.date))+' · Προσομοίωση χωρίς εγγραφή στο CMMS</small><div class="bar"><button id="onePrint">Print WO</button>'+(t.done?'✓ Done':'<button class="primary" id="finish">✓ Done · Προσομοίωση</button>')+'</div>');
+ $('onePrint').onclick=()=>paper([t],t.done);
+ if(t.done)return;
+ const check=()=>$('finish').disabled=!!$('content').querySelector('input:not(:checked)');
+ $('content').querySelectorAll('input').forEach(c=>c.onchange=check);check();
+ $('finish').onclick=()=>{t.done=true;t.executed=today;$('detail').close();render()};
+}
+function undo(i){
+ if(isTech()||!tasks[i].done)return;
+ modal('Undo · '+tasks[i].ref,'<h3>'+esc(tasks[i].title)+'</h3><p>Να επιστρέψει η εργασία στις εκκρεμείς της προεπισκόπησης;</p><button class="primary" id="confirmUndo">Undo</button>');
+ $('confirmUndo').onclick=()=>{tasks[i].done=false;delete tasks[i].executed;$('detail').close();historyRender();render()};
+}
+function paper(items,h){
+ if(!items.length)return;
+ $('printout').innerHTML='<h2>ASTIR CMMS · '+(h?'Executed Tasks':'Tasks')+'</h2><p>PREVIEW · '+fmt(today)+'</p>'+rows(items,h);
+ window.print();
+}
+function calendar(hist){
+ const dialog=$('calendar'),host=$('picker'),selection=hist?hRange:range;
+ host.replaceChildren();dialog.showModal();
+ function apply(a,b){
+  const pair=[a,b].sort();
+  dialog.close();
+  if(hist){hRange=pair;$('days').value='all';historyRender()}
+  else{range=pair;when='Range';render()}
+ }
+ if(window.flatpickr){
+  const input=document.createElement('input');host.append(input);
+  const picker=flatpickr(input,{mode:'range',inline:true,appendTo:host,dateFormat:'d-m-Y',disableMobile:true,
+   defaultDate:selection?.map(d=>new Date(d+'T12:00:00')),onChange:dates=>{if(dates.length===2)apply(...dates.map(ymd))}});
+  dialog.onclose=()=>picker.destroy();
+  return;
+ }
+ // Local single-calendar fallback when the stylesheet or script is unavailable.
+ dialog.onclose=null;
+ const cursor=new Date((selection?.[0]||today)+'T12:00:00');cursor.setDate(1);
+ let start;
+ function draw(){
+  host.innerHTML='<div class="bar"><button id="prev" aria-label="Previous month">‹</button><b>'+cursor.toLocaleDateString('el-GR',{month:'long',year:'numeric'})+'</b><button id="next" aria-label="Next month">›</button></div><div id="dates"></div>';
+  $('prev').onclick=()=>{cursor.setMonth(cursor.getMonth()-1);draw()};
+  $('next').onclick=()=>{cursor.setMonth(cursor.getMonth()+1);draw()};
+  const grid=$('dates');
+  grid.innerHTML=['Δ','Τ','Τ','Π','Π','Σ','Κ'].map(x=>'<b>'+x+'</b>').join('')+'<span></span>'.repeat((cursor.getDay()+6)%7);
+  for(const d=new Date(cursor);d.getMonth()===cursor.getMonth();d.setDate(d.getDate()+1)){
+   const key=ymd(d),btn=document.createElement('button');btn.textContent=d.getDate();btn.setAttribute('aria-label',fmt(key));
+   if(start?key===start:selection&&inRange(key,selection))btn.className='mark';
+   btn.onclick=()=>{if(start)apply(start,key);else{start=key;draw()}};
+   grid.append(btn);
+  }
+ }
+ draw();
+}
+for(const [id,h] of [['period',false],['hPeriod',true]]){
+ $(id).onclick=()=>calendar(h);
+ $(id).onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();calendar(h)}};
+}
+$('clear').onclick=()=>{range=null;when='All';render()};
+$('hClear').onclick=()=>{hRange=null;$('days').value='all';historyRender()};
+$('days').onchange=()=>{hRange=null;historyRender()};
+$('hType').onchange=$('tech').onchange=$('hSearch').oninput=historyRender;
+$('machine').onchange=$('search').oninput=render;
+$('moreFilters').onclick=()=> $('moreFilters').setAttribute('aria-expanded',String($('toolbar').classList.toggle('expanded')));
+$('past').onclick=()=>openHistory();$('hReset').onclick=()=>historyReset();
+$('reset').onclick=()=>reset();$('role').onchange=()=>reset();
+$('theme').onchange=()=>document.documentElement.classList.toggle('dark',$('theme').value==='Dark');
+$('print').onclick=()=>paper(shown,false);$('hPrint').onclick=()=>paper(logged,true);
+$('analytics').onclick=()=>{
+ const items=pool();
+ modal('KPI / Analytics · '+source,'<p>Εργασίες ανά τύπο για την επιλεγμένη πηγή και προβολή.</p>'+types.map(k=>{
+  const arr=items.filter(t=>t.kind===k),done=arr.filter(t=>t.done).length;
+  return '<div class="box"><div class="bar"><b>'+k+'</b><span>'+done+' / '+arr.length+' completed</span></div><progress style="width:100%;accent-color:var(--'+tone(k)+')" max="'+(arr.length||1)+'" value="'+done+'"></progress></div>'
+ }).join(''));
+};
+$('brief').onclick=()=>{
+ const items=pool().filter(t=>!t.done&&(late(t)||t.kind==='Breakdown'));
+ modal('Daily Brief · '+source,'<h3>Προτεραιότητες βάρδιας</h3>'+(items.map(t=>'<button class="bar" data-i="'+tasks.indexOf(t)+'"><span>'+esc(t.asset)+'</span><span>'+t.ref+' →</span></button>').join('')||'Δεν υπάρχουν επείγουσες εργασίες.'));
+ $('content').querySelectorAll('button').forEach(b=>b.onclick=()=>{$('detail').close();view(+b.dataset.i)});
+};
+$('add').onclick=()=>{
+ if(isTech())return;
+ modal('New Task · Planned','<form id="newForm"><label>Machine / Equipment<select id="target"></select></label><label>Εργασία<input required maxlength="100" id="newTitle"></label><label>Τεχνικός<select id="assignee"></select></label><label>Due date<input type="date" id="due" required value="'+today+'"></label><label>Διάρκεια σε λεπτά<input type="number" id="mins" required min="1" max="9999" value="30"></label><button class="primary">Προσθήκη στην προεπισκόπηση</button></form>');
+ const machines=[...new Map(pool().map(t=>[t.asset,t])).values()];
+ machines.forEach((t,i)=>$('target').add(new Option(t.source+' · '+t.asset,i)));
+ staff.forEach(s=>$('assignee').add(new Option(s,s)));
+ $('newForm').onsubmit=e=>{
+   e.preventDefault();const m=machines[+$('target').value];const title=$('newTitle').value.trim();if(!title)return;
+   tasks.unshift({asset:m.asset,loc:m.loc,unit:m.unit,source:m.source,ref:'DEMO-'+serial++,kind:'Planned',person:$('assignee').value,title,minutes:+$('mins').value,info:$('mins').value+' min',date:$('due').value,done:false});
+   $('detail').close();reset(true);
+ };
+};
+for(const [id,i] of [['brief',15],['past',13],['analytics',6],['print',14],['hPrint',14]])$(id).insertAdjacentHTML('afterbegin',svg(i));
+options('hType',types,'All types');
+render();
+</script></html>

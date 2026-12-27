@@ -25,9 +25,17 @@
 4. Delete Task marks one task inside the incident. Deleted Tasks lists these separately. Done and Restore ignore deleted tasks. Recover Task restores the previous task status. Reopen a restored or closed incident first if recovering an unfinished task. Completed tasks may be recovered directly. A separately deleted task stays deleted after parent recovery.
 5. Each operation requires the displayed U-BD number and a reason. The server checks the target, version and number and journals before/after snapshots with the actor. No rows or numbers are erased. Removed tasks are omitted from ordinary reports. Changing a task does not change impact intervals or their verification.
 
-Assignment and completion timestamps are server entry times. Duration is manually entered in minutes (1–9999). There is no separate actual work interval in this release. Impact intervals must fit between episode start and restoration.
+In 6.4.1 assignment and completion timestamps are server entry times. Duration is manually entered in minutes (1–9999). Impact intervals must fit between episode start and restoration.
 
 To roll back 6.4.1, recover all deleted items first, pause Utilities BD writes and use [069_breakdown_recovery.down.sql](069_breakdown_recovery.down.sql). It refuses to remove pending deletions. Recheck 068 before reverting the application. Older builds cannot interpret deletion markers. If recovery is impractical, disable the feature and retain the schema instead.
+
+## 6.4.2 · Actual restoration work
+
+1. Confirm a current backup. Run [070_breakdown_recovery.verify.sql](070_breakdown_recovery.verify.sql) on PROD NEW. Expect 33 OK. Prepare the matching application build before upgrading.
+2. Pause Utilities breakdown completions during the transition. Run [071_breakdown_time.up.sql](071_breakdown_time.up.sql) once as one DO statement. Run [072_breakdown_time.verify.sql](072_breakdown_time.verify.sql) and expect 36 OK. Deploy the new application and refresh open tabs before resuming Done. Older forms send minutes only and will be rejected. No new environment variable or role.
+3. Done logs the assigned technician's actual interval for the current In Progress episode. Historical Task logs completed work for a selected restored episode, including after closure or reopening. It leaves status, downtime and verification untouched. Times use the browser's local zone and are sent as UTC instants. Entry time and actor remain separate.
+4. The duration is computed in whole minutes from 1 to 9999. The start must be on or after the episode start. The end must be no later than restoration or the current time. Adjacent shifts are allowed. A technician cannot overlap another non-deleted timed Utilities BD task, including on another target. Recovery rechecks these rules. Production, planned tasks, preventive visits and legacy durations without timestamps are outside this check.
+5. Before any timed work exists, [071_breakdown_time.down.sql](071_breakdown_time.down.sql) restores the 6.4.1 writer. Recheck 070 before returning to the earlier application. Once timed work exists, retain 071 and use a forward fix. Do not run older downgrade scripts.
 
 ## Disable and recovery
 

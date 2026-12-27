@@ -28,6 +28,8 @@ async function run(){
      {method,headers:{"x-cmms-role":"admin",Authorization:"Bearer "+token}});
    assert.equal((await call("fake")).status,401);
    assert.equal(reads,0);
+   assert.equal(api.issue(42).unifiedTasks,undefined);
+   assert.equal((await fetch(base+"workspace")).status,404);
    const token=api.issue(42).utilitiesToken;
    const detail=(code,auth=token)=>fetch(base+'systems/'+code+'/assets',{headers:{Authorization:'Bearer '+auth}});
    assert.equal((await detail('U-SYS-001','fake')).status,401);
@@ -65,7 +67,7 @@ async function run(){
  const mapping=mountUtilities(mappingApp,{async query(q){
    if(q.text.includes("id::int AS id"))return {rows:q.values[0]===99?[]:[{id:7,name:"Tech"}]};
    return {rowCount:admin?1:0};
- }},{...writeEnv,UTILITIES_MAPPING_ENABLED:"true",UTILITIES_INVENTORY_ENABLED:"true",UTILITIES_PROFILES_ENABLED:"true",UTILITIES_PLANNED_ENABLED:"true",UTILITIES_PREVENTIVE_ENABLED:"true",UTILITIES_BREAKDOWNS_ENABLED:"true"},
+ }},{...writeEnv,UTILITIES_MAPPING_ENABLED:"true",UTILITIES_INVENTORY_ENABLED:"true",UTILITIES_PROFILES_ENABLED:"true",UTILITIES_PLANNED_ENABLED:"true",UTILITIES_PREVENTIVE_ENABLED:"true",UTILITIES_BREAKDOWNS_ENABLED:"true",UTILITIES_UNIFIED_TASKS:"true"},
    async config=>({on(){},async query(sql,args){
      if(sql===breakdownSQL){
        assert.equal(config.user,"astir_utilities_reader");
@@ -128,10 +130,16 @@ async function run(){
  try{
    await once(ms,"listening");
    const base="http://127.0.0.1:"+ms.address().port+"/api/utilities/systems";
-   const headers={"Content-Type":"application/json",Authorization:"Bearer "+mapping.issue(42).utilitiesToken};
+   const session=mapping.issue(42);
+   assert.equal(session.unifiedTasks,true);
+   const headers={"Content-Type":"application/json",Authorization:"Bearer "+session.utilitiesToken};
    const send=body=>fetch(base+"/U-SYS-001/mapping",{method:"POST",headers,body:JSON.stringify(body)});
    const area={op:"AREA",name:"Air",location:"LOC-001",bounds:"Network"};
    admin=true;
+   const workspace=base.replace("/systems","/workspace");
+   assert.equal((await fetch(workspace)).status,401);
+   assert.equal((await fetch(workspace+"?history=2",{headers})).status,400);
+   assert.equal((await fetch(workspace,{headers,method:"POST"})).status,404);
    assert.equal((await (await fetch(base,{headers})).json()).systems[0].location_count,1);
    assert.equal((await send({...area,actor:"fake"})).status,400);
    assert.equal((await send({...area,location:"LOC-002"})).status,409);
@@ -183,6 +191,13 @@ async function run(){
    assert.equal((await fetch(bdUrl+"?page=1",{headers})).status,200);
    assert.equal((await fetch(bdUrl+"?history=true",{headers})).status,400);
    assert.equal((await postBD(assignment)).status,200);
+   const historical={...assignment,op:"HISTORY_TASK",episode:0,note:"Repair completed",
+     workStart:"2026-03-01T10:00:00.000Z",workEnd:"2026-03-01T10:45:00.000Z"};
+   assert.equal((await postBD(historical)).status,200);
+   for(const invalid of [{episode:-1},{person:99},{workStart:historical.workEnd},
+     {workEnd:"2026-03-01T10:45:05.000Z"},{minutes:90},{name:"forged"},{note:""}]){
+     assert.equal((await postBD({...historical,...invalid})).status,400);
+   }
    for(const invalid of [{name:"fake"},{actor:"other"},{person:99},{version:0},{op:"DELETE"}])
      assert.equal((await postBD({...assignment,...invalid})).status,400);
    const change={id:job.id,revision:"14",version:2,op:"DELETE_TASK",index:0,note:"Test",confirm:"U-BD-0001"};

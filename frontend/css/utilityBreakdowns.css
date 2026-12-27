@@ -18,6 +18,8 @@
 #utility-panel .ub-dialog .ub-interval [hidden]{display:none}
 #utility-panel .ub-dialog input[type=checkbox]{display:inline-block;width:19px;height:19px;margin:0 10px;vertical-align:middle}
 #utility-panel .ub-dialog form footer{position:static}
+#utility-panel .ub-times{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(215px,100%),1fr));gap:12px}
+#utility-panel .ub-duration{padding:10px 12px;border-left:3px solid #e24c5a;background:var(--bg);border-radius:6px;color:var(--ink)}
 #utility-panel .ub-dialog input{min-width:0}
 #utility-panel .ub-error:not(:empty){background:#ffe8eb;color:#a4142e;border-radius:8px;padding:10px}
 #utility-panel .ub-work button:disabled{opacity:.55;cursor:not-allowed}

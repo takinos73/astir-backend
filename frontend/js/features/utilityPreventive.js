@@ -1,6 +1,6 @@
 // Phase 6.3. All dates and transitions come from the Utilities service.
-window.utilityPreventive=function({d,body,row,item,put,button,request,readOnly}){
-  let controller,kind="PP",page=0;
+window.utilityPreventive=function({d,body,row,item,put,button,request,readOnly,initial}){
+  let controller,kind=initial?.kind||"PP",page=initial?.page||0;
   const stop=()=>controller?.abort();
   const date=s=>s.split("-").reverse().join("/");
   const stamp=s=>new Date(s).toLocaleString("el-GR",{timeZone:"Europe/Athens",dateStyle:"short",timeStyle:"short"});

@@ -11,11 +11,12 @@ module.exports=async({db,asRole,system,child,zone,revision,areaRevision})=>{
  const conn="postgres://astir_utilities_reader:mock@example.invalid/astircmms";
  const api=mountUtilities(app,{async query(q){
    return q.text.includes("id::int AS id")?{rows:[{id:7,name:"Local technician"}]}:{rowCount:1};
- }},{UTILITIES_ENABLED:"true",UTILITIES_DATABASE_URL:conn,UTILITIES_WRITER_DATABASE_URL:conn.replace("_reader","_writer"),
+ }},{UTILITIES_UNIFIED_TASKS:"true",UTILITIES_ENABLED:"true",UTILITIES_DATABASE_URL:conn,UTILITIES_WRITER_DATABASE_URL:conn.replace("_reader","_writer"),
    UTILITIES_SYSTEM_WRITES:"true",UTILITIES_MAPPING_ENABLED:"true",UTILITIES_INVENTORY_ENABLED:"true",
    UTILITIES_PROFILES_ENABLED:"true",UTILITIES_PLANNED_ENABLED:"true",UTILITIES_PREVENTIVE_ENABLED:"true",UTILITIES_BREAKDOWNS_ENABLED:"true"},
    async config=>({on(){},async query(sql,args){await asRole(config.user);return db.query(sql,args)}}));
- app.get("/",(_,res)=>res.send('<body class="cmms-authenticated" data-role="admin" data-workspace-theme="modern"><div class="main-tabs"></div><div id="utility-panel"></div></body>'));
+ app.get("/executions",(_,res)=>res.json([]));
+ app.get("/",(_,res)=>res.send('<body class="cmms-authenticated" data-role="admin" data-workspace-theme="modern"><div id="tab-tasks"><table id="tasksTable"><tbody></tbody></table><span id="kpiDone">0</span></div><div class="main-tabs"></div><div id="utility-panel"></div></body>'));
  const server=app.listen(0,"127.0.0.1");
  let browser;
  try{
@@ -31,7 +32,7 @@ module.exports=async({db,asRole,system,child,zone,revision,areaRevision})=>{
    await page.setViewport({width:1360,height:940});
    await page.goto(origin);
    const root=path.resolve(__dirname,"../../../frontend");
-   for(const name of ["utilities","utilityProfile","utilityPlanned","utilityPreventive","utilityBreakdowns"]){
+   for(const name of ["unifiedTasks","utilities","utilityProfile","utilityPlanned","utilityPreventive","utilityBreakdowns"]){
      await page.addStyleTag({path:path.join(root,"css",name+".css")});
      await page.addScriptTag({path:path.join(root,"js/features",name+".js")});
    }
@@ -40,7 +41,10 @@ module.exports=async({db,asRole,system,child,zone,revision,areaRevision})=>{
      window.currentUserRole="admin";
      localStorage.cmmsRole="admin";localStorage.cmmsTechnicianId="42";
      window.createUtilitiesPanel=(...args)=>{window.profileClient=args[4]};
-     window.astirUtilities.login({technician_id:42,role:"admin",utilitiesToken:token});
+     window.state={tasksData:[{id:12,task:"Production check",machine_name:"Machine A"}]};
+     window.isPreventive=()=>false;
+     window.viewTask=id=>window.opened=id;
+     window.astirUtilities.login({unifiedTasks:true,technician_id:42,role:"admin",utilitiesToken:token});
      document.querySelector("#utilities-open").click();
      const put=(p,tag,text)=>{const n=document.createElement(tag);n.textContent=text;p.append(n);return n};
      const button=(p,label,fn,cls="")=>{const b=put(p,"button",label);b.type="button";b.onclick=fn;b.className=cls;return b};
@@ -117,7 +121,7 @@ module.exports=async({db,asRole,system,child,zone,revision,areaRevision})=>{
    await click(".ub-print");
    assert.match(await page.evaluate(()=>window.printed),/Litho/);
    await click(".up-footer button:last-child");
-   await page.waitForSelector(".up-view",{hidden:true});
+   await page.waitForFunction(()=>!document.querySelector(".up-view"),{timeout:4000});
    await page.setViewport({width:375,height:760});
    await page.evaluate(()=>{document.body.dataset.workspaceTheme="classic";window.showProfile(true)});
    await open();
@@ -128,6 +132,7 @@ module.exports=async({db,asRole,system,child,zone,revision,areaRevision})=>{
    await bdOpen();
    await click(".ub-new");
    await page.type(".ub-dialog [name=title]","Network fault");
+   await page.$eval(".ub-dialog [name=at]",input=>input.value="2025-03-02T10:00");
    await submitBD();
    await click(".ub-START");await submitBD();
    await click(".ub-ASSIGN");
@@ -135,17 +140,38 @@ module.exports=async({db,asRole,system,child,zone,revision,areaRevision})=>{
    await page.type(".ub-dialog [name=title]","Repair");
    await submitBD();
    await click(".ub-DONE");
-   await page.type(".ub-dialog [name=minutes]","30");
+   const workHours=async(a,b)=>page.evaluate((a,b)=>{
+     for(const [key,value] of [["workStart",a],["workEnd",b]]){
+       const el=document.querySelector(".ub-dialog [name="+key+"]");
+       el.value="2025-03-02T"+value;
+       el.dispatchEvent(new Event("input"));
+     }
+   },a,b);
+   await workHours("09:55","10:30");
+   assert.equal(await page.$eval(".ub-dialog form",f=>f.checkValidity()),false);
+   await workHours("10:00","10:30");
+   assert.match(await page.$eval(".ub-duration",e=>e.textContent),/30 min/);
    await page.type(".ub-dialog [name=note]","Fixed");
    await submitBD();
    await click(".ub-RESTORE");
    await page.type(".ub-dialog [name=note]","Redundant supply");
+   await page.$eval(".ub-dialog [name=at]",input=>input.value="2025-03-02T11:00");
    await page.click("[name=reviewed]");
    await submitBD();
    await click(".ub-CLOSE");await submitBD();
    await click(".ub-VERIFY");
    await page.type(".ub-dialog [name=note]","Checked");await submitBD();
+   await click(".ub-HISTORY_TASK");
+   await page.type(".ub-dialog [name=title]","Follow-up check");
+   await page.select(".ub-dialog [name=person]","7");
+   await page.type(".ub-dialog [name=note]","Checked air");
+   await workHours("10:15","10:45");
+   await click(".ub-dialog [type=submit]");
+   await wait(".ub-dialog .ub-error:not(:empty)");
+   await workHours("10:30","10:55");
+   await submitBD();
    await click(".ub-print");
+   assert.match(await page.evaluate(()=>window.printed),/25 min/);
    assert.match(await page.evaluate(()=>window.printed),/Redundant supply/);
    const change=async op=>{
      const confirm=await page.$eval(".ub-badge",n=>n.textContent);
@@ -167,7 +193,7 @@ module.exports=async({db,asRole,system,child,zone,revision,areaRevision})=>{
    assert.match(await page.evaluate(()=>window.printed),/Repair/);
    assert.ok(await page.$eval(".up-view",e=>e.scrollWidth<=e.clientWidth));
    await click(".up-footer button:last-child");
-   await page.waitForSelector(".up-view",{hidden:true});
+   await page.waitForFunction(()=>!document.querySelector(".up-view"),{timeout:4000});
    await page.evaluate(()=>window.showProfile(true,true));
    await open();await click('[data-kind="history"]');await wait(".pm-print");
    assert.equal(await page.$eval(".pm-title",e=>e.textContent),"Network log");
@@ -177,6 +203,44 @@ module.exports=async({db,asRole,system,child,zone,revision,areaRevision})=>{
    await click(".ub-history");await wait(".ub-print");
    assert.equal(await page.$(".ub-new,.ub-REOPEN,.ub-DELETE_BD,.ub-DELETE_TASK,.ub-deleted"),null);
    console.log("PASS Chrome Utilities area breakdown, task, restore, close, verify, print and read-only");
+   await click(".up-footer button:last-child");
+   await page.evaluate(()=>document.getElementById("utility-panel").remove());
+   await click(".ux-switch");
+   await page.waitForFunction(()=>document.querySelector("#ux-status").textContent==="",{timeout:5000});
+   assert.ok(await page.$eval("#unified-tasks",e=>e.scrollWidth<=e.clientWidth));
+   await page.setViewport({width:1360,height:940});
+   await page.evaluate(()=>document.body.dataset.workspaceTheme="modern");
+   await page.type("#ux-search","Machine A");
+   assert.equal(await page.$$eval("#ux-results .ux-asset",els=>els.length),1);
+   await click("#ux-reset");
+   await click("#ux-sources button:nth-child(2)");
+   await click("#ux-results .ux-actions button");
+   assert.equal(await page.evaluate(()=>window.opened),12);
+   await click("#ux-sources button:last-child");
+   await click("#ux-types button:last-child");
+   await click("#ux-results .ux-actions button");
+   await wait("#utility-panel .ux-focus");
+   await click("#utility-panel header button");
+   await click("#ux-stats button:last-child");
+   await wait("#ux-hResults .ux-asset");
+   await click("#ux-hResults .ux-actions button");
+   await wait("#utility-panel .ux-focus");
+   await click("#utility-panel header button");
+   await click("#ux-close");
+   await page.evaluate(()=>{
+     window.fetch=async()=>new Response(null,{status:503});
+     window.state.tasksData=[...window.state.tasksData];
+     document.querySelector("#tasksTable tbody").append(document.createElement("tr"));
+   });
+   await page.waitForFunction(()=>document.querySelector("#ux-status").textContent.includes("Production")||
+     document.querySelector("#ux-status").textContent.length>40,{timeout:4000});
+   await click("#ux-reset");
+   assert.equal(await page.$$eval("#ux-results .ux-asset",els=>els.length),1);
+   await click(".ux-switch");
+   assert.equal(await page.$eval("#unified-tasks",e=>e.hidden),true);
+   await page.evaluate(()=>window.astirUtilities.logout());
+   assert.equal(await page.$(".ux-switch"),null);
+   console.log("PASS Unified Tasks switch, Production isolation, Utilities PP detail, History, logout");
    assert.deepEqual(errors,[]);
    console.log("PASS Chrome → Express → in-memory registry, PP create/undo/close/print, PM auto-close, read-only reopen, mobile");
  }finally{if(browser)await browser.close();server.close()}

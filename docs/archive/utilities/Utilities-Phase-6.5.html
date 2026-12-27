@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="el">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ASTIR CMMS · Technician Tasks · 6.5 Preview</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--bg:#eff4fa;--card:white;--ink:#122c48;--sub:#526a83;--line:#d5e1ef;--tint:#f5f8fc;--focus:#1559ce;--accent:#175cd7;--green:#08725a;--red:#bd203a;--amber:#9a5000;--blue:#145ccc}
+:root.dark{color-scheme:dark;--bg:#091523;--card:#122338;--ink:#edf5ff;--sub:#adc0d6;--line:#2c4360;--tint:#192f48;--focus:#8cbaff;--green:#61e5b7;--red:#ff99a7;--amber:#ffc267;--blue:#96bfff}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.48 "Segoe UI",Arial,sans-serif}
+button,select,input{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:9px;padding:10px 15px;min-height:44px;min-width:0}
+button,select{cursor:pointer;font-weight:600}
+button:hover,select:hover{border-color:var(--focus)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #589df4;outline-offset:2px}
+header{background:#102743;color:white}
+nav,main{max-width:1450px;margin:auto;padding:0 4vw}
+.flex,nav,.bar,.title,.tools,.group,.meta{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+nav{min-height:80px;padding-block:14px}
+nav strong{font-size:21px;letter-spacing:-.4px}
+nav span{font-size:13px;color:#c3d6e9}
+nav select{background:#19395c;border-color:#44627e;font-size:14px}
+.brand{height:32px;width:34px;background:linear-gradient(115deg,#49e2d5,#60a9ff);clip-path:polygon(0 100%,45% 0,68% 0,23% 100%,38% 100%,68% 36%,100% 100%,75% 100%,68% 82%,60% 100%)}
+.grow{flex:1}
+main{padding-block:26px 52px}
+.title,.bar{justify-content:space-between}
+h1,h2,h3,p{margin:0}
+h1{font-size:30px;letter-spacing:-.9px;line-height:1.3}
+small,.sub,.meta{color:var(--sub);font-size:13px}
+.kicker{font-size:11px;font-weight:750;letter-spacing:1.3px;text-transform:uppercase}
+.preview{color:#92e7e5;background:#134456;padding:5px 9px;border-radius:6px;letter-spacing:1px;font-size:11px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:22px 0}
+.stats button{display:flex;gap:12px;align-items:center;text-align:left;padding:18px;border-radius:13px}
+.stats button[aria-pressed=true]{border-color:var(--focus);box-shadow:inset 0 0 0 1px var(--focus)}
+.stats b{font-size:26px;margin-left:auto}
+.sign{display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:11px;background:color-mix(in srgb,currentColor 11%,transparent)}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.panel,dialog{border:1px solid var(--line);background:var(--card);border-radius:16px;box-shadow:0 6px 24px #10294806;overflow:hidden}
+.tools{padding:16px;gap:10px}
+.group{gap:4px;padding:4px;border-radius:11px;background:var(--tint)}
+.group button{border:0;background:transparent;color:var(--sub);padding:8px 14px}
+.group button[aria-pressed=true],.primary{background:var(--accent);color:white;border-color:transparent}
+input{flex:1 1 200px;width:100%}
+.row{display:grid;grid-template-columns:1.1fr 1.8fr .78fr .84fr 92px;align-items:center;gap:18px;padding:17px 20px;position:relative;border-top:1px solid var(--line)}
+.row:before{content:"";position:absolute;inset:10px auto 10px 0;width:4px;background:var(--type);border-radius:0 4px 4px 0}
+.row:not(.head):hover{background:var(--tint)}
+.head{font-size:11px;letter-spacing:.7px;text-transform:uppercase;color:var(--sub);background:var(--tint);padding-block:12px;font-weight:700}
+.row small,.row strong{display:block}
+.row small{margin-top:4px}
+.badge{color:var(--type);background:color-mix(in srgb,currentColor 10%,transparent);padding:5px 9px;font-size:12px;border-radius:6px;display:inline-block;font-weight:700}
+.source{display:flex;gap:5px;align-items:center;color:var(--sub);font-size:12px;font-weight:600;margin-bottom:5px}
+.source svg{width:15px;height:15px}
+.row button{font-size:14px;color:var(--focus);padding:8px}
+.due{font-size:14px;font-weight:650}
+.late{color:var(--red)}
+footer{color:var(--sub);font-size:13px;margin:14px 0}
+dialog{color:var(--ink);padding:0;width:min(520px,96vw);max-height:92dvh;overflow:auto}
+dialog::backdrop{background:#061a35a8}
+dialog section{padding:22px;display:grid;gap:16px}
+dialog .bar{background:#122c49;color:white;padding:13px 22px}
+dialog .bar button{background:#ffffff10;border-color:#ffffff36}
+.box{padding:14px;background:var(--tint);border-radius:9px;display:grid;gap:10px}
+label{display:flex;gap:9px;align-items:center}
+input[type=checkbox]{flex:none;width:21px;min-height:21px;height:21px;accent-color:var(--accent)}
+dialog button:disabled{opacity:.5;cursor:default}
+.empty{text-align:center;padding:44px;color:var(--sub)}
+@media(max-width:1040px){
+.stats button{padding:12px;gap:8px;font-size:14px}.stats{gap:8px}.sign{width:30px;height:30px}
+.row{gap:10px;padding-inline:14px;grid-template-columns:1fr 1.5fr .8fr .8fr 78px}
+}
+@media(max-width:800px){
+main{padding-top:18px}nav{gap:8px;min-height:65px}nav span,.head{display:none}nav strong{font-size:16px}.brand{width:25px;height:25px}nav select{padding:6px;min-height:40px}
+h1{font-size:25px}.stats{grid-template-columns:1fr 1fr;margin:15px 0}.stats button{font-size:13px;padding:10px}.stats b{font-size:21px}.sign{display:none}
+.tools{padding:12px}.group{width:100%;display:grid;grid-template-columns:repeat(3,1fr)}.group button{font-size:13px;padding:6px 2px}
+.tools select{width:100%}.row{grid-template-columns:1fr auto;gap:9px;padding:16px;grid-template-areas:"asset type" "task task" "due go"}
+.asset{grid-area:asset}.task{grid-area:task}.kind{grid-area:type;text-align:right}.due{grid-area:due}.row button{grid-area:go;min-width:94px}.source{margin-bottom:2px}
+.row small{font-size:12px;margin:2px 0}.task strong{font-size:16px}.title{gap:5px}
+}
+@media(max-width:390px){.preview{font-size:9px;padding:4px}.stats button{font-size:12px}.stats b{font-size:19px}}
+</style>
+<header><nav><i class="brand"></i><strong>ASTIR CMMS</strong><span> / &nbsp; Technician</span><div class="grow"></div><b class="preview">PREVIEW</b>
+<select id="theme" aria-label="Εμφάνιση"><option>Modern</option><option>Dark</option></select></nav></header>
+<main>
+<div class="title"><div><h1>Οι εργασίες μου</h1><p class="sub">Τεχνικός βάρδιας &nbsp;·&nbsp; Δευτέρα 28 Δεκεμβρίου 2026</p></div><button id="brief">☀ &nbsp; Daily Brief</button></div>
+<div class="stats" id="stats"></div>
+<div class="panel">
+<div class="tools"><div class="group" id="sources"></div>
+<input type="search" aria-label="Αναζήτηση" id="search" placeholder="Εργασία, μηχάνημα, περιοχή ή κωδικός…">
+<select id="kind" aria-label="Τύπος"><option value="">Όλοι οι τύποι</option><option>Breakdown</option><option>Planned</option><option>Preventive</option><option>PP</option></select>
+</div>
+<div class="row head"><div>Εξοπλισμός / Περιοχή</div><div>Εργασία</div><div>Τύπος</div><div>Προθεσμία</div><div>Ενέργεια</div></div>
+<div id="list"></div></div>
+<footer class="bar"><span id="counter" aria-live="polite"></span><span>Ενδεικτικά δεδομένα · Οι αλλαγές χάνονται με ανανέωση.</span></footer>
+</main>
+<dialog id="detail"><div class="bar"><b id="ref"></b><button aria-label="Κλείσιμο" onclick="this.closest('dialog').close()">✕</button></div><section id="content"></section></dialog>
+<script>
+const $=id=>document.getElementById(id);
+const paths=['M3 4h18v16H3z M7 9l2 2 3-4 M15 9h3 M7 15l2 2 3-4 M15 15h3','M2 12h5l3-9 4 18 3-9h5','M12 3 2 20h20z M12 9v4 M12 16v.1','M4 13l5 5L20 6','M3 21V9l6 4V9l6 4V3h5l1 18z','M14 2 4 14h7l-1 8 10-13h-7z'];
+const icon=n=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+paths[n]+'"/></svg>';
+const tasks=[
+['Production','PMC500','L2 · SN 10152050','Έλεγχος αισθητήρα τροφοδοσίας','Πώματα / Είσοδος','Breakdown','BD-00462','Άμεσα','08:05'],
+['Utilities','Δίκτυο αέρα','Litho · Περιοχή','Εντοπισμός διαρροής','Compressed Air / Κλάδος L1','Breakdown','U-BD-0003','Άμεσα','08:20'],
+['Utilities','DSDX 243','Αεροστάσιο · SN 1697','Καταγραφή ωρών λειτουργίας','Compressed Air / Controller','Preventive','U-PM-006','Χθες','10 min'],
+['Production','LTG Oven','F2 · SN 201 003','Έλεγχος αλυσίδας μεταφοράς','Μεταφορά / Κίνηση','Preventive','WO-0283','Σήμερα','20 min'],
+['Utilities','Chiller 01','Ψυχροστάσιο · U-M-004','Επιθεώρηση βάνας επιστροφής','Industrial Cooling / Επιστροφή','Planned','U-WO-0012','Σήμερα','45 min'],
+['Utilities','CSD 125','Αεροστάσιο · U-M-002','Έλεγχοι βάρδιας συμπιεστή','Compressed Air / Επίσκεψη','PP','U-PP-005','Σήμερα','3 εργασίες',['Ένδειξη ωρομετρητή','Καταγραφή θερμοκρασίας','Καταγραφή πίεσης']],
+['Production','PMC250','L1 · SN 437062','Έλεγχος συστήματος λίπανσης','Πύργος εισαγωγής / Μαχαίρια','Planned','WO-0301','Αύριο','30 min']
+].map(([source,asset,loc,title,unit,kind,ref,due,info,steps])=>({source,asset,loc,title,unit,kind,ref,due,info,steps,done:false}));
+let filter=0,source='All';
+const color=t=>t.kind==='Breakdown'?'red':t.kind==='Planned'?'amber':'blue';
+const matches=[t=>!t.done,t=>!t.done&&t.kind==='Breakdown',t=>!t.done&&t.due==='Χθες',t=>t.done];
+const normalize=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replaceAll('ς','σ');
+function render(){
+ const pool=tasks.filter(t=>source==='All'||t.source===source);
+ $('stats').innerHTML=['Εκκρεμείς','Βλάβες','Εκπρόθεσμες','Ολοκληρωμένες'].map((l,i)=>'<button aria-pressed="'+(filter===i)+'" onclick="filter='+i+';render()"><span class="sign" style="color:var(--'+['blue','red','amber','green'][i]+')">'+icon(i)+'</span>'+l+'<b>'+pool.filter(matches[i]).length+'</b></button>').join('');
+ $('sources').innerHTML=['All','Production','Utilities'].map(s=>'<button aria-pressed="'+(s===source)+'" data-source="'+s+'" onclick="source=this.dataset.source;render()">'+s+'</button>').join('');
+ const rows=pool.filter(matches[filter]).filter(t=>(!$('kind').value||$('kind').value===t.kind)&&normalize(Object.values(t).join(' ')).includes(normalize($('search').value.trim())));
+ $('counter').textContent=rows.length+' εγγραφές · '+source;
+ $('list').innerHTML=rows.map(t=>'<article class="row" style="--type:var(--'+color(t)+')"><div class="asset"><span class="source">'+icon(t.source==='Production'?4:5)+t.source+'</span><strong>'+t.asset+'</strong><small>'+t.loc+'</small></div><div class="task"><strong>'+t.title+'</strong><small>'+t.unit+'</small></div><div class="kind"><span class="badge">'+t.kind+'</span><small>'+t.ref+'</small></div><div class="due '+(!t.done&&['Χθες','Άμεσα'].includes(t.due)?'late':'')+'">'+(t.done?'✓ Done':t.due)+'<small>'+(t.kind==='Breakdown'?'Έναρξη ':'')+t.info+'</small></div><button onclick="showTask('+tasks.indexOf(t)+')">View &nbsp;→</button></article>').join('')||'<div class="empty">Δεν βρέθηκαν εργασίες για τα επιλεγμένα φίλτρα.</div>';
+}
+function showTask(i){
+ const t=tasks[i];
+ $('ref').textContent=t.source+' / '+t.ref;
+ $('content').innerHTML='<div class="sub">'+t.asset+' · '+t.loc+'</div><h2>'+t.title+'</h2><p>'+t.unit+'</p><div class="box">'+(t.steps?t.steps.map(s=>'<label><input type="checkbox" '+(t.done?'checked disabled':'')+'>'+s+'</label>').join(''):t.kind==='Breakdown'?'Έναρξη βλάβης '+t.info+' · Η ολοκλήρωση της εργασίας δεν κλείνει τη βλάβη.':'Εκτίμηση · '+t.info)+'</div><small>Δοκιμή εμφάνισης · Καμία εγγραφή στο CMMS</small>'+(t.done?'<b>✓ Ολοκληρώθηκε</b>':'<button class="primary" id="finish">✓ Done · Προσομοίωση</button>');
+ if(!t.done){
+  const finish=$('finish');
+  const check=()=>finish.disabled=!!$('content').querySelector(':not(:checked)[type=checkbox]');
+  $('content').onchange=check;check();
+  finish.onclick=()=>{t.done=true;$('detail').close();render()};
+ }
+ $('detail').showModal();
+}
+$('brief').onclick=()=>{
+ $('ref').textContent='Daily Brief · 28/12/2026';
+ $('content').innerHTML='<h2>Προτεραιότητες βάρδιας</h2>'+tasks.filter(t=>!t.done&&(t.kind==='Breakdown'||t.due==='Χθες')).map(t=>'<div class="box"><small>'+t.source+' · '+t.ref+'</small><b>'+t.asset+' · '+t.title+'</b></div>').join('')+'<button class="primary" id="back">Όλες οι εκκρεμείς εργασίες</button>';
+ $('back').onclick=()=>{source='All';filter=0;$('kind').value='';$('search').value='';render();$('detail').close()};
+ $('detail').showModal();
+};
+$('theme').onchange=()=>document.documentElement.classList.toggle('dark',$('theme').value==='Dark');
+$('search').oninput=$('kind').onchange=render;
+render();
+</script></html>

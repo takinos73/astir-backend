@@ -1,3 +1,4 @@
+import {workspaceSQL,workspaceCountSQL} from "./workspace.js";
 import {breakdownSQL,saveBreakdownSQL,validBreakdown,impactTotals} from "./breakdowns.js";
 import { randomBytes } from "node:crypto";
 import {preventiveSQL,savePreventiveSQL,validPreventive} from "./preventive.js";
@@ -113,6 +114,9 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
     return reader;
   }
   const route = "/api/utilities/systems";
+  const unified=planned && preventive && breakdowns && env.UTILITIES_UNIFIED_TASKS==="true";
+  const workspaceRoute="/api/utilities/workspace";
+  if(unified)app.get(workspaceRoute,handle);
   const plannedRoute=route+"/:code/assets/:asset/planned";
   const preventiveRoute=route+"/:code/assets/:asset/preventive";
   const breakdownRoute=route+"/:code/assets/:asset/breakdowns";
@@ -233,6 +237,15 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
       }
       stage = "reader_init";
       const pool = await getReader();
+      if(unified && req.route.path===workspaceRoute){
+        stage="workspace_read";
+        const {history="0"}=req.query;
+        if(!["0","1"].includes(history))return res.sendStatus(400);
+        const {rows}=await pool.query(workspaceSQL(history==="1"));
+        const completed=history==="1"?rows.length:(await pool.query(workspaceCountSQL)).rows[0].completed;
+        if(sessions.get(token)!==session||session.expiry<=Date.now())return res.sendStatus(401);
+        return res.json({rows,completed});
+      }
       if (code !== undefined) {
         stage = "assets_query";
         if(maintenance){
@@ -250,7 +263,7 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
           const {rows}=await pool.query(breakdownSQL,[code,asset,kind,Number(page)*10]);
           if(!rows.length)return res.sendStatus(404);
           for(const b of rows[0].rows)b.totals=impactTotals(b);
-          return res.json({...rows[0],people:kind==="active"?await roster(identityPool):[]});
+          return res.json({...rows[0],people:kind==="deleted"?[]:await roster(identityPool)});
         }
         if(orders){
           const {page="0",history="0"}=req.query;
@@ -302,6 +315,9 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
       return res.json({ systems: rows, canManageSystems: writable, registry });
     } catch (error) {
       if (stage === "mapping_save" || stage === "preventive_save" || stage === "breakdown_save") {
+        if(error.code==="P6410")return res.status(400).json({error:"workWindow"});
+        if(error.code==="P6411")return res.status(409).json({error:"workOverlap"});
+        if(error.code==="P6412")return res.status(409).json({error:"workBusy"});
         const reason = {P6403:"reopen",P6401:"breakdown",P6402:"transition",P6301:"visit",P6302:"incomplete",P6201:"planned",P5201:"stale",P5301:"unapproved",P5401:"children",P5402:"parent",P5403:"linked","23503":"in_use",
           "23505":error.constraint==="assets_serial_uq"?"serial":"duplicate"}[error.code];
         if (reason) return res.status(409).json({error:reason});
@@ -328,7 +344,7 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
       if (sessions.size >= 256) sessions.delete(sessions.keys().next().value);
       const token = randomBytes(32).toString("hex");
       sessions.set(token, { id, expiry: now + TTL });
-      return { utilitiesToken: token };
+      return { utilitiesToken: token, ...(unified?{unifiedTasks:true}:{}) };
     }
   };
 }
