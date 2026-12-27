@@ -15,6 +15,8 @@ module.exports=async({db,asRole,system,child,zone,revision,areaRevision})=>{
    UTILITIES_SYSTEM_WRITES:"true",UTILITIES_MAPPING_ENABLED:"true",UTILITIES_INVENTORY_ENABLED:"true",
    UTILITIES_PROFILES_ENABLED:"true",UTILITIES_PLANNED_ENABLED:"true",UTILITIES_PREVENTIVE_ENABLED:"true",UTILITIES_BREAKDOWNS_ENABLED:"true"},
    async config=>({on(){},async query(sql,args){await asRole(config.user);return db.query(sql,args)}}));
+ const batches=[];
+ app.post("/tasks/bulk-done",(req,res)=>{batches.push(req.body);res.json({success:true,count:req.body.taskIds.length})});
  app.get("/executions",(_,res)=>res.json([]));
  app.get("/",(_,res)=>res.send('<body class="cmms-authenticated" data-role="admin" data-workspace-theme="modern"><div id="tab-tasks"><table id="tasksTable"><tbody></tbody></table><span id="kpiDone">0</span></div><div class="main-tabs"></div><div id="utility-panel"></div></body>'));
  const server=app.listen(0,"127.0.0.1");
@@ -210,6 +212,41 @@ module.exports=async({db,asRole,system,child,zone,revision,areaRevision})=>{
    assert.ok(await page.$eval("#unified-tasks",e=>e.scrollWidth<=e.clientWidth));
    await page.setViewport({width:1360,height:940});
    await page.evaluate(()=>document.body.dataset.workspaceTheme="modern");
+   // Exercise the Production bulk contract without connecting to a Production database.
+   await page.evaluate(()=>{
+     const task={status:"Planned",asset_id:1,is_planned:true,line_code:"F4",machine_name:"Machine A",technician_name:"Test tech"};
+     window.state.techniciansData=[{name:"Test tech",id:9,active:true}];
+     window.loadTasks=async()=>{};
+     window.state.tasksData=[{...task,id:12,task:"Check A",due_date:"2020-01-01"},
+       {...task,id:13,task:"Check B"},{...task,id:14,asset_id:2,line_code:"F5",machine_name:"Machine B",technician_name:null},
+       {...task,id:15,scheduled_maintenance_id:2}];
+     document.querySelector("#tasksTable tbody").append(document.createElement("tr"));
+   });
+   await wait(".ux-check");
+   await click("#ux-sources button:nth-child(2)");
+   await page.select("#ux-group","P:F4");
+   assert.equal(await page.$eval("#ux-stats b",e=>e.textContent),"3");
+   await page.select("#ux-group","");
+   await page.select("#ux-assignee","unknown");
+   assert.equal(await page.$eval("#ux-stats b",e=>e.textContent),"1");
+   await page.select("#ux-assignee","");
+   assert.equal(await page.$$eval(".ux-check",els=>els.length),3);
+   await click('.ux-check[aria-label$="#12"]');
+   assert.ok(await page.$('.ux-check[aria-label$="#14"]:disabled'));
+   await click('.ux-check[aria-label$="#13"]');
+   await click("#ux-bulk");
+   await page.select("#ux-performer","9");
+   await click("#ux-content form button");
+   await page.waitForFunction(()=>!document.querySelector("#ux-content form"),{timeout:4000});
+   assert.deepEqual(batches.map(b=>[b.taskIds,b.technician_id]),[[[12,13],9]]);
+   await click("#ux-dismiss");
+   await click("#ux-reset");
+   await page.evaluate(()=>{
+     window.state.tasksData=window.state.tasksData.slice(0,1);
+     document.querySelector("#tasksTable tbody").append(document.createElement("tr"));
+   });
+   await page.waitForFunction(()=>!document.querySelector("#ux-status").textContent,{timeout:4000});
+   console.log("PASS Unified filters, scoped KPIs and isolated same-asset Production bulk payload");
    await page.type("#ux-search","Machine A");
    assert.equal(await page.$$eval("#ux-results .ux-asset",els=>els.length),1);
    await click("#ux-reset");

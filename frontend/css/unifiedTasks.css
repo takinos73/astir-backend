@@ -4,7 +4,7 @@
 #unified-tasks{
  --ux-bg:#101c2b;--ux-card:#182839;--ux-edge:#354a62;--ux-text:#f2f7ff;--ux-muted:#b8cce1;
  --ux-blue:#80bcff;--ux-amber:#ffc260;--ux-red:#ff8c95;
- background:var(--ux-bg);color:var(--ux-text);border-radius:16px;padding:20px;min-width:0;font:14px/1.45 "Segoe UI",sans-serif;
+ background:var(--ux-bg);color:var(--ux-text);border-radius:16px;padding:8px;min-width:0;font:14px/1.45 "Segoe UI",sans-serif;
 }
 body[data-workspace-theme="modern"] #unified-tasks{
  --ux-bg:#f2f6fb;--ux-card:white;--ux-edge:#d3e2f5;--ux-text:#112843;--ux-muted:#506789;
@@ -20,21 +20,33 @@ body[data-workspace-theme="modern"] #unified-tasks{
 #unified-tasks input:not(.numInput){font-weight:400;cursor:text}
 #unified-tasks input::placeholder{color:var(--ux-muted)}
 #unified-tasks input[type=search]{flex:1 1 200px}
-#unified-tasks :is(#ux-target,#ux-tech){max-width:min(100%,300px)}
+#unified-tasks #ux-tech{max-width:min(100%,300px)}
+#unified-tasks #ux-top .ux-switch{margin:0;color:var(--ux-muted);font-weight:500}
+#unified-tasks #ux-group,#unified-tasks #ux-assignee{flex:1 1 200px}
+#unified-tasks #ux-target{flex:3 1 430px}
+#unified-tasks .ux-asset .ux-source{display:inline-block;font-weight:650;border-radius:4px;padding:2px 6px;margin:0 0 4px;color:var(--ux-blue);background:color-mix(in srgb,currentColor 9%,transparent)}
+#unified-tasks .ux-asset b{display:block}
+#unified-tasks .ux-asset[data-source="Utilities"] .ux-source{color:#5addc7}
+body[data-workspace-theme="modern"] #unified-tasks .ux-asset[data-source="Utilities"] .ux-source{color:#087562}
+#unified-tasks #ux-selection{margin-top:12px;padding:10px 15px;border-radius:10px;border:1px solid var(--ux-blue);background:var(--ux-card)}
+#unified-tasks .ux-actions input.ux-check[type=checkbox]{appearance:auto;display:inline-block;width:18px;height:18px;margin-right:8px;padding:0;accent-color:#155bcc}
+#unified-tasks .ux-actions .ux-check:disabled{opacity:.35;cursor:default}
+#unified-tasks #ux-info form{padding:0}
+#unified-tasks #ux-info form [role=status]:empty{display:none}
 #unified-tasks button:hover{border-color:var(--ux-blue);color:var(--ux-blue)}
 #unified-tasks button:disabled{opacity:.5;cursor:default}
 #unified-tasks button:is(.ux-primary,[aria-pressed=true]){background:#155bcc;color:white;border-color:#155bcc}
 #unified-tasks :is(.ux-bar,.ux-cap,.ux-flex,.ux-group,.ux-tags,.ux-actions){display:flex;align-items:center;flex-wrap:wrap;gap:9px}
 #unified-tasks :is(.ux-bar,.ux-cap){justify-content:space-between}
-#unified-tasks .ux-tools{display:grid;gap:14px;padding:16px;grid-template-columns:minmax(0,1fr)}
+#unified-tasks .ux-tools{display:grid;gap:10px;padding:13px;grid-template-columns:minmax(0,1fr)}
 #unified-tasks .ux-group{gap:4px}
-#unified-tasks .ux-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:16px 0}
-#unified-tasks .ux-stats button{height:auto;min-height:64px;justify-content:space-between;color:var(--ux-muted);padding:12px;flex-wrap:wrap;white-space:normal}
+#unified-tasks .ux-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:12px 0}
+#unified-tasks .ux-stats button{height:auto;min-height:55px;justify-content:space-between;color:var(--ux-muted);padding:12px;flex-wrap:wrap;white-space:normal}
 #unified-tasks .ux-stats b{font-size:23px;color:var(--ux-blue)}
 #unified-tasks .ux-stats button:nth-child(2) b,#unified-tasks .ux-late{color:var(--ux-red)}
 #unified-tasks .ux-stats button:nth-child(3) b{color:var(--ux-amber)}
 #unified-tasks .ux-panel{background:var(--ux-card);border:1px solid var(--ux-edge);border-radius:12px}
-#unified-tasks .ux-row{display:grid;grid-template-columns:1.3fr 2fr 105px 110px 1fr 132px;gap:12px;align-items:center;padding:13px 15px;border-left:4px solid var(--ux-tone,transparent);overflow-wrap:anywhere}
+#unified-tasks .ux-row{display:grid;grid-template-columns:1.3fr 2fr 105px 110px 1fr 132px;gap:12px;align-items:center;padding:10px 15px;border-left:4px solid var(--ux-tone,transparent);overflow-wrap:anywhere}
 #unified-tasks .ux-row+.ux-row{border-top:1px solid var(--ux-edge)}
 #unified-tasks .ux-row:hover{background:color-mix(in srgb,var(--ux-blue) 4%,transparent)}
 #unified-tasks .ux-head{font-size:12px;text-transform:uppercase;color:var(--ux-muted)}
