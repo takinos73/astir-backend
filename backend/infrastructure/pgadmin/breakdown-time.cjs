@@ -95,4 +95,5 @@ DO $empty$ BEGIN
  THEN RAISE EXCEPTION 'Timed work exists. Keep time validation installed.'; END IF;
 END $empty$;
 ${writer}`}));
+ require('./frequency.cjs')({bundle,output,previous:after});
 };

@@ -6,14 +6,18 @@ export const preventiveSQL=`
   SELECT * FROM infrastructure.utility_preventive WHERE system_code=$1 AND code=$2
    AND current_user='astir_utilities_reader' AND session_user=current_user
  ), page AS (
-  SELECT id,number,kind,title,months,version,cycle,steps,due,next_due,NULL::timestamptz AS closed_at,NULL::text AS target_label
-   FROM plans WHERE kind=$3
+  SELECT id,number,kind,title,months,version,cycle,steps,due,next_due,NULL::timestamptz AS closed_at,NULL::text AS target_label,
+    (to_jsonb(p)->>'frequency_hours')::int AS frequency_hours
+   FROM plans p WHERE kind=$3
   UNION ALL
-  SELECT id,number,kind,title,months,NULL::int,cycle,steps,due,next_due,closed_at,target_label
-   FROM infrastructure.utility_visits WHERE system_code=$1 AND code=$2 AND $3='history'
+  SELECT id,number,kind,title,months,NULL::int,cycle,steps,due,next_due,closed_at,target_label,
+    (to_jsonb(v)->>'frequency_hours')::int
+   FROM infrastructure.utility_visits v WHERE system_code=$1 AND code=$2 AND $3='history'
   ORDER BY closed_at DESC,due,number,cycle LIMIT 10 OFFSET $4
  )
  SELECT revision,to_char(now() AT TIME ZONE 'Europe/Athens','YYYY-MM-DD') AS today,
+  EXISTS(SELECT FROM pg_attribute WHERE attrelid='infrastructure.utility_preventive'::regclass
+    AND attname='frequency_hours' AND NOT attisdropped) AS "supportsHours",
   count(*) FILTER(WHERE kind='PP')::int AS "PP",count(*) FILTER(WHERE kind='PM')::int AS "PM",
   (SELECT count(*)::int FROM infrastructure.utility_visits WHERE system_code=$1 AND code=$2) AS history,
   (SELECT coalesce(json_agg(page ORDER BY closed_at DESC,due,number,cycle),'[]') FROM page) AS rows
@@ -28,8 +32,9 @@ export function validPreventive(p){
    !/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(p.id))return false;
  const keys=["op","id","revision"];
  if(p.op==="CREATE"){
-   return exact(p,[...keys,"kind","title","months","due","steps"])&&title(p.title)&&
-    positive(p.months)&&p.months<=120&&typeof p.due==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(p.due)&&
+   const unit=Object.hasOwn(p,"frequency_hours")?"frequency_hours":"months";
+   return exact(p,[...keys,"kind","title",unit,"due","steps"])&&title(p.title)&&
+    positive(p[unit])&&(unit!=="months"||p.months<=120)&&typeof p.due==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(p.due)&&
     p.due>="1900-01-01"&&p.due<="9900-12-31"&&Number.isFinite(Date.parse(p.due))&&
     new Date(p.due).toISOString().slice(0,10)===p.due&&Array.isArray(p.steps)&&p.steps.length>0&&
     (p.kind==="PP"||(p.kind==="PM"&&p.steps.length===1&&p.steps[0]?.title===p.title))&&

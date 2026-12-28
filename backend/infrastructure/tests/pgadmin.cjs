@@ -546,9 +546,48 @@ async function run(testSystems=false){
        const range7=await db.query(workspaceSQL(true,true,true),[new Date(start).toISOString(),new Date(end+1000).toISOString(),7]);
        assert.equal(range7.rows.length,history7.length);
        console.log('PASS unified Utilities active and history projections, assigned-only scope and counts');
+       const up71=inventory('073_frequency.up.sql'),down71=inventory('073_frequency.down.sql'),verify71=inventory('074_frequency.verify.sql');
+       assert.equal((await view(child,'PP')).supportsHours,false);
+       await exec(admin);
+       await exec(up71);await flags(verify71,39);
+       await exec(down71);await flags(check642,36);
+       await exec(up71);
+       await asRole('astir_utilities_reader');
+       assert.equal((await view(child,'PP')).supportsHours,true);
        if(process.env.UT_PREVENTIVE_BROWSER==="1"){
          await require("./preventive-browser.cjs")({db,asRole,system,child,zone,revision,areaRevision:areaProfile.revision});
        }
+       const {validPreventive}=await import('../preventive.js');
+       await asRole('astir_utilities_writer');
+       const semi={...pp,title:'Semiannual',months:6,due:'2028-08-31',id:require('node:crypto').randomUUID()};
+       await savePM(child,semi);
+       await asRole('astir_utilities_reader');
+       assert.equal((await view(child,'PP')).rows.find(v=>v.id===semi.id).next_due,'2029-02-28');
+       await asRole('astir_utilities_writer');
+       for(const [hours,days,kind] of [[480,28,'PM'],[720,42,'PM'],[1440,84,'PP'],[120,7,'PP']]){
+         const id=require('node:crypto').randomUUID(),title='Hours '+hours;
+         const create={...pp,id,kind,title,frequency_hours:hours,due:'2099-01-01',steps:[{title,minutes:12}]};
+         assert.equal(validPreventive(create),false);
+         delete create.months;
+         assert.equal(validPreventive(create),true);
+         assert.equal(validPreventive({...create,frequency_hours:0}),false);
+         await savePM(child,create);
+         await savePM(child,{...finish,id});
+         if(kind==='PP')await savePM(child,{id,revision,version:2,op:'CLOSE'});
+         await asRole('astir_utilities_reader');
+         const visits=await view(child,'history');
+         const visit=visits.rows.find(v=>v.id===id);
+         assert.equal(visit.frequency_hours,hours);
+         assert.equal(await scalar("SELECT (next_due-(closed_at AT TIME ZONE 'Europe/Athens')::date) FROM infrastructure.utility_visits WHERE id='"+id+"'"),days);
+         const next=(await view(child,kind)).rows.find(v=>v.id===id);
+         assert.equal(next.due,visit.next_due);
+         assert.equal(next.cycle,2);
+         await asRole('astir_utilities_writer');
+       }
+       await exec(admin);
+       await assert.rejects(exec(down71),/Hourly records exist/);
+       await flags(verify71,39);
+       console.log('PASS PM and PP hourly completion dates, history and guarded rollback');
        return;
      }
      const {saveSystemSQL}=await import('../utilities.js');

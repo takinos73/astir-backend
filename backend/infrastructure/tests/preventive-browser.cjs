@@ -91,16 +91,18 @@ module.exports=async({db,asRole,system,child,zone,revision,areaRevision})=>{
    };
    await open();
    await click(".pm-new");
-   await page.type("[name=title]","Quarterly <air>");
+   await page.select(".pm-dialog [name=unit]","years");
+   await page.type("[name=title]","Annual <air>");
    await click(".pm-add");
    await page.evaluate(()=>document.querySelectorAll("[name=step]").forEach((el,i)=>el.value="Check "+i));
    await submit();
-   assert.equal(await page.$eval(".pm-title",e=>e.textContent),"Quarterly <air>");
+   assert.equal(await page.$eval(".pm-title",e=>e.textContent),"Annual <air>");
+   assert.match(await page.$eval(".pm-card",e=>e.textContent),/Κάθε έτος/);
    assert.equal(await page.$eval(".pm-close",e=>e.disabled),true);
    await finish();await click(".pm-undo");await submit();
    for(let i=0;i<3;i++)await finish();
    await click(".pm-close:not([disabled])");await submit();
-   assert.equal(await page.$eval(".pm-title",e=>e.textContent),"Quarterly <air>");
+   assert.equal(await page.$eval(".pm-title",e=>e.textContent),"Annual <air>");
    await page.evaluate(()=>{
      window.open=()=>({document:document.implementation.createHTMLDocument(),print(){
        window.printed=this.document.body.textContent;
@@ -135,7 +137,11 @@ module.exports=async({db,asRole,system,child,zone,revision,areaRevision})=>{
    await page.evaluate(()=>{document.body.dataset.workspaceTheme="classic";window.showProfile(true)});
    await open();
    await click('[data-kind="PM"]');await wait('[data-kind="PM"][aria-pressed=true]');await click(".pm-new");
+   await page.select(".pm-dialog [name=unit]","frequency_hours");
+   await page.$eval(".pm-dialog [name=interval]",n=>{n.value="480";n.dispatchEvent(new Event("input"))});
+   assert.match(await page.$eval(".pm-dialog",n=>n.textContent),/28 ημέρες/);
    await page.type("[name=title]","Network log");await submit();
+   await page.waitForFunction(()=>document.querySelector(".pm-card")?.textContent.includes("480 h"),{timeout:4000});
    assert.ok(await page.$eval(".up-view",e=>e.scrollWidth<=e.clientWidth));
    await finish();
    await bdOpen();
@@ -206,6 +212,8 @@ module.exports=async({db,asRole,system,child,zone,revision,areaRevision})=>{
    await page.evaluate(()=>window.showProfile(true,true));
    await open();await click('[data-kind="history"]');await wait(".pm-print");
    assert.equal(await page.$eval(".pm-title",e=>e.textContent),"Network log");
+   await click(".pm-print");
+   assert.match(await page.evaluate(()=>window.printed),/480 h · 28 ημ/);
    await click('[data-kind="PM"]');await wait(".pm-line");
    assert.equal(await page.$(".pm-new,.pm-done,.pm-undo"),null);
    await bdOpen();
