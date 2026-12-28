@@ -12,7 +12,7 @@ module.exports=async({exec,rows,flags,scalar,inventory,admin,asRole,apply,equipm
   ADD due_date timestamptz,ADD duration_min int,ADD frequency_hours int,ADD breakdown_id int,ADD scheduled_maintenance_id int;
  ALTER TABLE public.task_executions ADD asset_id int,ADD task_id int;
  ALTER TABLE public.breakdowns ADD asset_id int,ADD status text;
- ALTER TABLE public.scheduled_maintenance ADD asset_id int;
+ ALTER TABLE public.scheduled_maintenance ADD asset_id int,ADD status text;
  ALTER TABLE public.preventive_packages ADD interval_months int;
  ALTER TABLE public.preventive_package_assignments ADD asset_id int,ADD package_id int;
  ALTER TABLE public.preventive_package_visits ADD assignment_id int,ADD closed_at timestamptz,ADD cycle_due_date date,ADD definition_snapshot jsonb;
@@ -54,8 +54,53 @@ module.exports=async({exec,rows,flags,scalar,inventory,admin,asRole,apply,equipm
  await exec(install);
  await flags(sql("077_asset_links.verify.sql"),40);
  await assert.rejects(exec(install),/Precondition failed/);
+ await exec("RESET SESSION AUTHORIZATION");
+ await exec(`ALTER TABLE public.assets ADD idle_since timestamptz;
+   CREATE TABLE public.attachments(entity_id bigint,entity_type text);
+   GRANT SELECT ON public.attachments TO astircmms_user;
+   INSERT INTO public.attachments VALUES(2422,'TASK'),(11,'PREVENTIVE_VISIT');
+   INSERT INTO public.assets VALUES(4,'Idle',NULL,1,false,now()),(5,'Other','1697',NULL,true,NULL);`);
+ await exec(admin);
+ await exec("BEGIN READ ONLY");
+ const station=await rows(inventory("../checks/air_station_production_readonly.sql"));
+ assert.equal(station.length,2);
+ const compressor=station.find(a=>a.id===3);
+ assert.deepEqual(['serial_matches','pending','pm_recurring','pp_open','executions','task_files','visit_files']
+   .map(k=>Number(compressor[k])),[2,9,4,1,18,1,1]);
+ await exec("ROLLBACK");
+ await exec("DELETE FROM public.assets WHERE id IN (4,5)");
  await asRole("astir_infra_inspector");
+ await exec("BEGIN READ ONLY");
+ const utilities=await rows(inventory("../checks/air_station_utilities_readonly.sql"));
+ const linked=utilities.find(a=>Number(a.production_id)===3);
+ assert.equal(linked.stage,"STAGED");
+ assert.equal(Number(linked.bd_deleted),1);
+ await exec("ROLLBACK");
  await flags(sql("078_dsdx243.verify.sql"),4);
+ await asRole("astir_utilities_writer");
+ const second=await apply("EQUIPMENT",{...equipment,location,maker:"KAESER",model:"CSD 125(T) SFC SN",serial:"2029",name:"CSD 125"});
+ await asRole("astir_infra_inspector");
+ const secondId=await scalar("SELECT id FROM infrastructure.assets WHERE code='"+second+"'");
+ const batch=file=>sql(file).replaceAll("933701f4-3184-469c-9b3a-93e3b349d6f6",secondId).replaceAll("U-M-002",second);
+ await exec(admin);
+ await exec(`INSERT INTO public.assets(id,model,serial_number,line_id,active) VALUES
+   (1,'CSD 125(T) SFC','2029',1,true),(2,'CSDX 137','3015',1,true),
+   (27,'KAESER TH-371-FE (ΞΗΡΑΝΤΗΣ )','1019/9.5363.40010',1,true),
+   (28,'ΑΕΡΟΦΥΛΑΚΙΑ','0000',1,true),(33,'ATLAS SCOPCO FX21','ITJ669439',1,true)`);
+ await flags(batch("079_air_production.sql"),5);
+ await asRole("astir_infra_inspector");
+ await flags(batch("079_air_inspector.sql"),5);
+ await exec(admin);
+ await exec(batch("080_air.up.sql"));
+ await assert.rejects(exec(batch("080_air.up.sql")),/already linked/);
+ await asRole("astir_infra_inspector");
+ await flags(batch("081_air.verify.sql"),5);
+ assert.equal(await scalar("SELECT count(*)::int FROM infrastructure.production_asset_links WHERE production_id=28"),0);
+ await exec(admin);
+ await exec(batch("080_air.down.sql"));
+ await asRole("astir_infra_inspector");
+ assert.equal(await scalar("SELECT count(*)::int FROM infrastructure.production_asset_links"),1);
+ console.log("PASS AIR STATION inventory, five links, ID 28 excluded, duplicate guard and undo");
  await asRole("astir_utilities_writer");
  await assert.rejects(rows("SELECT * FROM infrastructure.production_asset_links"),{code:"42501"});
  await exec(admin);
@@ -63,6 +108,6 @@ module.exports=async({exec,rows,flags,scalar,inventory,admin,asRole,apply,equipm
  await flags(sql("075_dsdx243_production.sql"),6);
  await asRole("astir_infra_inspector");
  await flags(sql("075_dsdx243_inspector.sql"),3);
- assert.equal(await scalar("SELECT count(*)::int FROM infrastructure.audit_events WHERE entity_type='production_asset_links'"),2);
+ assert.equal(await scalar("SELECT count(*)::int FROM infrastructure.audit_events WHERE entity_type='production_asset_links' AND entity_id='"+uid+"'"),2);
  console.log("PASS staged identity, source and target drift, duplicate refusal, rollback and audit");
 };

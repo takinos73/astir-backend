@@ -124,4 +124,5 @@ DO $undo$ BEGIN
  FROM ${table} m;
 END $undo$;
 DROP TABLE ${table} RESTRICT;`}));
+ require('./air-station.cjs')({bundle,output,previous:after});
 };
