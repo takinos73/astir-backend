@@ -1,13 +1,24 @@
 // The reader resolves the mapping. Never accept a Production ID from a browser.
+// Only the shared PM carries this migration marker. Regular plan creation
+// accepts title/minutes only. Neither receiver inherits the group history.
+const historyLinks=`(SELECT * FROM infrastructure.utility_history_links
+ UNION ALL
+ SELECT system_code,code,revision,28,'0000','ΑΕΡΟΦΥΛΑΚΙΑ'
+ FROM infrastructure.utility_preventive
+ WHERE system_code='U-SYS-001' AND code LIKE 'U-Z-%' AND kind='PM'
+ AND steps @> '[{"legacy_group":28,"production_task_id":2507}]'::jsonb) links`;
 export const linkSQL=`SELECT production_id,serial_number,production_model,revision
- FROM infrastructure.utility_history_links WHERE system_code=$1 AND code=$2
+ FROM ${historyLinks} WHERE system_code=$1 AND code=$2
  AND current_user='astir_utilities_reader' AND session_user=current_user`;
 
 export const productionHistorySQL=`
  WITH target AS (
    SELECT a.id FROM public.assets a WHERE a.id=$1 AND btrim(a.serial_number::text)=$2
-    AND btrim(a.model)=$3 AND NOT EXISTS(SELECT FROM public.assets other
-      WHERE other.id<>a.id AND upper(btrim(other.serial_number::text))=upper($2))
+    AND btrim(a.model)=$3 AND CASE WHEN $2='0000' THEN
+      a.id=28 AND NOT a.active AND a.model='ΑΕΡΟΦΥΛΑΚΙΑ' AND EXISTS
+       (SELECT FROM public.lines WHERE id=a.line_id AND upper(btrim(name))='AIR STATION')
+    ELSE NOT EXISTS(SELECT FROM public.assets other
+      WHERE other.id<>a.id AND upper(btrim(other.serial_number::text))=upper($2)) END
  ), work AS (
    SELECT e.id,e.executed_at AS at,t.task AS title,t.section,t.unit,t.id AS task_id,
      e.duration_minutes AS minutes,e.executed_by AS technician,t.breakdown_id,
@@ -55,7 +66,7 @@ export const utilityHistorySQL=`
   (SELECT json_agg(json_build_object('id',number,'title',title,'at',started_at,'status',state,'closed_at',closed_at)) FROM faults) AS faults,
   (SELECT json_agg(json_build_object('id',cycle,'package_id',number,'title',title,'due',due,'at',closed_at,
     'steps',jsonb_array_length(steps))) FROM visits WHERE kind='PP') AS visits
- FROM infrastructure.utility_history_links WHERE system_code=$1 AND code=$2 AND revision=$3 AND production_id=$4`;
+ FROM ${historyLinks} WHERE system_code=$1 AND code=$2 AND revision=$3 AND production_id=$4`;
 
 // Match the existing Asset View: start-to-start, start-to-close and effective downtime.
 export function reliability(faults=[],now=Date.now()){

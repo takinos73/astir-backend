@@ -147,7 +147,8 @@ window.openUtilityProfile=function openUtilityProfile({panel,row,item,items,syst
       const {production,utilities,kpi}=data;
       body.replaceChildren();
       const summary=el(body,"up-card uh-summary");
-      put(summary,"strong","Production History · Asset #"+production.id+" · Μόνο ανάγνωση");
+      put(summary,"strong",area?"Κοινό ιστορικό αεροφυλακίων · Production #28 · Μόνο ανάγνωση":
+        "Production History · Asset #"+production.id+" · Μόνο ανάγνωση");
       const duration=m=>m==null?"—":(m>=60?Math.floor(m/60)+"h ":"")+m%60+"m";
       for(const [label,value] of [["MTBF",kpi.mtbf],["MTTR",kpi.mttr],["Down · 30 days",kpi.down]]){
         const metric=el(summary,"");
@@ -280,7 +281,7 @@ window.openUtilityProfile=function openUtilityProfile({panel,row,item,items,syst
         bd=window.utilityBreakdowns({d,body,row,item,put,button,request,readOnly});
         button(tabs,"Breakdowns",()=>{tab=bdTab;render()});
       }
-      if(profile.equipmentHistory&&!area&&historyTab<0){
+      if(profile.equipmentHistory&&historyTab<0){
         historyTab=tabs.children.length;
         button(tabs,"Unified History",()=>{tab=historyTab;render()});
       }

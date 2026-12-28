@@ -23090,16 +23090,17 @@ app.post("/assets", async (req, res) => {
     const cleanModel = cleanStr(model);
     const cleanSerial = cleanStr(serial_number);
 
-    // AIR-095. History stays in Production. A different model spelling must
-    // not silently recreate a retired serial or reactivate its old row.
+    // AIR-095/100. Only the group used a shared placeholder serial.
     const retired = await client.query(`
       SELECT id, active FROM assets
       WHERE upper(btrim(serial_number::text))=upper(btrim($1))
-        AND (id,upper(btrim(serial_number::text))) IN
+        AND ((id,upper(btrim(serial_number::text))) IN
           ((1,'2029'),(2,'3015'),(3,'1697'),(27,'1019/9.5363.40010'),(33,'ITJ669439'))
+          OR (id=28 AND btrim(serial_number::text)='0000' AND btrim(model)='ΑΕΡΟΦΥΛΑΚΙΑ'))
       FOR SHARE
     `, [cleanSerial]);
-    if (retired.rows.some(row => !row.active)) {
+    if (retired.rows.some(row => !row.active &&
+        (Number(row.id) !== 28 || cleanModel.toUpperCase() === "ΑΕΡΟΦΥΛΑΚΙΑ"))) {
       await client.query("ROLLBACK");
       return res.status(409).json({ error: "Equipment managed in Utilities" });
     }

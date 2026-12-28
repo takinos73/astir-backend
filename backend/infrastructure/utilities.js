@@ -339,7 +339,7 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
         }
         if(asset){
           const {rows}=await pool.query(profileSQL,[code,asset]);
-          if(historyEnabled&&rows.length&&asset.startsWith("U-M-")){
+          if(historyEnabled&&rows.length&&(asset.startsWith("U-M-")||code==="U-SYS-001")){
             try{
               const {rows:[link]}=await pool.query(linkSQL,[code,asset]);
               if(link&&link.revision===rows[0].revision)rows[0].equipmentHistory=true;
