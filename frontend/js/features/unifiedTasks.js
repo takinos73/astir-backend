@@ -216,6 +216,14 @@ window.mountUnifiedTasks=function({active,request,load,role,plannerTasks=false,t
      const actions=put(row,"div","","ux-actions");
      if(h&&historyPending.has(t.source))actions.inert=true;
      button(actions,"View",()=>view(t,h));
+     if(h&&t.job?.kind==="PM"){
+       if((!team||planner)&&t.job.reopen_version){
+         const undo=button(actions,"↶",()=>undoUtilityPM(t));
+         undo.title="Undo";undo.setAttribute("aria-label","Undo "+t.ref);
+       }
+       const print=button(actions,"⎙",()=>printUtilityPM(t));
+       print.title="Print";print.setAttribute("aria-label","Print "+t.ref);
+     }
      if(h&&t.record){
        if(role!=="technician"&&!t.record.breakdown_id&&!t.record.scheduled_maintenance_id&&["Planned","Preventive"].includes(t.kind)){
          button(actions,"↶",async()=>{
@@ -232,6 +240,63 @@ window.mountUnifiedTasks=function({active,request,load,role,plannerTasks=false,t
      put(foot,"b",(p+1)+" / "+(last+1));
      button(foot,"Next ›",()=>go(p+1)).disabled=p===last;
    }
+ }
+ function executionStamp(t){
+   return new Date(t.job.finished).toLocaleString("el-GR",{timeZone:"Europe/Athens",dateStyle:"short",timeStyle:"short"});
+ }
+ function undoUtilityPM(t){
+   const j=t.job;
+   if(!valid()||!past.open||(team&&!planner)||!j.reopen_version)return;
+   const box=showInfo("Undo · "+t.ref+" · Κύκλος "+j.cycle);
+   put(box,"h3",t.title);
+   put(box,"p",join(t.asset,t.loc,executionStamp(t),...t.people));
+   put(box,"p","Η εργασία θα επιστρέψει στις εκκρεμότητες με προθεσμία "+fmt(j.due)+".");
+   const form=put(box,"form","","ux-execution");
+   const reason=put(put(form,"label","Αιτία αναίρεσης *"),"textarea");
+   reason.required=true;reason.minLength=3;reason.maxLength=500;
+   const status=put(form,"div");status.setAttribute("role","alert");
+   const footer=put(form,"div","","ux-flex");
+   button(footer,"Ακύρωση",()=>info.close());
+   const submit=put(footer,"button","↶ Undo","ux-primary");submit.type="submit";
+   reason.focus();
+   form.onsubmit=async e=>{
+     e.preventDefault();
+     if(!valid()||!info.open||submit.disabled)return;
+     if(reason.value.trim().length<3){status.textContent="Συμπλήρωσε τουλάχιστον 3 χαρακτήρες.";return}
+     submit.disabled=true;status.textContent="Αναίρεση…";
+     try{
+       const result=await request(j.system_code,j.code,{op:"REOPEN",id:j.id,kind:"PM",cycle:j.cycle,
+         version:j.reopen_version,revision:j.revision,reason:reason.value.trim()},AbortSignal.timeout(15000),{preventive:true});
+       if(!result.number)throw Error();
+       if(!valid())return;
+       if(form.isConnected&&info.open)info.close();
+       refreshAfterWrite();
+     }catch(err){
+       if(!valid())return;
+       status.textContent=err.status===409?"Ο κύκλος άλλαξε ή δεν επιτρέπεται πλέον αναίρεση. Ανανέωσε το ιστορικό.":
+         "Δεν επιβεβαιώθηκε η αναίρεση. Έλεγξε το ιστορικό πριν δοκιμάσεις ξανά.";
+       refreshAfterWrite();
+     }
+   };
+ }
+ function printUtilityPM(t){
+   if(!valid()||!past.open)return;
+   const w=window.open("","_blank");
+   if(!w)return alert("Επίτρεψε τα αναδυόμενα παράθυρα για εκτύπωση.");
+   w.opener=null;
+   const j=t.job,sheet=w.document.body;
+   w.document.title="astir-cmms_"+t.ref+"_C"+j.cycle+"Report";
+   w.document.documentElement.lang="el";
+   sheet.style.cssText="margin:30px;font:14px/1.6 Segoe UI,sans-serif;color:#142d46;overflow-wrap:anywhere;white-space:pre-wrap";
+   put(sheet,"b",join("ASTIR CMMS","Utilities",t.ref,"Κύκλος "+j.cycle));
+   put(sheet,"h2",t.title);
+   put(sheet,"p",join(t.group,j.location_name,j.area_name,j.code,t.asset,j.serial_number&&"SN "+j.serial_number));
+   put(sheet,"hr");
+   for(const [label,value] of [["Προθεσμία",fmt(j.due)],["Εκτέλεση",executionStamp(t)],
+     ["Τεχνικός",t.people.join(", ")],["Διάρκεια",t.minutes+" min"],["Παρατηρήσεις",j.execution_note]]){
+     if(value){const line=put(sheet,"p");put(line,"b",label+"  ");put(line,"span",value)}
+   }
+   w.onafterprint=()=>w.close();w.print();
  }
  function technicianOrder(box,t,h){
    const j=t.job,bd=j.kind==="BD",pm=["PM","PP"].includes(j.kind);

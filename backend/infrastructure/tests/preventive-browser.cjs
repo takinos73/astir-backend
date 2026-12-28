@@ -311,6 +311,10 @@ module.exports=async({db,asRole,system,child,zone,revision,areaRevision})=>{
    await page.waitForFunction(()=>!document.querySelector("#ux-status").textContent,{timeout:4000});
    await click("#ux-history");
    await page.waitForFunction(()=>!document.querySelector("#ux-hStatus").textContent,{timeout:4000});
+   await click('#ux-hResults button[aria-label^="Print U-PM-"]');
+   assert.match(await page.evaluate(()=>window.printed),/U-PM-/);
+   assert.match(await page.evaluate(()=>window.printed),/Local technician/);
+   assert.doesNotMatch(await page.evaluate(()=>window.printed),/Recent execution/);
    assert.ok(periods[0].since&&periods[0].until);
    const elapsed=(Date.parse(periods[0].until)-Date.parse(periods[0].since))/3600000;
    assert.ok(Math.abs(elapsed-168)<=1);
@@ -340,7 +344,7 @@ module.exports=async({db,asRole,system,child,zone,revision,areaRevision})=>{
    });
    await click("#ux-history");
    await page.waitForFunction(()=>!document.querySelector("#ux-hStatus").textContent,{timeout:4000});
-   await click('#ux-hResults button[title="Undo"]');
+   await click('#ux-hResults button[title="Undo"]:not([aria-label])');
    await page.waitForFunction(()=>window.undone===17&&!document.querySelector("#ux-hStatus").textContent&&
      !document.querySelector("#ux-hResults").textContent.includes("Recent execution"),{timeout:4000});
    await click("#ux-close");
@@ -368,6 +372,31 @@ module.exports=async({db,asRole,system,child,zone,revision,areaRevision})=>{
    await click("#ux-hResults .ux-actions button");
    await wait("#utility-panel .ux-focus");
    await click("#utility-panel header button");
+   await click("#ux-close");
+   // This browser fixture predates 104. Simulate its PM capability and verify the POST.
+   await page.evaluate(()=>{
+     const fetchBefore=window.fetch;
+     window.fetch=async(url,options)=>{
+       if(String(url).endsWith("/preventive")&&options?.method==="POST"){
+         window.pmUndo=JSON.parse(options.body);
+         return new Response(JSON.stringify({number:1}));
+       }
+       const response=await fetchBefore(url,options);
+       if(!String(url).includes("/workspace?history=1"))return response;
+       const data=await response.json();
+       for(const row of data.rows)if(row.title==="Network log")row.reopen_version=12;
+       if(window.pmUndo)data.rows=data.rows.filter(row=>row.title!=="Network log");
+       return new Response(JSON.stringify(data));
+     };
+   });
+   await click("#ux-history");
+   await click('#ux-hResults button[aria-label^="Undo U-PM-"]');
+   await page.type("#ux-info textarea","Wrong completion");
+   await click("#ux-info button[type=submit]");
+   await page.waitForFunction(()=>window.pmUndo&&!document.querySelector("#ux-info").open&&
+     !document.querySelector("#ux-hStatus").textContent&&!document.querySelector("#ux-hResults").textContent.includes("Network log"),{timeout:4000});
+   assert.deepEqual(await page.evaluate(()=>[pmUndo.op,pmUndo.kind,pmUndo.version,pmUndo.reason]),
+     ["REOPEN","PM",12,"Wrong completion"]);
    await click("#ux-close");
    await page.evaluate(()=>{
      window.fetch=async()=>new Response(null,{status:503});

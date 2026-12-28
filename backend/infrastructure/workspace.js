@@ -11,6 +11,7 @@ export function historyBounds({since,until}){
 // Only explicit assignments grant access. A performer is not an assignee.
 export function workspaceSQL(history,bounded=false,assignedOnly=false){
   const who=bounded?"$3":"$1";
+  const pmActions=history&&!assignedOnly;
   const pm=history?"utility_visits":"utility_preventive";
   return `
     WITH planned AS (
@@ -39,7 +40,7 @@ export function workspaceSQL(history,bounded=false,assignedOnly=false){
         ${assignedOnly?"1":"jsonb_array_length(steps)"},${history||assignedOnly?"(ord-1)::int":"NULL"},false,
         ${assignedOnly&&!history?"version":"NULL"},
         ${assignedOnly?`concat_ws(' · ',step->>'section',step->>'unit',upper(nullif(step->>'impact','normal')),
-           CASE WHEN step->>'start' IS NOT NULL THEN left(step->>'start',5)||' – '||left(step->>'end',5) END)`:"NULL"}
+           CASE WHEN step->>'start' IS NOT NULL THEN left(step->>'start',5)||' – '||left(step->>'end',5) END)`:pmActions?"CASE WHEN kind='PM' THEN step->'log'->>'note' END":"NULL"}
       FROM preventive
       ${history||assignedOnly?`CROSS JOIN LATERAL jsonb_array_elements(steps) WITH ORDINALITY AS t(step,ord)
         ${assignedOnly?"WHERE step->>'assignee'="+who+"::int::text"+(history?"":" AND NOT (step ? 'log')"):""}`:`CROSS JOIN LATERAL (
@@ -60,7 +61,16 @@ export function workspaceSQL(history,bounded=false,assignedOnly=false){
     SELECT i.system_code,s.name AS system,i.code,i.name,i.kind AS target_kind,i.bounds,i.revision,i.location_name,i.serial_number,i.area_name,
       j.id,j.kind,j.number,j.title,j.people,j.minutes,j.finished,j.due::text,j.started,j.page::int,j.cycle,
       j.completed,j.total,j.task_index,j.closed${assignedOnly?",j.version,j.instructions":""}
+      ${pmActions?`,CASE WHEN j.kind='PM' THEN j.instructions END AS execution_note,
+        CASE WHEN successor.id IS NOT NULL AND NOT EXISTS (
+          SELECT FROM jsonb_array_elements(successor.steps) x WHERE x ? 'log'
+        ) AND EXISTS(SELECT FROM pg_proc WHERE pronamespace='infrastructure'::regnamespace
+          AND proname='save_preventive' AND prosrc LIKE '%REOPEN%')
+        THEN successor.version END AS reopen_version`:""}
     FROM jobs AS j(system_code,code,id,kind,number,title,people,minutes,finished,due,started,page,cycle,completed,total,task_index,closed,version,instructions)
+    ${pmActions?`LEFT JOIN infrastructure.utility_preventive successor ON j.kind='PM'
+      AND successor.id=j.id AND successor.cycle=j.cycle+1 AND successor.code=j.code
+      AND successor.system_code=j.system_code`:""}
     JOIN infrastructure.utility_inventory i ON i.system_code=j.system_code AND i.code=j.code
     JOIN infrastructure.utility_systems s ON s.code=i.system_code
     WHERE current_user='astir_utilities_reader' AND session_user=current_user AND i.archived_at IS NULL

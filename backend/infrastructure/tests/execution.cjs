@@ -6,6 +6,7 @@ module.exports=async({db,exec,rows,inventory,admin,asRole,system,code})=>{
  await flags(inventory("105_execution.verify.sql"),45);
  const reader=()=>asRole("astir_utilities_reader");
  const writer=()=>asRole("astir_utilities_writer");
+ const {workspaceSQL}=await import("../workspace.js");
  const {preventiveSQL}=await import("../preventive.js");
  const read=async kind=>(await db.query(preventiveSQL,[system,code,kind,0])).rows[0];
  await reader();
@@ -39,6 +40,9 @@ module.exports=async({db,exec,rows,inventory,admin,asRole,system,code})=>{
    if(!pm)await write({id,op:"CLOSE",version:3});
    await reader();
    const h=(await read("history")).rows.find(r=>r.id===id);
+   const history=(await db.query(workspaceSQL(true))).rows.find(r=>r.id===id);
+   assert.equal(history.reopen_version,pm?h.version:null);
+   assert.equal(history.execution_note,pm?"":null);
    assert.equal(h.next_due.slice(0,10),pm?"2024-02-28":"2024-02-29");
    assert.ok(Date.parse(h.steps[0].log.recorded_at)>Date.parse(at));
    await writer();
