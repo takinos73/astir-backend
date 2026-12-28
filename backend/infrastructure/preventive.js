@@ -1,3 +1,4 @@
+import {validExecution} from "./planned.js";
 import {revision} from "./mapping.js";
 
 export const savePreventiveSQL="SELECT infrastructure.save_preventive($1,$2,$3::jsonb,$4) AS number";
@@ -10,7 +11,11 @@ export const preventiveSQL=`
     (to_jsonb(p)->>'frequency_hours')::int AS frequency_hours
    FROM plans p WHERE kind=$3
   UNION ALL
-  SELECT id,number,kind,title,months,NULL::int,cycle,steps,due,next_due,closed_at,target_label,
+  SELECT id,number,kind,title,months,
+    (SELECT p.version FROM plans p WHERE p.id=v.id AND p.cycle=v.cycle+1
+      AND NOT EXISTS(SELECT FROM jsonb_array_elements(p.steps) x WHERE x ? 'log')
+      AND EXISTS(SELECT FROM pg_proc WHERE pronamespace='infrastructure'::regnamespace
+        AND proname='save_preventive' AND prosrc LIKE '%REOPEN%')),cycle,steps,due,next_due,closed_at,target_label,
     (to_jsonb(v)->>'frequency_hours')::int
    FROM infrastructure.utility_visits v WHERE system_code=$1 AND code=$2 AND $3='history'
   ORDER BY closed_at DESC,due,number,cycle LIMIT 10 OFFSET $4
@@ -46,6 +51,12 @@ export function validPreventive(p){
  }
  if(!positive(p.version))return false;
  keys.push("version");
+ if(p.op==="REOPEN")return exact(p,[...keys,"kind","cycle","reason"])&&positive(p.cycle)&&
+   ["PM","PP"].includes(p.kind)&&typeof p.reason==="string"&&p.reason.trim().length>=3&&p.reason.length<=500&&!p.reason.includes("\0");
+ if(p.op==="DONE"&&Object.hasOwn(p,"executedAt")){
+   if(!validExecution(p.executedAt))return false;
+   keys.push("executedAt");
+ }
  if(p.op==="CLOSE")return exact(p,keys);
  if(p.op==="ASSIGN")return exact(p,[...keys,"index","person"])&&Number.isInteger(p.index)&&
    p.index>=-1&&p.index<2147483647&&(p.person===null||positive(p.person));

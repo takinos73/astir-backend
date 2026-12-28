@@ -1,0 +1,66 @@
+const assert=require("node:assert/strict");
+const {randomUUID}=require("node:crypto");
+module.exports=async({db,exec,rows,inventory,admin,asRole,system,code})=>{
+ const flags=async(sql,n)=>{const list=await rows(sql);assert.equal(list.length,n);assert.deepEqual(list.filter(r=>r.flag!=="OK"),[])};
+ await exec(inventory("104_execution.up.sql"));
+ await flags(inventory("105_execution.verify.sql"),45);
+ const reader=()=>asRole("astir_utilities_reader");
+ const writer=()=>asRole("astir_utilities_writer");
+ const {preventiveSQL}=await import("../preventive.js");
+ const read=async kind=>(await db.query(preventiveSQL,[system,code,kind,0])).rows[0];
+ await reader();
+ const {revision}=await read("PM");
+ await writer();
+ const write=(payload,fn="save_preventive")=>db.query("SELECT infrastructure."+fn+"($1,$2,$3::jsonb,$4)",
+   [system,code,JSON.stringify({revision,...payload}),"technician:42"]);
+ const reject=async(p,code)=>{
+   await exec("SAVEPOINT invalid_execution");
+   await assert.rejects(write(p),e=>e.code===code);
+   await exec("ROLLBACK TO invalid_execution");
+ };
+ const at="2024-01-30T23:15:00.000Z";
+ const done={op:"DONE",version:1,person:42,name:"Test",actual:10,executedAt:at};
+ const job=randomUUID();
+ await write({id:job,op:"CREATE",title:"Test",notes:"",minutes:10,due:"2024-02-01",person:42,name:"Test"},"save_planned");
+ await write({...done,id:job,comment:""},"save_planned");
+ await reader();
+ const saved=(await db.query("SELECT finished_at FROM infrastructure.utility_planned WHERE id=$1",[job])).rows[0];
+ assert.equal(new Date(saved.finished_at).toISOString(),at);
+ await writer();
+ for(const kind of ["PM","PP"]){
+   const id=randomUUID(),pm=kind==="PM",steps=[{title:"Check",minutes:10}];
+   await write({id,op:"CREATE",kind,title:"Check",due:"2024-01-25",steps,...(pm?{frequency_hours:480}:{months:1})});
+   const finish={...done,id,index:0,note:""};
+   await reject({...finish,executedAt:"2099-01-01T00:00:00Z"},"P6303");
+   await write({id,op:"ASSIGN",index:0,version:1,person:42,name:"Test"});
+   finish.version=2;
+   await reject({...finish,own:true},"P6303");
+   await write(finish);
+   if(!pm)await write({id,op:"CLOSE",version:3});
+   await reader();
+   const h=(await read("history")).rows.find(r=>r.id===id);
+   assert.equal(h.next_due.slice(0,10),pm?"2024-02-28":"2024-02-29");
+   assert.ok(Date.parse(h.steps[0].log.recorded_at)>Date.parse(at));
+   await writer();
+   const undo={id,op:"REOPEN",kind,cycle:1,version:h.version,actorRole:pm?"planner":"admin",reason:"Correction"};
+   await reject({...finish,version:h.version},"P6303");
+   await reject({...undo,actorRole:pm?"technician":"planner"},"P6304");
+   await exec("SAVEPOINT untouched");
+   await write({id,op:"ASSIGN",index:0,version:h.version,person:null});
+   await reject({...undo,version:h.version+1},"P6304");
+   await exec("ROLLBACK TO untouched");
+   await write(undo);
+   await reader();
+   const p=(await read(kind)).rows.find(r=>r.id===id);
+   assert.equal(p.due.slice(0,10),"2024-01-25");
+   assert.equal(p.cycle,1);
+   assert.equal(!!p.steps[0].log,!pm);
+   assert.equal(p.steps[0].assignee,42);
+   await writer();
+   if(!pm)await write({id,op:"UNDO",version:p.version,index:0});
+ }
+ await exec(admin);
+ await exec(inventory("104_execution.down.sql"));
+ await flags(inventory("092_assign.verify.sql"),43);
+ console.log("PASS 7.5.3 execution dates, Athens recurrence, protected PM/PP reopen and rollback");
+};

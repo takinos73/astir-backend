@@ -130,6 +130,7 @@ async function run(){
        assert.equal(args[2].name,args[2].op==="DONE"?null:"Tech");
        return {rows:[{number:42}]};
      }
+     if(sql.includes("prosrc LIKE '%executedAt%'"))return {rows:[{}]};
      if(sql===preventiveSQL){
        assert.equal(config.user,"astir_utilities_reader");
        assert.deepEqual(args,["U-SYS-001","U-Z-001","PP",10]);
@@ -139,6 +140,7 @@ async function run(){
        assert.equal(config.user,"astir_utilities_writer");
        assert.equal(args[3],"technician:42");
        if(args[2].op==="DONE")assert.equal(args[2].name,"Tech");
+       if(args[2].op==="REOPEN")assert.equal(args[2].actorRole,args[2].kind==="PP"?"admin":"planner");
        if(args[2].op==="CLOSE")throw {code:"P6302"};
        return {rows:[{number:42}]};
      }
@@ -286,6 +288,16 @@ async function run(){
    const sendWith=(session,url,data)=>fetch(url,{method:"POST",
      headers:{...headers,Authorization:"Bearer "+session.utilitiesToken},body:JSON.stringify(data)});
    const tech=mapping.issue(7,"technician");
+   const reopen={op:"REOPEN",id:job.id,revision:"14",version:2,kind:"PM",cycle:1,reason:"Correction"};
+   assert.equal((await sendWith(planner,pmUrl,reopen)).status,200);
+   assert.equal((await sendWith(planner,pmUrl,{...reopen,kind:"PP"})).status,403);
+   assert.equal((await sendWith(tech,pmUrl,reopen)).status,403);
+   assert.equal((await postPM({...reopen,kind:"PP"})).status,200);
+   assert.equal((await postPM({...reopen,reason:" "})).status,400);
+   assert.equal((await postPM({...reopen,actorRole:"admin"})).status,400);
+   for(const executedAt of ["bad",null,new Date(Date.now()+3600000).toISOString()])
+     assert.equal((await postPM({...complete,executedAt})).status,400);
+   assert.equal((await postPM({...complete,executedAt:"2024-01-30T23:15:00.000Z"})).status,200);
    const assignPM={op:"ASSIGN",id:job.id,revision:"14",version:1,index:-1,person:7};
    assert.equal((await sendWith(tech,pmUrl,assignPM)).status,403);
    assert.equal((await sendWith(planner,pmUrl,assignPM)).status,200);

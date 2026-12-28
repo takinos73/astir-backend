@@ -203,7 +203,8 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
         const workspaceRead=teamRead&&req.method==="GET"&&req.route.path===workspaceRoute;
         const taskRead=planner&&req.method==="GET"&&(orders||maintenance||incident&&req.query.history!=="2");
         const ops=orders?["EDIT","DONE","UNDO"]:maintenance?["DONE","UNDO","ASSIGN"]:incident?["DONE"]:[];
-        const taskWrite=planner&&req.method==="POST"&&ops.includes(req.body?.op);
+        const taskWrite=planner&&req.method==="POST"&&(ops.includes(req.body?.op)||
+          (maintenance&&req.body?.op==="REOPEN"&&req.body.kind==="PM"));
         const ownDone=technician&&req.method==="POST"&&(orders||incident||maintenance)&&req.body?.op==="DONE";
         if(!workspaceRead&&!taskRead&&!taskWrite&&!ownDone)return res.sendStatus(403);
       }
@@ -217,6 +218,8 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
           const p=technician&&(orders||maintenance)?{...req.body,person:Number(session.id)}:req.body;
           if(!req.is("application/json")||!(incident?validBreakdown(p):maintenance?validPreventive(p):validOrder(p)))return res.status(400).json({error:"Invalid order"});
           if(technician){
+            const finished=incident?p.workEnd:p.executedAt;
+            if(finished&&Date.parse(finished)<Date.now()-7*86400000)return res.status(400).json({error:"executionDate"});
             stage="assignment_check";
             const match=await (await getReader()).query(assignedDoneSQL,
               [session.id,code,asset,incident?"BD":maintenance?"Preventive":"Planned",p.id,p.revision,p.version,p.index??null]);
@@ -224,7 +227,8 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
           }
           const name=p.person?(await roster(identityPool,p.person))[0]?.name:null;
           if(p.person&&!name)return res.status(400).json({error:"technician"});
-          values=[code,asset,{...p,name,...(technician&&maintenance?{own:true}:{})},"technician:"+session.id];
+          values=[code,asset,{...p,name,...(technician&&!incident?{own:true}:{}),
+            ...(maintenance&&p.op==="REOPEN"?{actorRole:session.role}:{})},"technician:"+session.id];
         }else if(asset){
           if(!validProfile(req.body,asset))return res.status(400).json({error:"Invalid profile"});
           values=[code,asset,req.body,"technician:"+session.id];
@@ -252,6 +256,11 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
         }).catch(error => { writer = undefined; throw error; });
         const pool = await writer;
         if (!(await current())) return res.sendStatus(401);
+        if((orders||maintenance)&&values[2].executedAt){
+          const ready=await pool.query("SELECT 1 FROM pg_proc WHERE pronamespace='infrastructure'::regnamespace AND proname=$1 AND prosrc LIKE '%executedAt%'",
+            [orders?"save_planned":"save_preventive"]);
+          if(!ready.rows.length)return res.status(409).json({error:"executionUpgrade"});
+        }
         if(incident){
           stage="breakdown_save";
           const {rows}=await pool.query(saveBreakdownSQL,values);
@@ -398,6 +407,8 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
       return res.json({ systems: rows, canManageSystems: writable, registry });
     } catch (error) {
       if (stage === "mapping_save" || stage === "preventive_save" || stage === "breakdown_save") {
+        if(error.code==="P6303")return res.status(400).json({error:"executionDate"});
+        if(error.code==="P6304")return res.status(409).json({error:"cycleChanged"});
         if(error.code==="P6410")return res.status(400).json({error:"workWindow"});
         if(error.code==="P6411")return res.status(409).json({error:"workOverlap"});
         if(error.code==="P6412")return res.status(409).json({error:"workBusy"});

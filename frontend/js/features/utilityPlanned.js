@@ -84,6 +84,7 @@ window.utilityPlanned=function({d,body,row,item,put,button,request,readOnly,plan
       if(done)field("Πραγματική διάρκεια (min)","actual","number",j.minutes);
       field(done?"Παρατηρήσεις":"Οδηγίες",done?"comment":"notes","textarea",done?"":j?.notes,false);
     }
+    const execution=done&&window.utilityExecutionTime(form);
     const error=node(form,"ut-error");error.setAttribute("role","alert");
     const foot=put(form,"footer","");
     const cancel=button(foot,"Ακύρωση",()=>m.close());
@@ -94,6 +95,7 @@ window.utilityPlanned=function({d,body,row,item,put,button,request,readOnly,plan
       e.preventDefault();
       if(form.inert||submit.disabled)return;
       const values=Object.fromEntries(new FormData(form));
+      if(execution&&!execution(values,error))return;
       if(values.person==="inactive"){error.textContent="Επίλεξε ενεργό τεχνικό ή Χωρίς ανάθεση.";return}
       for(const k of ["minutes","actual","person"])if(k in values)values[k]=values[k]?Number(values[k]):null;
       form.inert=true;error.textContent="Αποθήκευση…";

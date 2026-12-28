@@ -262,13 +262,14 @@ window.mountUnifiedTasks=function({active,request,load,role,plannerTasks=false,t
      const label=put(form,"label",title),field=put(label,"input");
      field.type=kind;field.required=true;return field;
    };
-   let start,end,actual;
+   let start,end,actual,execution;
    if(bd){
      start=input("Έναρξη εργασίας","datetime-local");end=input("Λήξη εργασίας","datetime-local");
      const local=d=>date(d)+"T"+d.toTimeString().slice(0,5);
      if(j.started)start.min=local(new Date(Math.ceil(Date.parse(j.started)/60000)*60000));
      end.value=local(new Date());
    }else{
+     execution=window.utilityExecutionTime(form,true);
      actual=input("Πραγματικός χρόνος (λεπτά)","number");actual.min=1;actual.max=pm?9999:99999;
    }
    const notes=put(put(form,"label","Σχόλια εκτέλεσης"+(bd?" *":"")),"textarea");
@@ -279,6 +280,7 @@ window.mountUnifiedTasks=function({active,request,load,role,plannerTasks=false,t
      e.preventDefault();
      if(!valid()||submit.disabled)return;
      const payload={...j.execution,op:"DONE"};
+     if(execution&&!execution(payload,message))return;
      if(bd){
        const a=new Date(start.value),b=new Date(end.value);
        if(!notes.value.trim()||!(a<b&&b<=new Date())||b-a>9999*60000){
@@ -295,7 +297,7 @@ window.mountUnifiedTasks=function({active,request,load,role,plannerTasks=false,t
        refreshAfterWrite();
      }catch(err){
        if(!valid())return;
-       const errors={workWindow:"Οι ώρες πρέπει να είναι μέσα στο διάστημα της βλάβης.",
+       const errors={executionDate:"Η εκτέλεση πρέπει να είναι εντός 7 ημερών και μετά τον προηγούμενο κύκλο.",workWindow:"Οι ώρες πρέπει να είναι μέσα στο διάστημα της βλάβης.",
          workOverlap:"Υπάρχει επικάλυψη με άλλη εργασία.",workBusy:"Δοκίμασε ξανά σε λίγο."};
        message.textContent=errors[err.reason]||(err.status===409?"Η εργασία άλλαξε. Κλείσε το παράθυρο και πάτησε Ανανέωση.":
          "Δεν επιβεβαιώθηκε η ολοκλήρωση. Έλεγξε το History και ανανέωσε τη λίστα.");

@@ -230,6 +230,7 @@ async function run(){
    console.log("PASS icon selection, matrix contrast, edit, archive, zero active, restore, locked area");
    await page.addStyleTag({path:path.resolve(__dirname,"../../../frontend/css/utilityProfile.css")});
    await page.addStyleTag({path:path.resolve(__dirname,"../../../frontend/css/utilityPlanned.css")});
+   await page.addScriptTag({path:path.resolve(__dirname,"../../../frontend/js/features/utilityExecution.js")});
    await page.addScriptTag({path:path.resolve(__dirname,"../../../frontend/js/features/utilityPlanned.js")});
    await page.addScriptTag({path:path.resolve(__dirname,"../../../frontend/js/features/utilityProfile.js")});
    await page.evaluate(()=>{

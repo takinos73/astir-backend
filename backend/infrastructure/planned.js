@@ -23,6 +23,11 @@ const note=s=>typeof s==="string"&&s.length<=1500&&!s.includes("\0");
 const date=s=>typeof s==="string"&&/^(19\d\d|[2-9]\d{3})-\d\d-\d\d$/.test(s)&&
   Number.isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s;
 
+export function validExecution(value){
+  return typeof value==="string"&&value>="1900-01-01"&&Date.parse(value)<=Date.now()&&
+    new Date(value).toISOString()===value;
+}
+
 export function validOrder(p){
   if(!p||!revision(p.revision)||typeof p.id!=="string"||
     !/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(p.id))return false;
@@ -36,6 +41,10 @@ export function validOrder(p){
     if(!note(p.title)||!p.title.trim()||p.title.length>160||!date(p.due)||!duration(p.minutes)||
        !note(p.notes)||!(p.person===null||positive(p.person)))return false;
   }else if(p.op==="DONE"){
+    if(Object.hasOwn(p,"executedAt")){
+      if(!validExecution(p.executedAt))return false;
+      keys.push("executedAt");
+    }
     keys.push("person","actual","comment");
     if(!positive(p.person)||!duration(p.actual)||!note(p.comment))return false;
   }else if(p.op!=="UNDO")return false;

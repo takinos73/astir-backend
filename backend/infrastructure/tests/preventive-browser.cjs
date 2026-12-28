@@ -47,8 +47,8 @@ module.exports=async({db,asRole,system,child,zone,revision,areaRevision})=>{
    await page.setViewport({width:1360,height:940});
    await page.goto(origin);
    const root=path.resolve(__dirname,"../../../frontend");
-   for(const name of ["unifiedTasks","utilities","utilityProfile","utilityPlanned","utilityPreventive","utilityBreakdowns"]){
-     await page.addStyleTag({path:path.join(root,"css",name+".css")});
+   for(const name of ["utilityExecution","unifiedTasks","utilities","utilityProfile","utilityPlanned","utilityPreventive","utilityBreakdowns"]){
+     if(name!=="utilityExecution")await page.addStyleTag({path:path.join(root,"css",name+".css")});
      await page.addScriptTag({path:path.join(root,"js/features",name+".js")});
    }
    await page.evaluate(({token,system,child,zone,revision,areaRevision})=>{
@@ -87,7 +87,11 @@ module.exports=async({db,asRole,system,child,zone,revision,areaRevision})=>{
      await wait(".pm-message");
    };
    const finish=async()=>{
-     await click(".pm-done");await page.select(".pm-dialog select","7");await submit();
+     await click(".pm-done");
+     assert.match(await page.$eval(".ut-execution-time input",n=>n.value),/^\d{4}-\d\d-\d\dT/);
+     await page.$eval(".ut-execution-time input",n=>{n.value="2024-01-31T01:15";n.dispatchEvent(new Event("input"))});
+     await click(".ut-execution-time button");
+     await page.select(".pm-dialog select","7");await submit();
    };
    const bdOpen=async()=>{
      await page.waitForFunction(()=>document.querySelector(".up-tabs button:last-child")?.textContent==="Breakdowns",{timeout:4000});
@@ -409,6 +413,7 @@ module.exports=async({db,asRole,system,child,zone,revision,areaRevision})=>{
        const submit=async(token,data)=>(await fetch(origin+"/api/utilities/systems/"+planned.system_code+"/assets/"+planned.code+"/planned",{
          method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify(data)
        })).status;
+       assert.equal(await submit(tech,{...body,executedAt:new Date(Date.now()-8*86400000).toISOString()}),400);
        assert.equal(await submit(other,body),409);
        assert.equal(await submit(tech,{...body,person:8}),403);
        assert.equal(await submit(tech,{...body,version:body.version+1}),409);
@@ -481,10 +486,10 @@ module.exports=async({db,asRole,system,child,zone,revision,areaRevision})=>{
        await wait(".ux-execution");
        await click("#ux-content button");
        assert.match(await page.evaluate(()=>window.printed),/U-WO-/);
-       await page.type(".ux-execution input","19");
+       await page.type(".ux-execution input[type=number]","19");
        await page.type(".ux-execution textarea","Technician completed");
        page.once("dialog",dialog=>dialog.accept());
-       await click(".ux-execution button");
+       await click(".ux-execution button[type=submit]");
        await page.waitForFunction(()=>!document.querySelector("#ux-info").open&&!document.querySelector("#ux-status").textContent,{timeout:4000});
        assert.doesNotMatch(await page.$eval("#ux-results",n=>n.textContent),/Filter/);
      }

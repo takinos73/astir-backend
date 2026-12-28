@@ -36,5 +36,6 @@ UNION ALL SELECT '38 preventive assignment and rollover',EXISTS(SELECT FROM pg_p
  ${after}
  ) checks ORDER BY check_name;`);
  require('./air-cutover.cjs')({previous:after,bundle,output});
+ require('./execution.cjs')({previous:after,bundle,output,writer});
  require('./air-receivers.cjs')({previous:after,bundle,output});
 };

@@ -145,6 +145,7 @@ async function testAssigned(db,asRole,system,code){
    const page=await browser.newPage();
    page.setDefaultTimeout(5000);
    await page.goto(base);
+   await page.addScriptTag({path:require("node:path").resolve(__dirname,"../../../frontend/js/features/utilityExecution.js")});
    await page.addScriptTag({path:require("node:path").resolve(__dirname,"../../../frontend/js/features/utilityPreventive.js")});
    await page.evaluate(({path,planner,system,code,revision})=>{
      const put=(p,tag,text)=>{const n=document.createElement(tag);p.append(n);n.textContent=text;return n};
