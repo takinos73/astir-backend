@@ -588,7 +588,7 @@ async function run(testSystems=false){
        await assert.rejects(exec(down71),/Hourly records exist/);
        await flags(verify71,39);
        console.log('PASS PM and PP hourly completion dates, history and guarded rollback');
-       await require('./asset-link.cjs')({exec,rows,flags,scalar,inventory,admin,asRole,apply,equipment,system,check:verify71});
+       await require('./asset-link.cjs')({db,exec,rows,flags,scalar,inventory,admin,asRole,apply,equipment,system,check:verify71});
        return;
      }
      const {saveSystemSQL}=await import('../utilities.js');

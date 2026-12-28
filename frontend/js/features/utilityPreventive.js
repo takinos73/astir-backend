@@ -9,7 +9,8 @@ window.utilityPreventive=function({d,body,row,item,put,button,request,readOnly,p
   const next=p=>p.next_due?date(p.next_due):p.months?
     "+"+p.months+(p.months===1?" μήνας":" μήνες")+" από την τελευταία εκτέλεση":
     "+"+days(p.frequency_hours)+" ημ. από "+(p.kind==="PM"?"το Done":"το κλείσιμο");
-  const detail=t=>[t.section,t.unit,t.start&&t.start.slice(0,5)+" – "+t.end.slice(0,5)].filter(Boolean).join(" · ");
+  const impact=t=>["quality","safety"].includes(t.impact)?t.impact.toUpperCase():"";
+  const detail=t=>[t.section,t.unit,t.start&&t.start.slice(0,5)+" – "+t.end.slice(0,5),t.assigned_name].filter(Boolean).join(" · ");
   const stamp=s=>new Date(s).toLocaleString("el-GR",{timeZone:"Europe/Athens",dateStyle:"short",timeStyle:"short"});
   const code=p=>"U-"+p.kind+"-"+String(p.number).padStart(3,"0");
   const total=(p,actual=false)=>p.steps.reduce((n,t)=>n+(actual?t.log?.minutes||0:t.minutes),0);
@@ -34,6 +35,7 @@ window.utilityPreventive=function({d,body,row,item,put,button,request,readOnly,p
       const box=line("div","");
       box.style.cssText="border-top:1px solid #bacde5;padding:12px 0;break-inside:avoid;white-space:pre-wrap";
       put(box,"b",(i+1)+". "+t.title);
+      if(impact(t))put(box,"b"," · "+impact(t));
       if(detail(t))put(box,"div",detail(t));
       put(box,"div",[t.log.name,stamp(t.log.at),t.log.minutes+" min"].join(" · "));
       if(t.log.note)put(box,"div",t.log.note);
@@ -45,6 +47,7 @@ window.utilityPreventive=function({d,body,row,item,put,button,request,readOnly,p
   function editor(data,op,p,index){
     const single=(p?.kind||kind)==="PM";
     const title={CREATE:single?"Νέα μεμονωμένη εργασία":"Νέο πακέτο προληπτικής συντήρησης",
+      ASSIGN:index===-1?"Ανάθεση εκκρεμών εργασιών πακέτου":"Ανάθεση εργασίας",
       DONE:"Ολοκλήρωση εργασίας",UNDO:"Αναίρεση ολοκλήρωσης",CLOSE:"Κλείσιμο επίσκεψης"}[op];
     const m=node(d,"ut-editor um-dialog up-editor pm-dialog","","dialog");
     m.setAttribute("aria-label",title);
@@ -110,7 +113,15 @@ window.utilityPreventive=function({d,body,row,item,put,button,request,readOnly,p
         add();add();
         button(form,"＋ Εργασία",()=>add().focus(),"pm-add");
       }
+    }else if(op==="ASSIGN"){
+      const who=field(form,"Τεχνικός ή καταχωρημένο συνεργείο","person","select");
+      put(who,"option","Επιλογή…").value="";
+      for(const t of data.people)put(who,"option",t.name+" · #"+t.id).value=t.id;
+      put(who,"option","Αφαίρεση ανάθεσης").value="clear";
+      if(index===-1)node(form,"pm-target","Αντικαθιστά τις αναθέσεις όλων των εκκρεμών βημάτων.");
+      put(form,"p","Η ανάθεση διατηρείται και στους επόμενους κύκλους.");
     }else if(op==="DONE"){
+      if(impact(p.steps[index]))node(form,"pm-tag",impact(p.steps[index]));
       const who=field(form,"Εκτέλεση από","person","select");
       put(who,"option","Επίλεξε τεχνικό").value="";
       for(const t of data.people)put(who,"option",t.name+" · #"+t.id).value=t.id;
@@ -127,7 +138,7 @@ window.utilityPreventive=function({d,body,row,item,put,button,request,readOnly,p
     const error=node(form,"ut-error");error.setAttribute("role","alert");
     const foot=put(form,"footer","");
     const cancel=button(foot,"Ακύρωση",()=>m.close());
-    const submit=node(foot,"ut-primary",({CREATE:"Δημιουργία",DONE:"✓ Done",UNDO:"Αναίρεση",CLOSE:"Επιβεβαίωση"})[op],"button");
+    const submit=node(foot,"ut-primary",({ASSIGN:"Αποθήκευση",CREATE:"Δημιουργία",DONE:"✓ Done",UNDO:"Αναίρεση",CLOSE:"Επιβεβαίωση"})[op],"button");
     submit.type="submit";
     m.oncancel=e=>{if(form.inert)e.preventDefault()};
     form.onsubmit=async e=>{
@@ -141,6 +152,7 @@ window.utilityPreventive=function({d,body,row,item,put,button,request,readOnly,p
         Object.assign(payload,{kind,title,due:fd.get("due"),steps},
           unit==="frequency_hours"?{frequency_hours:interval}:{months:interval*(unit==="years"?12:1)});
       }
+      if(op==="ASSIGN")payload.person=fd.get("person")==="clear"?null:+fd.get("person");
       if(op==="DONE")Object.assign(payload,{person:+fd.get("person"),actual:+fd.get("actual"),note:fd.get("note").trim()});
       form.inert=true;error.textContent="Αποθήκευση…";
       try{
@@ -172,6 +184,8 @@ window.utilityPreventive=function({d,body,row,item,put,button,request,readOnly,p
     node(badges,"up-label","Κύκλος "+p.cycle);
     node(info,"pm-title",p.title);
     node(info,"up-label",p.target_label||item.location_name+" · "+item.code);
+    const assign=data.canAssign&&!closed&&(!readOnly||plannerTasks);
+    if(assign&&!single&&!ready)button(info,"Ανάθεση πακέτου",()=>editor(data,"ASSIGN",p,-1),"pm-assign");
     const meta=node(top,"pm-meta");
     for(const [label,value] of [["Ημερομηνία κύκλου",date(p.due)],["Συχνότητα",frequency(p)],["Εκτίμηση",total(p)+" min"]]){
       const cell=node(meta,"");node(cell,"up-label",label);put(cell,"b",value);
@@ -187,6 +201,8 @@ window.utilityPreventive=function({d,body,row,item,put,button,request,readOnly,p
       const line=node(panel,"pm-line"),done=!!t.log;
       node(line,"pm-num"+(done?" pm-ok":""),done?"✓":String(i+1));
       const text=node(line,"");put(text,"b",t.title);
+      if(impact(t))node(text,"pm-tag"+(t.impact==="safety"?" pm-late":""),impact(t),"span");
+      if(assign&&!done)button(text,"Ανάθεση",()=>editor(data,"ASSIGN",p,i),"pm-assign");
       if(detail(t))node(text,"up-label",detail(t));
       if(done)node(text,"up-label",[t.log.name,stamp(t.log.at),t.log.note].filter(Boolean).join(" · "));
       node(line,"up-label",(done?"Διάρκεια "+t.log.minutes:"Εκτίμηση "+t.minutes)+" min");

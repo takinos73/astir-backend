@@ -277,6 +277,11 @@ async function run(){
    const sendWith=(session,url,data)=>fetch(url,{method:"POST",
      headers:{...headers,Authorization:"Bearer "+session.utilitiesToken},body:JSON.stringify(data)});
    const tech=mapping.issue(7,"technician");
+   const assignPM={op:"ASSIGN",id:job.id,revision:"14",version:1,index:-1,person:7};
+   assert.equal((await sendWith(tech,pmUrl,assignPM)).status,403);
+   assert.equal((await sendWith(planner,pmUrl,assignPM)).status,200);
+   assert.equal((await sendWith(planner,pmUrl,{...assignPM,person:null,index:0})).status,200);
+   assert.equal((await sendWith(planner,pmUrl,{...assignPM,person:99})).status,400);
    const simple={id:job.id,revision:"14",version:1};
    for(const [path,payload] of [[orders,done],[orders,{...job,op:"EDIT",version:1}],
      [orders,{...simple,op:"UNDO"}],[pmUrl,complete],[pmUrl,{...simple,op:"UNDO",index:0}],

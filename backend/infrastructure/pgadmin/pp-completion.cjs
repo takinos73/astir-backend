@@ -58,5 +58,6 @@ ${after}
  ${change} DROP COLUMN completion_day,DROP COLUMN interval_months,ADD CONSTRAINT preventive_visit_schedule CHECK(${legacy});
  ${view}
  ${writer}`}));
+ require('./air-assign.cjs')({previous:after,bundle,output,updated});
  return after;
 };

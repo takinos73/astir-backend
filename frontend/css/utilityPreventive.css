@@ -17,6 +17,7 @@
 #utility-panel .pm-progress progress{flex:1;min-width:45px;height:12px;accent-color:#2874e7}
 #utility-panel .pm-line{display:grid;grid-template-columns:30px minmax(0,1fr) 136px auto;align-items:center;gap:12px;padding:10px 22px;border-bottom:1px solid var(--line);min-height:54px}
 #utility-panel .pm-line:hover{background:var(--bg)}
+#utility-panel .pm-card .pm-assign{margin:4px 6px;padding:3px 9px;width:auto;min-height:28px;font-size:12px}
 #utility-panel .pm-line button{font-size:13px;min-height:32px;padding:4px 11px;width:86px}
 #utility-panel .pm-num,#utility-panel .pm-tag{background:var(--tint);color:var(--blue);font-size:12px;font-weight:700}
 #utility-panel .pm-tag{border-radius:6px;padding:4px 8px}

@@ -1,6 +1,6 @@
 // Only called with pgadmin.cjs's disposable, in-memory database.
 const assert=require("node:assert/strict");
-module.exports=async({exec,rows,flags,scalar,inventory,admin,asRole,apply,equipment,system,check})=>{
+module.exports=async({db,exec,rows,flags,scalar,inventory,admin,asRole,apply,equipment,system,check})=>{
  await asRole("astir_utilities_writer");
  const location=await apply("LOCATION",{name:"Αεροστάσιο"});
  await exec("RESET SESSION AUTHORIZATION");
@@ -171,8 +171,46 @@ module.exports=async({exec,rows,flags,scalar,inventory,admin,asRole,apply,equipm
   UPDATE public.maintenance_tasks SET due_date=planned_start_at+duration_min*interval '1 minute' WHERE planned_start_at IS NOT NULL`);
  const cut=sql("087_dsdx243.up.sql"),back=sql("087_dsdx243.down.sql");
  await exec(cut);
+ const prodCheck=sql("088_air_production.sql"),infraCheck=inventory("088_air_infrastructure.sql");
+ const pilotSource=await rows(prodCheck);
+ assert.equal(pilotSource.length,5);
+ assert.equal(pilotSource.find(r=>r.pid===3).flag,"OK");
+ assert.ok(pilotSource.filter(r=>r.pid!==3).every(r=>r.flag==="REVIEW"));
+ await asRole("astir_infra_inspector");
+ const links=await rows(batch("081_air.verify.sql"));
+ const localCheck=infraCheck.replace("U-SYS-001",system).replace(/U-M-00([1-5])/g,(_,i)=>links.find(l=>Number(l.pid)===[3,1,2,27,33][i-1]).code);
+ const checkAir=await rows(localCheck);
+ assert.equal(checkAir.length,5);
+ assert.deepEqual(checkAir.filter(r=>r.flag!=="OK"),[]);
+ await exec(admin);
  assert.equal(await scalar("SELECT count(*)::int FROM public.maintenance_tasks WHERE deleted_at IS NOT NULL"),9);
  await exec("SAVEPOINT imported");
+ await exec(`UPDATE public.maintenance_tasks SET asset_id=1,deleted_at=NULL,
+   due_date=due_date+interval '5.631 seconds',notes='test' WHERE id=2422;
+   UPDATE public.maintenance_tasks SET asset_id=33,deleted_at=NULL,impact='high' WHERE id=1371`);
+ const reasons=await rows(sql("089_air_review.sql"));
+ assert.equal(reasons.length,2);
+ assert.deepEqual(reasons[0].reasons,["notes","asset link","time mismatch"]);
+ assert.equal(Number(reasons[0].delta_seconds),5.631);
+ assert.deepEqual(reasons[1].reasons,["impact"]);
+ const compare=sql("090_air_pp17_compare.sql");
+ assert.equal((await rows(compare))[0].comparison,"REVIEW");
+ await exec("RESET SESSION AUTHORIZATION");
+ await exec(`INSERT INTO public.preventive_packages(id,title,interval_months,tasks)
+   VALUES(17,'Test',12,'[{"task":"A","duration_min":40},{"task":"B","duration_min":30},{"task":"C"}]');
+   INSERT INTO public.preventive_package_assignments VALUES(14,2,17,'2028-05-13');
+   INSERT INTO public.preventive_package_visits VALUES(13,14,NULL,'2028-05-13',
+     '{"interval_months":12,"tasks":[{"task":"A","duration_min":40},{"task":"B","duration_min":20}]}');
+   INSERT INTO public.maintenance_tasks(id,asset_id,status,task,duration_min,impact)
+     VALUES(2463,2,'Planned','A',40,'normal'),(2464,2,'Planned','B',20,'normal');
+   INSERT INTO public.preventive_package_visit_tasks VALUES(900,13,2463,1),(901,13,2464,2)`);
+ await exec(admin);
+ const compared=await rows(compare);
+ assert.deepEqual(compared.map(x=>x.comparison),["SAME FIELDS","DIFFERENT","NEXT ONLY"]);
+ assert.deepEqual(compared[1].differences,["duration_min"]);
+ await exec("ROLLBACK TO imported");
+ await require('./air-cutover.cjs')({db,exec,rows,scalar,admin,asRole,inventory,system,links});
+ await exec("ROLLBACK TO imported");
  await asRole("astir_utilities_reader");
  const {preventiveSQL}=await import("../preventive.js");
  const [view]=await query(preventiveSQL,system,code,"PP",0);

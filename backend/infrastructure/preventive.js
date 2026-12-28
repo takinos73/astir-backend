@@ -18,6 +18,8 @@ export const preventiveSQL=`
  SELECT revision,to_char(now() AT TIME ZONE 'Europe/Athens','YYYY-MM-DD') AS today,
   EXISTS(SELECT FROM pg_attribute WHERE attrelid='infrastructure.preventive_visits'::regclass
     AND attname='completion_day' AND NOT attisdropped) AS "ppFromCompletion",
+  EXISTS(SELECT FROM pg_proc WHERE pronamespace='infrastructure'::regnamespace
+    AND proname='save_preventive' AND prosrc LIKE '%ASSIGN%') AS "canAssign",
   EXISTS(SELECT FROM pg_attribute WHERE attrelid='infrastructure.utility_preventive'::regclass
     AND attname='frequency_hours' AND NOT attisdropped) AS "supportsHours",
   count(*) FILTER(WHERE kind='PP')::int AS "PP",count(*) FILTER(WHERE kind='PM')::int AS "PM",
@@ -45,6 +47,8 @@ export function validPreventive(p){
  if(!positive(p.version))return false;
  keys.push("version");
  if(p.op==="CLOSE")return exact(p,keys);
+ if(p.op==="ASSIGN")return exact(p,[...keys,"index","person"])&&Number.isInteger(p.index)&&
+   p.index>=-1&&p.index<2147483647&&(p.person===null||positive(p.person));
  if(!Number.isSafeInteger(p.index)||p.index<0||p.index>=2147483647)return false;
  keys.push("index");
  if(p.op==="UNDO")return exact(p,keys);

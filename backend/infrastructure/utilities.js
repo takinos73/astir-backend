@@ -190,9 +190,9 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
       if(session.role!=="admin"){
         const workspaceRead=teamRead&&req.method==="GET"&&req.route.path===workspaceRoute;
         const taskRead=planner&&req.method==="GET"&&(orders||maintenance||incident&&req.query.history!=="2");
-        const ops=orders?["EDIT","DONE","UNDO"]:maintenance?["DONE","UNDO"]:incident?["DONE"]:[];
+        const ops=orders?["EDIT","DONE","UNDO"]:maintenance?["DONE","UNDO","ASSIGN"]:incident?["DONE"]:[];
         const taskWrite=planner&&req.method==="POST"&&ops.includes(req.body?.op);
-        const ownDone=technician&&req.method==="POST"&&(orders||incident)&&req.body?.op==="DONE";
+        const ownDone=technician&&req.method==="POST"&&(orders||incident||maintenance)&&req.body?.op==="DONE";
         if(!workspaceRead&&!taskRead&&!taskWrite&&!ownDone)return res.sendStatus(403);
       }
       if (req.method === "POST" || req.method === "PATCH") {
@@ -202,17 +202,17 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
         let values;
         if(orders||maintenance||incident){
           if(technician&&Object.hasOwn(req.body,"person"))return res.sendStatus(403);
-          const p=technician&&orders?{...req.body,person:Number(session.id)}:req.body;
+          const p=technician&&(orders||maintenance)?{...req.body,person:Number(session.id)}:req.body;
           if(!req.is("application/json")||!(incident?validBreakdown(p):maintenance?validPreventive(p):validOrder(p)))return res.status(400).json({error:"Invalid order"});
           if(technician){
             stage="assignment_check";
             const match=await (await getReader()).query(assignedDoneSQL,
-              [session.id,code,asset,incident?"BD":"Planned",p.id,p.revision,p.version,p.index??null]);
+              [session.id,code,asset,incident?"BD":maintenance?"Preventive":"Planned",p.id,p.revision,p.version,p.index??null]);
             if(!match.rows.length)return res.status(409).json({error:"assignment"});
           }
           const name=p.person?(await roster(identityPool,p.person))[0]?.name:null;
           if(p.person&&!name)return res.status(400).json({error:"technician"});
-          values=[code,asset,{...p,name},"technician:"+session.id];
+          values=[code,asset,{...p,name,...(technician&&maintenance?{own:true}:{})},"technician:"+session.id];
         }else if(asset){
           if(!validProfile(req.body,asset))return res.status(400).json({error:"Invalid profile"});
           values=[code,asset,req.body,"technician:"+session.id];
@@ -298,7 +298,7 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
             kind,number,title,people,minutes,finished,due,started,cycle,completed,total,
             id,revision,version,task_index,instructions})=>({
             ...(technician?{instructions}:{}),
-            ...(technician&&history!=="1"&&version?{execution:{id,revision,version,...(kind==="BD"?{index:task_index}:{})}}:{}),
+            ...(technician&&history!=="1"&&version?{execution:{id,revision,version,...(task_index!=null?{index:task_index}:{})}}:{}),
             system_code,system,code,name,location_name,serial_number,area_name,
             kind,number,title,people,minutes,finished,due,started,cycle,completed,total
           }));

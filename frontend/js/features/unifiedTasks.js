@@ -234,7 +234,7 @@ window.mountUnifiedTasks=function({active,request,load,role,plannerTasks=false,t
    }
  }
  function technicianOrder(box,t,h){
-   const j=t.job,bd=j.kind==="BD";
+   const j=t.job,bd=j.kind==="BD",pm=["PM","PP"].includes(j.kind);
    if(j.instructions)put(box,"p",j.instructions,"ux-instructions");
    if(h)return;
    if(bd&&j.started)put(box,"p","Έναρξη βλάβης · "+new Date(j.started).toLocaleString("el-GR"));
@@ -269,10 +269,10 @@ window.mountUnifiedTasks=function({active,request,load,role,plannerTasks=false,t
      if(j.started)start.min=local(new Date(Math.ceil(Date.parse(j.started)/60000)*60000));
      end.value=local(new Date());
    }else{
-     actual=input("Πραγματικός χρόνος (λεπτά)","number");actual.min=1;actual.max=99999;
+     actual=input("Πραγματικός χρόνος (λεπτά)","number");actual.min=1;actual.max=pm?9999:99999;
    }
    const notes=put(put(form,"label","Σχόλια εκτέλεσης"+(bd?" *":"")),"textarea");
-   notes.maxLength=bd?1000:1500;notes.required=bd;
+   notes.maxLength=bd?1000:pm?500:1500;notes.required=bd;
    const message=put(form,"div");message.setAttribute("role","alert");
    const submit=put(form,"button","✓ Done","ux-primary");submit.type="submit";
    form.onsubmit=async e=>{
@@ -285,11 +285,11 @@ window.mountUnifiedTasks=function({active,request,load,role,plannerTasks=false,t
          message.textContent="Έλεγξε ώρες και σχόλια. Η λήξη πρέπει να είναι μετά την έναρξη και μέχρι τώρα.";return;
        }
        Object.assign(payload,{workStart:a.toISOString(),workEnd:b.toISOString(),note:notes.value.trim()});
-     }else Object.assign(payload,{actual:Number(actual.value),comment:notes.value.trim()});
+     }else Object.assign(payload,{actual:Number(actual.value),[pm?"note":"comment"]:notes.value.trim()});
      if(!confirm("Ολοκλήρωση εργασίας "+t.ref+";"))return;
      submit.disabled=true;message.textContent="Αποθήκευση…";
      try{
-       await request(j.system_code,j.code,payload,AbortSignal.timeout(15000),{breakdowns:bd});
+       await request(j.system_code,j.code,payload,AbortSignal.timeout(15000),{breakdowns:bd,preventive:pm});
        if(!valid())return;
        if(form.isConnected&&info.open)info.close();
        refreshAfterWrite();

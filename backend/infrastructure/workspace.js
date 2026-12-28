@@ -8,8 +8,7 @@ export function historyBounds({since,until}){
   return valid(since)&&valid(until)&&since<until?[since,until]:null;
 }
 
-// An assignee parameter always comes from the authenticated session. A performer
-// on a preventive visit or a retrospective breakdown log is not an assignment.
+// Only explicit assignments grant access. A performer is not an assignee.
 export function workspaceSQL(history,bounded=false,assignedOnly=false){
   const who=bounded?"$3":"$1";
   const pm=history?"utility_visits":"utility_preventive";
@@ -22,7 +21,7 @@ export function workspaceSQL(history,bounded=false,assignedOnly=false){
     ), preventive AS (
       SELECT p.*, (row_number() OVER (PARTITION BY system_code,code${history?"":",kind"}
         ORDER BY ${history?"closed_at DESC,":""}due,number,cycle)-1)/10 AS page
-      FROM infrastructure.${pm} p WHERE id IS NOT NULL ${assignedOnly?"AND false":""}
+      FROM infrastructure.${pm} p WHERE id IS NOT NULL
     ), faults AS (
       SELECT b.*, (row_number() OVER (PARTITION BY system_code,code,(state='CLOSED') ORDER BY number DESC)-1)/10 AS page
       FROM infrastructure.utility_breakdowns b WHERE id IS NOT NULL AND deleted IS NULL
@@ -33,13 +32,19 @@ export function workspaceSQL(history,bounded=false,assignedOnly=false){
         version,${history?"comment":"notes"}
       FROM planned
       UNION ALL
-      SELECT system_code,code,id,kind,number,${history?"CASE WHEN kind='PP' THEN title||' / '||(step->>'title') ELSE title END":"title"},
-        ${history?"ARRAY[step->'log'->>'name'],(step->'log'->>'minutes')::int,(step->'log'->>'at')::timestamptz":"NULL,logs.remaining,NULL"},
-        due,NULL,page,cycle,${history?"jsonb_array_length(steps)":"logs.completed"},jsonb_array_length(steps),${history?"(ord-1)::int":"NULL"},false
-        ,NULL,NULL
+      SELECT system_code,code,id,kind,number,${history||assignedOnly?"CASE WHEN kind='PP' THEN title||' / '||(step->>'title') ELSE title END":"title"},
+        ${history?"ARRAY[step->'log'->>'name'],(step->'log'->>'minutes')::int,(step->'log'->>'at')::timestamptz":
+          assignedOnly?"ARRAY[step->>'assigned_name'],(step->>'minutes')::int,NULL":"logs.people,logs.remaining,NULL"},
+        due,NULL,page,cycle,${assignedOnly?Number(history):history?"jsonb_array_length(steps)":"logs.completed"},
+        ${assignedOnly?"1":"jsonb_array_length(steps)"},${history||assignedOnly?"(ord-1)::int":"NULL"},false,
+        ${assignedOnly&&!history?"version":"NULL"},
+        ${assignedOnly?`concat_ws(' · ',step->>'section',step->>'unit',upper(nullif(step->>'impact','normal')),
+           CASE WHEN step->>'start' IS NOT NULL THEN left(step->>'start',5)||' – '||left(step->>'end',5) END)`:"NULL"}
       FROM preventive
-      ${history?"CROSS JOIN LATERAL jsonb_array_elements(steps) WITH ORDINALITY AS t(step,ord)":`CROSS JOIN LATERAL (
+      ${history||assignedOnly?`CROSS JOIN LATERAL jsonb_array_elements(steps) WITH ORDINALITY AS t(step,ord)
+        ${assignedOnly?"WHERE step->>'assignee'="+who+"::int::text"+(history?"":" AND NOT (step ? 'log')"):""}`:`CROSS JOIN LATERAL (
         SELECT coalesce(sum((value->>'minutes')::int) FILTER(WHERE NOT (value ? 'log')),0)::int AS remaining,
+          array_agg(DISTINCT value->>'assigned_name') FILTER(WHERE value ? 'assigned_name' AND NOT (value ? 'log')) AS people,
           count(*) FILTER(WHERE value ? 'log')::int AS completed
         FROM jsonb_array_elements(steps)
       ) logs`}
@@ -67,7 +72,7 @@ export function workspaceSQL(history,bounded=false,assignedOnly=false){
 // including any reassignment between this check and the write.
 export const assignedDoneSQL=`
  SELECT 1 FROM (${workspaceSQL(false,false,true)}) mine
- WHERE system_code=$2 AND code=$3 AND kind=$4 AND id=$5::uuid
+ WHERE system_code=$2 AND code=$3 AND (CASE WHEN kind IN ('PP','PM') THEN 'Preventive' ELSE kind END)=$4 AND id=$5::uuid
    AND revision=$6 AND version=$7 AND task_index IS NOT DISTINCT FROM $8::int`;
 
 // Derive the technician KPI from precisely the same subset as All dates.
