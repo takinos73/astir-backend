@@ -189,4 +189,5 @@ SELECT CASE WHEN (d.pm,d.pp,d.steps,d.minutes,d.quality)=(w.pm,w.pp,w.steps,w.mi
   AND (w.pid=3 OR d.unchanged) AND d.corrections=CASE WHEN w.pid=2 THEN 1 ELSE 0 END
   THEN 'OK' ELSE 'REVIEW' END AS flag,w.pid,w.code,d.pm,d.pp,d.steps,d.minutes,d.quality,d.corrections
  FROM wanted w LEFT JOIN counts d ON d.pid=w.pid AND d.code=w.code ORDER BY w.code;`);
+ require('./air-retire.cjs')({previous,bundle,output,mapping,jobs});
 };

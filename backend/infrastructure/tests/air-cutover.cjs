@@ -40,6 +40,42 @@ module.exports=async({db,exec,rows,scalar,admin,asRole,inventory,system,links})=
  await exec(admin);
  await assert.rejects(exec(up),/previous batch/);
  await exec("ROLLBACK TO after_air");
+ await exec("RESET SESSION AUTHORIZATION; CREATE TABLE public.maintenance_reports(asset_id int,status text); GRANT SELECT ON public.maintenance_reports TO astircmms_user");
+ await exec("ALTER TABLE public.scheduled_maintenance ADD title text, ADD description text, ADD scheduled_start_at timestamptz, ADD scheduled_end_at timestamptz, ALTER COLUMN id SET DEFAULT 700");
+ await exec(admin);
+ const retire=file("095_air_retire.up.sql"),restore=file("095_air_retire.down.sql");
+ await exec("SAVEPOINT before_retire");
+ await exec("UPDATE public.maintenance_tasks SET deleted_at=NULL WHERE id=2463");
+ await assert.rejects(exec(retire),/Production identity/);
+ await exec("ROLLBACK TO before_retire");
+ await exec(retire);
+ const retired=await rows(file("096_air_retire.verify.sql"));
+ assert.equal(retired.length,6);assert.deepEqual(retired.filter(r=>r.flag!=="OK"),[]);
+ const {productionHistorySQL}=await import("../equipmentHistory.js");
+ const [history]=(await db.query(productionHistorySQL,[3,"1697","DSDX 243"])).rows;
+ assert.deepEqual([history.work.length,history.faults.length,history.visits.length],[18,3,1]);
+ await exec("SAVEPOINT retired");
+ await exec("SET LOCAL search_path=public");
+ const api=require("node:fs").readFileSync(require("node:path").join(__dirname,"../../index.js"),"utf8");
+ const sm=api.split('app.post("/scheduled-maintenance",')[1].match(/INSERT INTO scheduled_maintenance[^\x60]+/)[0];
+ const checkSerial=api.split('const retired = await client.query(')[1].split("\x60")[1];
+ for(const r of retired.filter(r=>r.pid!==28)){
+   const sn=await scalar("SELECT serial_number FROM public.assets WHERE id="+r.pid);
+   assert.equal((await db.query(checkSerial,[sn])).rows[0].active,false);
+ }
+ const schedule=id=>db.query(sm,[id,"SM",null,"2027-01-01","2027-01-02"]);
+ assert.equal((await schedule(3)).rows.length,0);
+ assert.equal((await schedule(28)).rows.length,1);
+ await exec("ROLLBACK TO retired");
+ await assert.rejects(exec(retire),/Production identity/);
+ await exec("ROLLBACK TO retired");
+ await exec("UPDATE public.assets SET model='Changed' WHERE id=1");
+ await assert.rejects(exec(restore),/Production identity/);
+ await exec("ROLLBACK TO retired");
+ await exec(restore);
+ assert.equal(await scalar("SELECT count(*)::int FROM public.assets WHERE active AND id IN(1,2,3,27,28,33)"),6);
+ console.log("PASS 7.5 five inactive, ID 28 active, history preserved, work and replay guards, undo");
+ await exec("ROLLBACK TO after_air");
  if(process.env.UT_PREVENTIVE_BROWSER==="1"){
    await testAssigned(db,asRole,system,links.find(l=>Number(l.pid)===27).code);
    await exec("ROLLBACK TO after_air");

@@ -3937,28 +3937,24 @@ if (
        VERIFY ASSET
     ===================== */
 
+    await client.query("BEGIN");
     const assetResult = await client.query(
       `
       SELECT id
       FROM assets
-      WHERE id = $1
-      LIMIT 1
+      WHERE id = $1 AND active FOR SHARE
       `,
       [asset_id]
     );
 
     if (assetResult.rows.length === 0) {
+      await client.query("ROLLBACK");
       return res.status(404).json({
         error: "Asset not found"
       });
     }
 
 
-    /* =====================
-       START TRANSACTION
-    ===================== */
-
-    await client.query("BEGIN");
 
 
     /* =====================
@@ -4845,13 +4841,13 @@ app.post( "/breakdowns/historical", async (req, res) => {
          VERIFY ASSET
       ===================== */
 
+      await client.query("BEGIN");
       const assetResult =
         await client.query(
           `
           SELECT id
           FROM assets
-          WHERE id = $1
-          LIMIT 1
+          WHERE id = $1 AND active FOR SHARE
           `,
           [asset_id]
         );
@@ -4861,6 +4857,7 @@ app.post( "/breakdowns/historical", async (req, res) => {
         assetResult.rows.length === 0
       ) {
 
+        await client.query("ROLLBACK");
         return res.status(404).json({
           error: "Asset not found"
         });
@@ -4868,11 +4865,6 @@ app.post( "/breakdowns/historical", async (req, res) => {
       }
 
 
-      /* =====================
-         START TRANSACTION
-      ===================== */
-
-      await client.query("BEGIN");
 
 
       /* =====================
@@ -6330,7 +6322,7 @@ app.patch("/breakdowns/:id/reopen", async (req, res) => {
           `
           SELECT *
           FROM breakdowns
-          WHERE id = $1
+          WHERE id = $1 AND EXISTS (SELECT FROM assets WHERE id=breakdowns.asset_id AND active FOR SHARE)
           FOR UPDATE
           `,
           [breakdownId]
@@ -10698,7 +10690,7 @@ app.post("/scheduled-maintenance", async (req, res) => {
       `
       SELECT id
       FROM assets
-      WHERE id = $1
+      WHERE id = $1 AND active
       LIMIT 1
       `,
       [assetId]
@@ -10731,14 +10723,14 @@ app.post("/scheduled-maintenance", async (req, res) => {
         scheduled_end_at
       )
 
-      VALUES (
-        $1,
+      SELECT
+        id,
         $2,
         $3,
         'PLANNED',
         $4,
         $5
-      )
+      FROM assets WHERE id=$1 AND active FOR SHARE
 
       RETURNING *
       `,
@@ -10750,6 +10742,7 @@ app.post("/scheduled-maintenance", async (req, res) => {
         scheduledEnd
       ]
     );
+    if (!result.rowCount) return res.status(409).json({ error: "Inactive asset" });
 
 
     /* =====================
@@ -11336,7 +11329,7 @@ app.post( "/scheduled-maintenance/from-set", async (req, res) => {
             model,
             serial_number
           FROM assets
-          WHERE id = $1
+          WHERE id = $1 AND active
           LIMIT 1
           FOR SHARE
           `,
@@ -16905,6 +16898,10 @@ app.post("/tasks", async (req, res) => {
   try {
 
     await client.query("BEGIN");
+    if (!(await client.query("SELECT id FROM assets WHERE id=$1 AND active FOR SHARE", [asset_id])).rowCount) {
+      await client.query("ROLLBACK");
+      return res.status(409).json({ error: "Asset unavailable in Production" });
+    }
 
 
     /* =====================
@@ -17450,7 +17447,8 @@ async function createPreventivePackage(req, res, withAssignment) {
         WITH selected_asset AS (
           SELECT id, model
           FROM assets
-          WHERE id = $1 AND btrim(model) <> ''
+          WHERE id = $1 AND active AND btrim(model) <> ''
+          FOR SHARE
         ),
         created_package AS (
           INSERT INTO preventive_packages (asset_model, title, interval_months, tasks)
@@ -17569,8 +17567,8 @@ app.post("/preventive-package-assignments", requireAdmin, async (req, res) => {
         SELECT p.id AS package_id, a.id AS asset_id
         FROM preventive_packages p
         JOIN assets a ON a.model = p.asset_model
-        WHERE p.id = $1 AND a.id = $2 AND p.archived_at IS NULL
-        FOR SHARE OF p
+        WHERE p.id = $1 AND a.active AND a.id = $2 AND p.archived_at IS NULL
+        FOR SHARE OF p, a
       ),
       inserted AS (
         INSERT INTO preventive_package_assignments (package_id, asset_id, next_due_date)
@@ -17627,7 +17625,7 @@ app.get("/preventive-package-assignments", async (req, res) => {
       FROM preventive_package_assignments a
       JOIN preventive_packages p ON p.id = a.package_id
       JOIN assets asset ON asset.id = a.asset_id
-      WHERE p.asset_model = $1 AND p.archived_at IS NULL
+      WHERE p.asset_model = $1 AND asset.active AND p.archived_at IS NULL
       ORDER BY a.next_due_date, p.title, a.id
       `,
       [model]
@@ -17778,7 +17776,7 @@ app.post("/preventive-packages/schedule", requireAdmin, async (req, res) => {
     }
 
     const { rows: [asset] } = await client.query(
-      "SELECT id, model FROM assets WHERE id = $1 AND btrim(model) <> '' FOR SHARE",
+      "SELECT id, model FROM assets WHERE id = $1 AND active AND btrim(model) <> '' FOR SHARE",
       [asset_id]
     );
 
@@ -17941,7 +17939,7 @@ async function ppUndoPlan(db,id,lock=false){
   await db.query('SELECT p.id FROM preventive_packages p JOIN preventive_package_assignments a ON a.package_id=p.id WHERE a.id=$1 FOR SHARE OF p',[head.assignment_id]);
  }
  const {rows:[v]}=await db.query(`SELECT v.*,a.asset_id AS assigned_asset_id,a.next_due_date::text AS assignment_due,p.archived_at FROM preventive_package_visits v
-  JOIN preventive_package_assignments a ON a.id=v.assignment_id JOIN preventive_packages p ON p.id=a.package_id WHERE v.id=$1`,[id]);
+  JOIN preventive_package_assignments a ON a.id=v.assignment_id JOIN preventive_packages p ON p.id=a.package_id JOIN assets asset ON asset.id=a.asset_id AND asset.active WHERE v.id=$1`,[id]);
  if(!v?.closed_at)ppUndoError('Undo Visit requires a closed visit.');
  if(!v.rollover_closed_state)ppUndoError('This older closed visit has no rollover backup. Manual review is required.');
  if(v.archived_at)ppUndoError('This package is archived. Manual review is required.');
@@ -18194,6 +18192,10 @@ app.post("/preventives", async (req, res) => {
     await client.query(
       "BEGIN"
     );
+    if (!(await client.query("SELECT id FROM assets WHERE id=$1 AND active FOR SHARE", [asset_id])).rowCount) {
+      await client.query("ROLLBACK");
+      return res.status(409).json({ error: "Asset unavailable in Production" });
+    }
 
 
 /* =====================
@@ -18589,7 +18591,8 @@ app.patch("/preventives/apply-rule", async (req, res) => {
       WHERE
         t.asset_id = a.id
 
-        AND a.model = $9
+        AND a.active AND a.model = $9
+        AND t.deleted_at IS NULL
 
         AND t.breakdown_id IS NULL
 
@@ -18688,7 +18691,7 @@ app.patch("/preventives/apply-rule", async (req, res) => {
       FROM assets a
 
       WHERE
-        a.model = $9
+        a.active AND a.model = $9
 
         AND NOT EXISTS (
 
@@ -18769,7 +18772,8 @@ app.patch("/preventives/apply-rule", async (req, res) => {
           ON a.id = t.asset_id
 
         WHERE
-          a.model = $1
+          a.active AND a.model = $1
+          AND t.deleted_at IS NULL
 
           AND t.breakdown_id IS NULL
 
@@ -18954,7 +18958,7 @@ app.post("/preventives/delete-rule/preview", async (req, res) => {
           ON a.id = t.asset_id
 
         WHERE
-          a.model = $1
+          a.active AND a.model = $1
 
           AND t.is_planned = true
 
@@ -19087,7 +19091,7 @@ app.patch("/preventives/delete-rule", requireAdmin, async (req, res) => {
           WHERE
             t.asset_id = a.id
 
-            AND a.model = $1
+            AND a.active AND a.model = $1
 
             AND t.is_planned = true
 
@@ -21387,7 +21391,7 @@ app.post("/executions/:id/undo", async (req, res) => {
       JOIN maintenance_tasks t
         ON t.id = e.task_id
 
-      WHERE e.id = $1
+      WHERE e.id = $1 AND t.deleted_at IS NULL AND EXISTS (SELECT FROM assets WHERE id=t.asset_id AND active FOR SHARE)
       `,
       [id]
     );
@@ -21573,7 +21577,7 @@ app.patch("/tasks/:id/undo", async (req, res) => {
           completed_by=NULL,
           completed_at=NULL,
           updated_at=NOW()
-      WHERE id=$1
+      WHERE id=$1 AND deleted_at IS NULL AND EXISTS (SELECT FROM assets WHERE id=maintenance_tasks.asset_id AND active FOR SHARE)
       RETURNING *
       `,
       [req.params.id]
@@ -23086,6 +23090,20 @@ app.post("/assets", async (req, res) => {
     const cleanModel = cleanStr(model);
     const cleanSerial = cleanStr(serial_number);
 
+    // AIR-095. History stays in Production. A different model spelling must
+    // not silently recreate a retired serial or reactivate its old row.
+    const retired = await client.query(`
+      SELECT id, active FROM assets
+      WHERE upper(btrim(serial_number::text))=upper(btrim($1))
+        AND (id,upper(btrim(serial_number::text))) IN
+          ((1,'2029'),(2,'3015'),(3,'1697'),(27,'1019/9.5363.40010'),(33,'ITJ669439'))
+      FOR SHARE
+    `, [cleanSerial]);
+    if (retired.rows.some(row => !row.active)) {
+      await client.query("ROLLBACK");
+      return res.status(409).json({ error: "Equipment managed in Utilities" });
+    }
+
     // =====================
     // 1️⃣ FIND OR CREATE LINE
     // =====================
@@ -23474,7 +23492,8 @@ app.get("/assets/:id/photo", async (req, res) => {
 
 app.delete("/assets/:id", async (req, res) => {
   try {
-    await pool.query(`DELETE FROM assets WHERE id=$1`, [req.params.id]);
+    const deleted = await pool.query(`DELETE FROM assets WHERE id=$1 AND active`, [req.params.id]);
+    if (!deleted.rowCount) return res.status(409).json({ error: "Asset unavailable in Production" });
     res.json({ message: "Asset deleted" });
   } catch (err) {
     console.error("DELETE /assets/:id ERROR:", err.message);
@@ -23530,7 +23549,7 @@ app.patch("/assets/:id", requireAdmin, async (req, res) => {
         model = $2,
         serial_number = $3,
         description = $4
-      WHERE id = $5
+      WHERE id = $5 AND active
       RETURNING *
       `,
       [
@@ -23588,7 +23607,7 @@ app.post("/assets/:id/idle", async (req, res) => {
     await pool.query(`
       UPDATE assets
       SET idle_since = NOW()
-      WHERE id = $1
+      WHERE id = $1 AND active
     `, [id]);
 
     res.json({ success: true });
@@ -23810,7 +23829,7 @@ app.post("/assets/idle-all", async (req, res) => {
       UPDATE assets
       SET idle_since = NOW()
       WHERE id = ANY($1::int[])
-        AND idle_since IS NULL
+        AND active AND idle_since IS NULL
       RETURNING
         id,
         model,
