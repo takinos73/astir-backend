@@ -29,12 +29,14 @@ export function workspaceSQL(history,bounded=false,assignedOnly=false){
     ), jobs AS (
       SELECT system_code,code,id,'Planned' AS kind,wo AS number,title,
         ${history?"array_remove(ARRAY[performed_name],NULL),actual,finished_at":"array_remove(ARRAY[assigned_name],NULL),minutes,NULL::timestamptz"},
-        due::date,NULL::timestamptz,page,NULL::int,NULL::int,NULL::int,NULL::int,false
+        due::date,NULL::timestamptz,page,NULL::int,NULL::int,NULL::int,NULL::int,false,
+        version,${history?"comment":"notes"}
       FROM planned
       UNION ALL
       SELECT system_code,code,id,kind,number,${history?"CASE WHEN kind='PP' THEN title||' / '||(step->>'title') ELSE title END":"title"},
         ${history?"ARRAY[step->'log'->>'name'],(step->'log'->>'minutes')::int,(step->'log'->>'at')::timestamptz":"NULL,logs.remaining,NULL"},
         due,NULL,page,cycle,${history?"jsonb_array_length(steps)":"logs.completed"},jsonb_array_length(steps),${history?"(ord-1)::int":"NULL"},false
+        ,NULL,NULL
       FROM preventive
       ${history?"CROSS JOIN LATERAL jsonb_array_elements(steps) WITH ORDINALITY AS t(step,ord)":`CROSS JOIN LATERAL (
         SELECT coalesce(sum((value->>'minutes')::int) FILTER(WHERE NOT (value ? 'log')),0)::int AS remaining,
@@ -44,21 +46,29 @@ export function workspaceSQL(history,bounded=false,assignedOnly=false){
       UNION ALL
       SELECT system_code,code,id,'BD',number,task->>'title',ARRAY[task->>'name'],
         (task->'done'->>'minutes')::int,coalesce(task->'done'->>'workEnd',task->'done'->>'at')::timestamptz,
-        NULL,episode_start,page,NULL,NULL,NULL,(ord-1)::int,state='CLOSED'
+        NULL,episode_start,page,NULL,NULL,NULL,(ord-1)::int,state='CLOSED',
+        CASE WHEN state='IN_PROGRESS' THEN version END,task->'done'->>'note'
       FROM faults CROSS JOIN LATERAL jsonb_array_elements(tasks) WITH ORDINALITY AS t(task,ord)
       WHERE NOT (task ? 'deleted') AND (task ? 'done')=${history}
       ${assignedOnly?"AND task ? 'assigned_by' AND task->>'person'="+who+"::int::text":""}
     )
     SELECT i.system_code,s.name AS system,i.code,i.name,i.kind AS target_kind,i.bounds,i.revision,i.location_name,i.serial_number,i.area_name,
       j.id,j.kind,j.number,j.title,j.people,j.minutes,j.finished,j.due::text,j.started,j.page::int,j.cycle,
-      j.completed,j.total,j.task_index,j.closed
-    FROM jobs AS j(system_code,code,id,kind,number,title,people,minutes,finished,due,started,page,cycle,completed,total,task_index,closed)
+      j.completed,j.total,j.task_index,j.closed${assignedOnly?",j.version,j.instructions":""}
+    FROM jobs AS j(system_code,code,id,kind,number,title,people,minutes,finished,due,started,page,cycle,completed,total,task_index,closed,version,instructions)
     JOIN infrastructure.utility_inventory i ON i.system_code=j.system_code AND i.code=j.code
     JOIN infrastructure.utility_systems s ON s.code=i.system_code
     WHERE current_user='astir_utilities_reader' AND session_user=current_user AND i.archived_at IS NULL
     ${history&&bounded?"AND j.finished >= $1::timestamptz AND j.finished < $2::timestamptz":""}
     ORDER BY j.finished DESC,j.due NULLS FIRST,j.number DESC,j.task_index`;
 }
+
+// The writer locks the asset and checks the same revision and order version,
+// including any reassignment between this check and the write.
+export const assignedDoneSQL=`
+ SELECT 1 FROM (${workspaceSQL(false,false,true)}) mine
+ WHERE system_code=$2 AND code=$3 AND kind=$4 AND id=$5::uuid
+   AND revision=$6 AND version=$7 AND task_index IS NOT DISTINCT FROM $8::int`;
 
 // Derive the technician KPI from precisely the same subset as All dates.
 export const assignedCountSQL=`SELECT count(*)::int AS completed FROM (${workspaceSQL(true,false,true)}) assigned`;

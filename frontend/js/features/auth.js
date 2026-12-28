@@ -210,6 +210,8 @@ function applyRoleUI(role) {
     roleText.textContent =
       roleLabels[role] ||
       role;
+    const subtitle = document.querySelector(".app-subtitle");
+    if (subtitle) subtitle.textContent = roleLabels[role] ? "Maintenance – " + roleLabels[role] + " View" : "Maintenance";
 
   }
 
@@ -1108,6 +1110,8 @@ function handleLogout() {
 
   const roleText =
     document.getElementById("loggedRoleText");
+  const subtitle = document.querySelector(".app-subtitle");
+  if (subtitle) subtitle.textContent = "Maintenance";
 
   if (userInfo) {
     userInfo.style.display = "none";

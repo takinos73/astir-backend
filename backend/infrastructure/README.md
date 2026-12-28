@@ -1,5 +1,21 @@
 # ASTIR CMMS · Infrastructure registry 001
 
+## 6.5.6 · Ολοκλήρωση από Technician
+
+Με ενεργή την κοινή λίστα και το `UTILITIES_TEAM_READ=true`, η επιλογή
+`UTILITIES_TECHNICIAN_DONE=true` ενεργοποιεί το Done στον Technician μετά από deploy
+και νέα σύνδεση. Απουσία της ρύθμισης ή τιμή `false` διατηρεί τη λειτουργία ανάγνωσης.
+Δεν απαιτούνται νέα grants ή αλλαγές στη βάση με εγκατεστημένο το 071.
+
+Στα Tasks → Utilities → View ο τεχνικός εκτυπώνει το WO και καταχωρεί πραγματικά
+λεπτά και σχόλια για δική του Planned ή διάστημα και υποχρεωτικό σχόλιο για
+δική του αποκατάσταση σε βλάβη IN_PROGRESS. Το Done αφορά μόνο την εργασία.
+Ο server ελέγχει ξανά ανάθεση και έκδοση. Στο History εμφανίζεται η εκτέλεση.
+PM και PP δεν έχουν ατομικές αναθέσεις. Τα δικαιώματα Planner παραμένουν ανεξάρτητα.
+
+Για έλεγχο πριν από μελλοντική αντιστοίχιση εξοπλισμού χρησιμοποίησε τα δύο
+SELECT του `checks/asset_mapping_readonly.sql` χωριστά στις αντίστοιχες συνδέσεις.
+
 ## 6.5.5a · Μία προβολή Tasks ανά ρόλο
 
 Η ρύθμιση `UTILITIES_UNIFIED_DEFAULT_ROLES` επιλέγει την αρχική προβολή κατά το login. Προϋποθέτει ενεργό `UTILITIES_UNIFIED_TASKS=true` και, για Planner και Technician, `UTILITIES_TEAM_READ=true`. Δεν δίνει δικαιώματα εγγραφής. Το `UTILITIES_PLANNER_TASK_WRITES` παραμένει ανεξάρτητο.

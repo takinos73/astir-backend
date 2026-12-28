@@ -1,5 +1,5 @@
 // Opt-in unified view. Leave the existing Tasks DOM, filters and Production data intact.
-window.mountUnifiedTasks=function({active,request,load,role,plannerTasks=false,unifiedDefault=false}){
+window.mountUnifiedTasks=function({active,request,load,role,plannerTasks=false,technicianDone=false,unifiedDefault=false}){
  const planner=role==="planner"&&plannerTasks;
  const team=role!=="admin";
  const tab=document.getElementById("tab-tasks");
@@ -44,7 +44,7 @@ window.mountUnifiedTasks=function({active,request,load,role,plannerTasks=false,u
  <button id="ux-hReset">Reset</button></div></div>
  <div id="ux-hStatus" role="status"></div><div id="ux-hResults"></div><div class="ux-flex" id="ux-summary"></div></div></dialog>
  <dialog id="ux-info"><div class="ux-cap"><b id="ux-infoTitle"></b><button id="ux-dismiss" aria-label="Close">×</button></div><div class="ux-pad" id="ux-content"></div></dialog>`;
- $("scope").textContent=role==="technician"?"Technician · Utilities μόνο οι αναθέσεις μου · Ανάγνωση":
+ $("scope").textContent=role==="technician"?"Technician · Utilities μόνο οι αναθέσεις μου"+(technicianDone?"":" · Ανάγνωση"):
    planner?"Planner · Utilities Tasks":team?"Planner · Utilities μόνο για ανάγνωση":"Admin";
  const productionAdd=tab.querySelector("#addTaskBtn");
  if(team){
@@ -233,14 +233,86 @@ window.mountUnifiedTasks=function({active,request,load,role,plannerTasks=false,u
      button(foot,"Next ›",()=>go(p+1)).disabled=p===last;
    }
  }
+ function technicianOrder(box,t,h){
+   const j=t.job,bd=j.kind==="BD";
+   if(j.instructions)put(box,"p",j.instructions,"ux-instructions");
+   if(h)return;
+   if(bd&&j.started)put(box,"p","Έναρξη βλάβης · "+new Date(j.started).toLocaleString("el-GR"));
+   const actions=put(box,"div","","ux-flex");
+   button(actions,"Print Work Order",()=>{
+     if(!valid())return;
+     const w=window.open("","_blank");
+     if(!w)return alert("Επίτρεψε τα αναδυόμενα παράθυρα για εκτύπωση.");
+     w.opener=null;
+     w.document.title="astir-cmms_"+t.ref+"Report";
+     const sheet=w.document.body;
+     sheet.style.cssText="font:12pt/1.5 Segoe UI,sans-serif;color:#142d46;overflow-wrap:anywhere;white-space:pre-wrap";
+     put(sheet,"strong",join("ASTIR CMMS","Utilities",t.ref));
+     for(const el of box.querySelectorAll(":scope > h3,:scope > p"))put(sheet,el.localName,el.textContent);
+     put(sheet,"hr");put(sheet,"p","Χρόνος εργασίας ____________________");
+     put(sheet,"p","Παρατηρήσεις\n\n\n\nΥπογραφή ____________________");
+     w.onafterprint=()=>w.close();w.print();
+   });
+   if(!j.execution){
+     if(bd)put(box,"p","Η ολοκλήρωση απαιτεί βλάβη σε εξέλιξη.");
+     return;
+   }
+   const form=put(box,"form","","ux-execution");
+   const input=(title,kind)=>{
+     const label=put(form,"label",title),field=put(label,"input");
+     field.type=kind;field.required=true;return field;
+   };
+   let start,end,actual;
+   if(bd){
+     start=input("Έναρξη εργασίας","datetime-local");end=input("Λήξη εργασίας","datetime-local");
+     const local=d=>date(d)+"T"+d.toTimeString().slice(0,5);
+     if(j.started)start.min=local(new Date(Math.ceil(Date.parse(j.started)/60000)*60000));
+     end.value=local(new Date());
+   }else{
+     actual=input("Πραγματικός χρόνος (λεπτά)","number");actual.min=1;actual.max=99999;
+   }
+   const notes=put(put(form,"label","Σχόλια εκτέλεσης"+(bd?" *":"")),"textarea");
+   notes.maxLength=bd?1000:1500;notes.required=bd;
+   const message=put(form,"div");message.setAttribute("role","alert");
+   const submit=put(form,"button","✓ Done","ux-primary");submit.type="submit";
+   form.onsubmit=async e=>{
+     e.preventDefault();
+     if(!valid()||submit.disabled)return;
+     const payload={...j.execution,op:"DONE"};
+     if(bd){
+       const a=new Date(start.value),b=new Date(end.value);
+       if(!notes.value.trim()||!(a<b&&b<=new Date())||b-a>9999*60000){
+         message.textContent="Έλεγξε ώρες και σχόλια. Η λήξη πρέπει να είναι μετά την έναρξη και μέχρι τώρα.";return;
+       }
+       Object.assign(payload,{workStart:a.toISOString(),workEnd:b.toISOString(),note:notes.value.trim()});
+     }else Object.assign(payload,{actual:Number(actual.value),comment:notes.value.trim()});
+     if(!confirm("Ολοκλήρωση εργασίας "+t.ref+";"))return;
+     submit.disabled=true;message.textContent="Αποθήκευση…";
+     try{
+       await request(j.system_code,j.code,payload,AbortSignal.timeout(15000),{breakdowns:bd});
+       if(!valid())return;
+       if(form.isConnected&&info.open)info.close();
+       refreshAfterWrite();
+     }catch(err){
+       if(!valid())return;
+       const errors={workWindow:"Οι ώρες πρέπει να είναι μέσα στο διάστημα της βλάβης.",
+         workOverlap:"Υπάρχει επικάλυψη με άλλη εργασία.",workBusy:"Δοκίμασε ξανά σε λίγο."};
+       message.textContent=errors[err.reason]||(err.status===409?"Η εργασία άλλαξε. Κλείσε το παράθυρο και πάτησε Ανανέωση.":
+         "Δεν επιβεβαιώθηκε η ολοκλήρωση. Έλεγξε το History και ανανέωσε τη λίστα.");
+       submit.disabled=!errors[err.reason];
+     }
+   };
+ }
  function view(t,h){
    if(!valid())return;
    if(t.job&&team&&!planner){
-     const box=showInfo(join(t.ref,"Utilities · Μόνο ανάγνωση"));
+     const own=role==="technician"&&technicianDone;
+     const box=showInfo(join(t.ref,own?"Utilities":"Utilities · Μόνο ανάγνωση"));
      put(box,"h3",t.title);
      put(box,"p",join(t.asset,t.loc,t.unit));
      put(box,"p",join(t.kind,t.status,fmt(t.date),t.minutes!=null?t.minutes+" min":""));
      put(box,"p",join(h?"Εκτέλεση":"Ανάθεση",...t.people));
+     if(own)technicianOrder(box,t,h);
      return;
    }
    if(t.job)return openUtility(t,h);

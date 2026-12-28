@@ -573,9 +573,10 @@ function createUtilitiesPanel(load, loadAssets, saveSystem, saveMapping, profile
           return response.json();
     };
     if(team){
-      if(session.unified&&(session.readOnly||session.plannerTasks)){
+      if(session.unified&&(session.readOnly||session.plannerTasks||session.technicianDone)){
         workspace=window.mountUnifiedTasks?.({active,role:session.role,load:readWorkspace,unifiedDefault:session.unifiedDefault,
-          plannerTasks:session.plannerTasks,request:session.plannerTasks?request:undefined});
+          plannerTasks:session.plannerTasks,technicianDone:session.technicianDone,
+          request:session.plannerTasks||session.technicianDone?request:undefined});
       }
       return;
     }
@@ -596,8 +597,9 @@ function createUtilitiesPanel(load, loadAssets, saveSystem, saveMapping, profile
     login(data) {
       clear();
       const plannerTasks=data.role==="planner"&&data.utilitiesPlannerTasks===true;
-      if (!data.utilitiesToken || (data.role!=="admin"&&!plannerTasks&&data.utilitiesReadOnly!==true)) return;
-      const session = {role:data.role, plannerTasks, readOnly:data.utilitiesReadOnly===true, token:data.utilitiesToken,
+      const technicianDone=data.role==="technician"&&data.utilitiesTechnicianDone===true;
+      if (!data.utilitiesToken || (data.role!=="admin"&&!plannerTasks&&!technicianDone&&data.utilitiesReadOnly!==true)) return;
+      const session = {role:data.role, plannerTasks, technicianDone, readOnly:data.utilitiesReadOnly===true, token:data.utilitiesToken,
         id:String(data.technician_id), unified:data.unifiedTasks===true, unifiedDefault:data.unifiedDefault===true};
       try { sessionStorage.setItem(key,JSON.stringify(session)); } catch {}
       show(session);

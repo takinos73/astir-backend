@@ -1,4 +1,4 @@
-import {workspaceSQL,workspaceCountSQL,assignedCountSQL,historyBounds} from "./workspace.js";
+import {workspaceSQL,workspaceCountSQL,assignedCountSQL,assignedDoneSQL,historyBounds} from "./workspace.js";
 import {breakdownSQL,saveBreakdownSQL,validBreakdown,impactTotals} from "./breakdowns.js";
 import { randomBytes } from "node:crypto";
 import {preventiveSQL,savePreventiveSQL,validPreventive} from "./preventive.js";
@@ -120,6 +120,7 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
   const defaultRoles=new Set((env.UTILITIES_UNIFIED_DEFAULT_ROLES||"")
     .split(",").map(value=>value.trim().toLowerCase()));
   const plannerWrites=teamRead && env.UTILITIES_PLANNER_TASK_WRITES==="true";
+  const technicianDone=teamRead && env.UTILITIES_TECHNICIAN_DONE==="true";
   const workspaceRoute="/api/utilities/workspace";
   if(unified)app.get(workspaceRoute,handle);
   const plannedRoute=route+"/:code/assets/:asset/planned";
@@ -181,12 +182,14 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
       // Only the existing task operations can be delegated. Inventory and
       // breakdown lifecycle actions remain Admin-only.
       const planner=session.role==="planner"&&plannerWrites;
+      const technician=session.role==="technician"&&technicianDone;
       if(session.role!=="admin"){
         const workspaceRead=teamRead&&req.method==="GET"&&req.route.path===workspaceRoute;
         const taskRead=planner&&req.method==="GET"&&(orders||maintenance||incident&&req.query.history!=="2");
         const ops=orders?["EDIT","DONE","UNDO"]:maintenance?["DONE","UNDO"]:incident?["DONE"]:[];
         const taskWrite=planner&&req.method==="POST"&&ops.includes(req.body?.op);
-        if(!workspaceRead&&!taskRead&&!taskWrite)return res.sendStatus(403);
+        const ownDone=technician&&req.method==="POST"&&(orders||incident)&&req.body?.op==="DONE";
+        if(!workspaceRead&&!taskRead&&!taskWrite&&!ownDone)return res.sendStatus(403);
       }
       if (req.method === "POST" || req.method === "PATCH") {
         const mapped = req.method === "POST" && code !== undefined && !asset;
@@ -194,8 +197,15 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
         const managed = styled || (mapped && ["EDIT","ARCHIVE","RESTORE"].includes(req.body?.op));
         let values;
         if(orders||maintenance||incident){
-          const p=req.body;
+          if(technician&&Object.hasOwn(req.body,"person"))return res.sendStatus(403);
+          const p=technician&&orders?{...req.body,person:Number(session.id)}:req.body;
           if(!req.is("application/json")||!(incident?validBreakdown(p):maintenance?validPreventive(p):validOrder(p)))return res.status(400).json({error:"Invalid order"});
+          if(technician){
+            stage="assignment_check";
+            const match=await (await getReader()).query(assignedDoneSQL,
+              [session.id,code,asset,incident?"BD":"Planned",p.id,p.revision,p.version,p.index??null]);
+            if(!match.rows.length)return res.status(409).json({error:"assignment"});
+          }
           const name=p.person?(await roster(identityPool,p.person))[0]?.name:null;
           if(p.person&&!name)return res.status(400).json({error:"technician"});
           values=[code,asset,{...p,name},"technician:"+session.id];
@@ -267,7 +277,10 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
         // Team detail is built from these fields only, never from an asset's full task list.
         if(session.role!=="admin"&&!planner){
           const visible=rows.map(({system_code,system,code,name,location_name,serial_number,area_name,
-            kind,number,title,people,minutes,finished,due,started,cycle,completed,total})=>({
+            kind,number,title,people,minutes,finished,due,started,cycle,completed,total,
+            id,revision,version,task_index,instructions})=>({
+            ...(technician?{instructions}:{}),
+            ...(technician&&history!=="1"&&version?{execution:{id,revision,version,...(kind==="BD"?{index:task_index}:{})}}:{}),
             system_code,system,code,name,location_name,serial_number,area_name,
             kind,number,title,people,minutes,finished,due,started,cycle,completed,total
           }));
@@ -381,7 +394,8 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
       sessions.set(token, { id, role, expiry: now + TTL });
       return {
         utilitiesToken:token,
-        ...(role==="planner"&&plannerWrites?{utilitiesPlannerTasks:true}:role!=="admin"?{utilitiesReadOnly:true}:{}),
+        ...(role==="planner"&&plannerWrites?{utilitiesPlannerTasks:true}:
+          role==="technician"&&technicianDone?{utilitiesTechnicianDone:true}:role!=="admin"?{utilitiesReadOnly:true}:{}),
         ...(unified?{unifiedTasks:true,unifiedDefault:defaultRoles.has(role)}:{})
       };
     }

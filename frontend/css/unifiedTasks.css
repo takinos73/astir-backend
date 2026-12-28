@@ -54,6 +54,10 @@ body[data-workspace-theme="modern"] #unified-tasks .ux-asset[data-source="Utilit
 #unified-tasks dialog{padding:0;max-width:95vw;width:1450px;max-height:91vh;margin:auto;background:var(--ux-bg);color:var(--ux-text);border:1px solid var(--ux-edge);border-radius:15px}
 #unified-tasks dialog::backdrop{background:#071527ad}
 #unified-tasks #ux-info{width:630px}
+#unified-tasks .ux-execution{display:grid;gap:12px;border-top:1px solid var(--ux-edge);padding-top:16px;margin-top:16px}
+#unified-tasks .ux-execution label{display:grid;gap:6px;min-width:0;font-weight:600}
+#unified-tasks .ux-execution textarea{width:100%;min-height:76px;padding:10px;font:inherit;color:var(--ux-text);background:var(--ux-card);border:1px solid var(--ux-edge);border-radius:8px;resize:vertical}
+#unified-tasks .ux-instructions{white-space:pre-wrap;overflow-wrap:anywhere}
 #unified-tasks .ux-pad{padding:18px}
 #unified-tasks .ux-cap{background:#112e50;color:white;font-size:20px;padding:14px 20px}
 #unified-tasks #ux-summary{margin-top:12px}

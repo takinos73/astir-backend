@@ -13,7 +13,8 @@ module.exports=async({db,asRole,system,child,zone,revision,areaRevision})=>{
    return q.text.includes("id::int AS id")?{rows:[{id:7,name:"Local technician"}]}:{rowCount:1};
  }},{UTILITIES_TEAM_READ:"true",UTILITIES_PLANNER_TASK_WRITES:"true",UTILITIES_UNIFIED_TASKS:"true",UTILITIES_UNIFIED_DEFAULT_ROLES:"admin,planner,technician",UTILITIES_ENABLED:"true",UTILITIES_DATABASE_URL:conn,UTILITIES_WRITER_DATABASE_URL:conn.replace("_reader","_writer"),
    UTILITIES_SYSTEM_WRITES:"true",UTILITIES_MAPPING_ENABLED:"true",UTILITIES_INVENTORY_ENABLED:"true",
-   UTILITIES_PROFILES_ENABLED:"true",UTILITIES_PLANNED_ENABLED:"true",UTILITIES_PREVENTIVE_ENABLED:"true",UTILITIES_BREAKDOWNS_ENABLED:"true"},
+   UTILITIES_PROFILES_ENABLED:"true",UTILITIES_PLANNED_ENABLED:"true",UTILITIES_PREVENTIVE_ENABLED:"true",UTILITIES_BREAKDOWNS_ENABLED:"true",
+   UTILITIES_TECHNICIAN_DONE:"true"},
    async config=>({on(){},async query(sql,args){await asRole(config.user);return db.query(sql,args)}}));
  const periods=[];
  app.get("/executions",(req,res)=>{
@@ -351,6 +352,41 @@ module.exports=async({db,asRole,system,child,zone,revision,areaRevision})=>{
      document.getElementById("addTaskBtn").onclick=()=>window.created=true;
    });
    for(const [role,id] of [["admin",42],["planner",8],["technician",7]]){
+     if(role==="technician"){
+       const adminToken=api.issue(42,"admin").utilitiesToken;
+       const tech=api.issue(7,"technician").utilitiesToken,other=api.issue(8,"technician").utilitiesToken;
+       const post=async(token,body,path="breakdowns")=>(await fetch(origin+"/api/utilities/systems/"+system+"/assets/"+zone+"/"+path,{
+         method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify(body)
+       })).status;
+       const key={id:require("node:crypto").randomUUID(),revision:areaRevision};
+       const at=new Date(Date.now()-3600000).toISOString();
+       for(const action of [{op:"CREATE",title:"Test assignment",description:"",at},{op:"START",version:1},
+           {op:"ASSIGN",version:2,person:7,title:"Assigned repair"}]){
+         assert.equal(await post(adminToken,{...key,...action}),200);
+       }
+       const done={...key,op:"DONE",version:3,index:0,note:"Repair completed",workStart:at,workEnd:new Date(Date.parse(at)+600000).toISOString()};
+       assert.equal(await post(other,done),409);
+       assert.equal(await post(tech,{...done,index:1}),409);
+       assert.equal(await post(tech,{...done,op:"VERIFY"}),403);
+       assert.equal(await post(tech,done),200);
+       assert.equal(await post(tech,done),409);
+       const list=async()=> (await (await fetch(origin+"/api/utilities/workspace?history=0",{headers:{Authorization:"Bearer "+tech}})).json()).rows;
+       const planned=(await list()).find(j=>j.kind==="Planned");
+       const body={...planned.execution,op:"DONE",actual:15,comment:"Test"};
+       const submit=async(token,data)=>(await fetch(origin+"/api/utilities/systems/"+planned.system_code+"/assets/"+planned.code+"/planned",{
+         method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify(data)
+       })).status;
+       assert.equal(await submit(other,body),409);
+       assert.equal(await submit(tech,{...body,person:8}),403);
+       assert.equal(await submit(tech,{...body,version:body.version+1}),409);
+       assert.equal(await submit(tech,{...body,op:"UNDO"}),403);
+       const edit={...planned.execution,op:"EDIT",person:null,title:planned.title,notes:"",minutes:15,due:planned.due};
+       assert.equal(await submit(adminToken,edit),200);
+       assert.equal(await submit(tech,body),409);
+       assert.ok(!(await list()).some(j=>j.kind==="Planned"&&j.number===planned.number));
+       assert.equal(await submit(adminToken,{...edit,person:7,version:edit.version+1}),200);
+       assert.equal(await submit(tech,body),409);
+     }
      await page.evaluate(({role,id,session})=>{
        document.getElementById("tab-tasks").style.display="none";
        document.body.dataset.workspaceTheme=role==="planner"?"classic":"modern";
@@ -405,12 +441,35 @@ module.exports=async({db,asRole,system,child,zone,revision,areaRevision})=>{
      }else{
        await click("#ux-results .ux-actions button");
        await wait("#ux-info[open]");
-       assert.equal(await page.$("#utility-panel,#ux-content button"),null);
+       assert.equal(await page.$("#utility-panel,.ux-execution"),null);
        await click("#ux-dismiss");
+       await click("#ux-types button:nth-child(2)");
+       await click("#ux-results .ux-actions button");
+       await wait(".ux-execution");
+       await click("#ux-content button");
+       assert.match(await page.evaluate(()=>window.printed),/U-WO-/);
+       await page.type(".ux-execution input","19");
+       await page.type(".ux-execution textarea","Technician completed");
+       page.once("dialog",dialog=>dialog.accept());
+       await click(".ux-execution button");
+       await page.waitForFunction(()=>!document.querySelector("#ux-info").open&&!document.querySelector("#ux-status").textContent,{timeout:4000});
+       assert.doesNotMatch(await page.$eval("#ux-results",n=>n.textContent),/Filter/);
      }
      await click("#ux-stats button:last-child");
      await page.waitForFunction(()=>!document.querySelector("#ux-hStatus").textContent,{timeout:4000});
      assert.equal(await page.$eval("#ux-hResults",n=>n.textContent.includes("Network log")),role==="planner");
+     if(role==="technician"){
+       const history=await page.$eval("#ux-hResults",n=>n.textContent);
+       assert.match(history,/Assigned repair/);
+       assert.match(history,/Filter/);
+       await asRole("astir_infra_inspector");
+       const audit=await db.query(`SELECT actor_ref FROM infrastructure.audit_events
+         WHERE entity_type='planned_tasks' AND changes->>'op'='DONE'
+         AND changes->'after'->>'comment'='Technician completed'
+         AND changes->'after'->>'performed_by'='7' AND changes->'after'->>'actual'='19'`);
+       assert.deepEqual(audit.rows,[{actor_ref:"technician:7"}]);
+       console.log("PASS assigned DONE, reassignment, stale writes, history and audit identity");
+     }
      await click("#ux-close");
      if(role==="technician"){
        await page.evaluate(()=>window.fetch=async()=>new Response(null,{status:401}));
