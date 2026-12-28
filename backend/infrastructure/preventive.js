@@ -16,6 +16,8 @@ export const preventiveSQL=`
   ORDER BY closed_at DESC,due,number,cycle LIMIT 10 OFFSET $4
  )
  SELECT revision,to_char(now() AT TIME ZONE 'Europe/Athens','YYYY-MM-DD') AS today,
+  EXISTS(SELECT FROM pg_attribute WHERE attrelid='infrastructure.preventive_visits'::regclass
+    AND attname='completion_day' AND NOT attisdropped) AS "ppFromCompletion",
   EXISTS(SELECT FROM pg_attribute WHERE attrelid='infrastructure.utility_preventive'::regclass
     AND attname='frequency_hours' AND NOT attisdropped) AS "supportsHours",
   count(*) FILTER(WHERE kind='PP')::int AS "PP",count(*) FILTER(WHERE kind='PM')::int AS "PM",

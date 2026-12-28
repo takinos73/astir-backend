@@ -29,4 +29,5 @@ ${after}
 ) AS results ORDER BY check_name;`);
  output('082_equipment_history.down.sql',bundle(false,{title:'After disabling history, remove only its lookup view',rotated:true,pre:after,after:previous,
    sql:'DROP VIEW infrastructure.utility_history_links RESTRICT;'}));
+ return require('./pp-completion.cjs')({bundle,output,previous:after});
 };

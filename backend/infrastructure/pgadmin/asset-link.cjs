@@ -124,5 +124,11 @@ DO $undo$ BEGIN
  FROM ${table} m;
 END $undo$;
 DROP TABLE ${table} RESTRICT;`}));
- require('./air-station.cjs')({bundle,output,previous:after});
+ const current=require('./air-station.cjs')({bundle,output,previous:after});
+ const pilot={};
+ require('./pilot-preview.cjs')({source,destination,match,table,output(file,text){
+   output(file,text);
+   pilot[file.includes('preview')?'preview':'target']=text.trim().replace(/;$/,'');
+ }});
+ require('./pilot-cutover.cjs')({bundle,output,previous:current,id,...pilot});
 };

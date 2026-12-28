@@ -6,7 +6,10 @@ window.utilityPreventive=function({d,body,row,item,put,button,request,readOnly,p
   const days=hours=>Math.round(hours*7/120);
   const frequency=p=>p.frequency_hours?p.frequency_hours+" h · "+days(p.frequency_hours)+" ημ.":
     p.months===1?"Κάθε μήνα":p.months===12?"Κάθε έτος":"Κάθε "+p.months+" μήνες";
-  const next=p=>p.next_due?date(p.next_due):"+"+days(p.frequency_hours)+" ημ. από "+(p.kind==="PM"?"το Done":"το κλείσιμο");
+  const next=p=>p.next_due?date(p.next_due):p.months?
+    "+"+p.months+(p.months===1?" μήνας":" μήνες")+" από την τελευταία εκτέλεση":
+    "+"+days(p.frequency_hours)+" ημ. από "+(p.kind==="PM"?"το Done":"το κλείσιμο");
+  const detail=t=>[t.section,t.unit,t.start&&t.start.slice(0,5)+" – "+t.end.slice(0,5)].filter(Boolean).join(" · ");
   const stamp=s=>new Date(s).toLocaleString("el-GR",{timeZone:"Europe/Athens",dateStyle:"short",timeStyle:"short"});
   const code=p=>"U-"+p.kind+"-"+String(p.number).padStart(3,"0");
   const total=(p,actual=false)=>p.steps.reduce((n,t)=>n+(actual?t.log?.minutes||0:t.minutes),0);
@@ -31,6 +34,7 @@ window.utilityPreventive=function({d,body,row,item,put,button,request,readOnly,p
       const box=line("div","");
       box.style.cssText="border-top:1px solid #bacde5;padding:12px 0;break-inside:avoid;white-space:pre-wrap";
       put(box,"b",(i+1)+". "+t.title);
+      if(detail(t))put(box,"div",detail(t));
       put(box,"div",[t.log.name,stamp(t.log.at),t.log.minutes+" min"].join(" · "));
       if(t.log.note)put(box,"div",t.log.note);
     }
@@ -78,6 +82,7 @@ window.utilityPreventive=function({d,body,row,item,put,button,request,readOnly,p
         hint.textContent=hours?"120 ώρες = 1 εβδομάδα. "+(interval.validity.valid?
           (days(n)===0?"Προσοχή, η επόμενη προθεσμία πέφτει την ίδια ημέρα.":
             "Επόμενος κύκλος σε "+days(n)+" ημέρες από "+(single?"το Done.":"το κλείσιμο του πακέτου.")):""):
+          !single&&data.ppFromCompletion?"Ο επόμενος κύκλος υπολογίζεται από την τελευταία εκτέλεση του πακέτου.":
           "Σταθερός κύκλος από την πρώτη ημερομηνία. 6 μήνες = εξάμηνο · 12 μήνες = έτος.";
       };
       unit.onchange=()=>{
@@ -182,6 +187,7 @@ window.utilityPreventive=function({d,body,row,item,put,button,request,readOnly,p
       const line=node(panel,"pm-line"),done=!!t.log;
       node(line,"pm-num"+(done?" pm-ok":""),done?"✓":String(i+1));
       const text=node(line,"");put(text,"b",t.title);
+      if(detail(t))node(text,"up-label",detail(t));
       if(done)node(text,"up-label",[t.log.name,stamp(t.log.at),t.log.note].filter(Boolean).join(" · "));
       node(line,"up-label",(done?"Διάρκεια "+t.log.minutes:"Εκτίμηση "+t.minutes)+" min");
       if(!closed&&(!readOnly||plannerTasks))button(line,done?"↶ Undo":"✓ Done",()=>editor(data,done?"UNDO":"DONE",p,i),done?"pm-undo":"pm-ok pm-done");

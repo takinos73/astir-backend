@@ -105,5 +105,5 @@ BEGIN
  END LOOP;
  IF n<>4 THEN RAISE EXCEPTION 'Expected four untouched links'; END IF;
 END $air$;`));
- require('./equipment-history.cjs')({bundle,output,previous});
+ return require('./equipment-history.cjs')({bundle,output,previous});
 };
