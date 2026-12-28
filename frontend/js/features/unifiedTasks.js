@@ -405,18 +405,118 @@ window.mountUnifiedTasks=function({active,request,load,role,plannerTasks=false,u
    hSource=source;hPage=0;clearDates(true);
    $("hSearch").value=$("tech").value=$("hType").value="";$("days").value=all?"all":"7";readHistory();
  }
- function report(h){
-   const rows=h?executed:current;
+ function printSchedule(){
+   if(!valid())return;
+   if(manual||(source!=="Production"&&(controller||completed===null))||
+      (source!=="Utilities"&&$("status").textContent.includes("Αποτυχία ανανέωσης Production")))
+     return alert("Η λίστα δεν είναι έτοιμη για εκτύπωση. Περίμενε ή πάτησε Ανανέωση.");
+   if(!current.length)return alert("Δεν υπάρχουν εργασίες για τα επιλεγμένα φίλτρα.");
+   const w=window.open("","_blank");
+   if(!w)return alert("Επίτρεψε τα αναδυόμενα παράθυρα για εκτύπωση.");
+   w.opener=null;
+   const doc=w.document;
+   doc.title="astir-cmms_TasksReport";
+   doc.documentElement.lang="el";
+   put(doc.head,"style",`
+     @page{size:A4 portrait;margin:13mm 11mm;@bottom-right{content:"ASTIR CMMS   /   " counter(page) " – " counter(pages);font:8pt Arial;color:#475569}}
+     body{margin:0;color:#122d48;font:9pt/1.35 "Segoe UI",Arial,sans-serif;overflow-wrap:anywhere}
+     header,h2,footer{display:flex;justify-content:space-between;align-items:center;gap:4mm}
+     header{border-bottom:2pt solid #13569a;padding-bottom:2mm;font-size:10pt}
+     h1{font-size:17pt;margin:3mm 0 1mm}p{margin:1mm 0}
+     h2{border-left:4pt solid #1261b5;padding:1.6mm 2mm;background:#eef5fc;font-size:11pt;margin:5mm 0 0;break-after:avoid}
+     h2 span{font-size:9pt;white-space:nowrap}
+     section+section{break-before:page}
+     table{width:100%;border-collapse:collapse;table-layout:fixed;margin:3mm 0}
+     thead{display:table-header-group;break-inside:avoid;break-after:avoid}
+     tr,footer{break-inside:avoid}th,td{font:8pt/1.26 "Segoe UI",Arial,sans-serif;padding:1.4mm 1mm;border:.6pt solid #9aafc1}
+     th{font-weight:700;color:#254565;background:#edf3f9}
+     td:nth-child(n+5){text-align:center}
+     .machine{font-size:10pt;text-align:left;background:white;border:none;color:#102f50;padding:1mm 0}
+     small{display:block;color:#405976;font-size:7.5pt;margin-top:.5mm}
+     .subtotal{break-before:avoid;border-top:1.3pt solid #254565;padding-top:1mm;text-align:right;font-weight:700}
+     .red{color:#ae1631}.amber{color:#904600}.blue{color:#114fa8}
+     i{display:block;margin:auto;width:4mm;height:4mm;border:1pt solid #536b84;border-radius:.6mm}
+     footer{margin-top:5mm;padding-top:2mm}footer span{flex:1;border-bottom:.7pt solid #879bb0;padding-bottom:7mm}
+   `);
+   const body=doc.body,today=day(0);
+   const period=range?range.map(fmt).join(" – "):quick==="This Week"?fmt(today)+" – "+fmt(day(7)):
+     quick==="Today"?"Σήμερα":quick==="Overdue"?"Εκπρόθεσμες":"Όλες οι ημερομηνίες";
+   const filters=[source==="All"?"Production & Utilities":source,"Περίοδος: "+period,type];
+   if(!$("target").value)filters.push("All machines / areas");
+   for(const id of ["group","target","assignee"])if($(id).value)filters.push($(id).selectedOptions[0].textContent);
+   if($("search").value.trim())filters.push("Αναζήτηση «"+$("search").value.trim()+"»");
+   const summary=rows=>{
+     const mins=rows.reduce((sum,t)=>sum+(Number(t.minutes)||0),0);
+     return rows.length+" εργ. · Εκτίμηση "+(mins?Math.floor(mins/60)+" h "+mins%60+" min":"—");
+   };
+   // Group the full filtered result, preserving priority within each machine.
+   const groups=new Map();
+   for(const t of current){
+     if(!groups.has(t.groupKey))groups.set(t.groupKey,{rows:[],machines:new Map()});
+     const {rows,machines}=groups.get(t.groupKey);
+     rows.push(t);
+     if(!machines.has(t.key))machines.set(t.key,[]);
+     machines.get(t.key).push(t);
+   }
+   const stamp=fmt(today)+" · "+new Date().toLocaleTimeString("el-GR",{hour:"2-digit",minute:"2-digit",hour12:false});
+   const total=summary(current);
+   for(const {rows,machines} of groups.values()){
+     const block=put(body,"section"),head=put(block,"header");
+     put(head,"strong","ASTIR CMMS");
+     put(head,"span",stamp);
+     put(block,"h1","Maintenance Tasks Schedule");
+     put(block,"p",join(...filters));
+     put(block,"strong","Σύνολο επιλογής · "+total);
+     const group=put(block,"h2");
+     const scope=rows[0].record?"LINE":"SYSTEM";
+     put(group,"b",scope+": "+(rows[0].group||"—"));
+     put(group,"span",rows[0].source);
+     for(const tasks of machines.values()){
+       const first=tasks[0],table=put(block,"table"),cols=put(table,"colgroup");
+       for(const width of [14,12,23,15,10,12,9,5])put(cols,"col").style.width=width+"%";
+       const thead=put(table,"thead");
+       const location=first.record?first.record.serial_number&&"SN "+first.record.serial_number:first.loc;
+       put(put(thead,"tr"),"th",join(first.asset,location),"machine").colSpan=8;
+       const labels=put(thead,"tr");
+       const position=first.record?["Section","Unit"]:["Location","Area"];
+       for(const label of [...position,"Task","Type","Status","Due Date","Est. Duration","✓"])put(labels,"th",label);
+       const tbody=put(table,"tbody");
+       for(const t of tasks){
+         const row=put(tbody,"tr");
+         put(row,"td",t.record?.section||t.job?.location_name||"—");
+         put(row,"td",t.record?.unit||t.job?.area_name||"—");
+         const task=put(row,"td");
+         put(task,"strong",t.title);
+         put(task,"small",join(t.ref,t.job?.cycle&&"Κύκλος "+t.job.cycle,...t.people));
+         const kind=put(row,"td");
+         if(t.record?.type&&t.record.type!==t.kind)put(kind,"div",t.record.type);
+         put(kind,"b",t.kind,tone(t.kind));
+         const state=late(t)?"Overdue":t.date===today?"Today":t.date&&t.date<=day(7)?"Due soon":"";
+         const status=put(row,"td",state||t.status||"Planned",late(t)?"red":"");
+         if(state&&t.status&&!["Planned","Scheduled",state].includes(t.status))put(status,"small",t.status);
+         put(row,"td",fmt(t.date));
+         put(row,"td",Number(t.minutes)>0?t.minutes+" min":"—");
+         put(put(row,"td"),"i");
+       }
+     }
+     put(block,"div","Σύνολο "+scope+" · "+summary(rows),"subtotal");
+     const foot=put(block,"footer");
+     for(const label of ["Τεχνικός","Πραγματικός χρόνος","Υπογραφή"])put(foot,"span",label);
+   }
+   w.onafterprint=()=>w.close();w.print();
+ }
+ function printHistory(){
+   const rows=executed;
    if(!rows.length)return;
    const w=window.open("","_blank");
    if(!w)return;
    w.opener=null;
-   w.document.title="astir-cmms_"+(h?"ExecutedTasks":"Tasks")+"Report";
+   w.document.title="astir-cmms_ExecutedTasksReport";
    const target=w.document.body;
    target.style.cssText="font:13px/1.5 Segoe UI,sans-serif;color:#142d46;overflow-wrap:anywhere";
-   put(target,"h2","ASTIR CMMS · "+(h?"Executed Tasks":"Maintenance Tasks")+" · "+(h?hSource:source));
+   put(target,"h2","ASTIR CMMS · Executed Tasks · "+hSource);
    put(target,"p",fmt(day(0))+" · "+rows.length+" εγγραφές");
-   put(target,"b",$(h?"hStatus":"status").textContent);
+   put(target,"b",$("hStatus").textContent);
    for(const t of rows){
      const line=put(target,"div");line.style.cssText="padding:10px 0;border-bottom:1px solid #ccc;break-inside:avoid";
      put(line,"b",join(t.source,t.ref,t.asset,t.loc,t.title));
@@ -470,8 +570,8 @@ window.mountUnifiedTasks=function({active,request,load,role,plannerTasks=false,u
  $("dismiss").onclick=()=>info.close();
  past.onclose=()=>{if(!past.open){hController?.abort();hPick?.close()}};
  $("hRefresh").onclick=readHistory;
- $("print").onclick=()=>report(false);
- $("hPrint").onclick=()=>report(true);
+ $("print").onclick=printSchedule;
+ $("hPrint").onclick=printHistory;
  $("reset").onclick=()=>reset();
  $("hReset").onclick=()=>resetHistory();
  $("clear").onclick=()=>{clearDates(false);quick="All";page=0;render()};

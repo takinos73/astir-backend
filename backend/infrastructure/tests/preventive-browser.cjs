@@ -101,7 +101,10 @@ module.exports=async({db,asRole,system,child,zone,revision,areaRevision})=>{
    await click(".pm-close:not([disabled])");await submit();
    assert.equal(await page.$eval(".pm-title",e=>e.textContent),"Quarterly <air>");
    await page.evaluate(()=>{
-     window.open=()=>({document:document.implementation.createHTMLDocument(),print(){window.printed=this.document.body.textContent}});
+     window.open=()=>({document:document.implementation.createHTMLDocument(),print(){
+       window.printed=this.document.body.textContent;
+       if(this.document.title==="astir-cmms_TasksReport")window.scheduleHTML=this.document.documentElement.outerHTML;
+     }});
    });
    await click(".pm-print");
    assert.match(await page.evaluate(()=>window.printed),/Local technician/);
@@ -233,6 +236,35 @@ module.exports=async({db,asRole,system,child,zone,revision,areaRevision})=>{
    await page.select("#ux-assignee","unknown");
    assert.equal(await page.$eval("#ux-stats b",e=>e.textContent),"1");
    await page.select("#ux-assignee","");
+   await page.evaluate(()=>{
+     const tasks=window.state.tasksData;
+     window.state.tasksData=tasks.concat(Array.from({length:23},(_,i)=>({
+       ...tasks[0],id:100+i,task:"Inspection <test> "+i,duration_min:10,line_code:i===22?"F5":"F4",
+       section:"Compressor",unit:"Controller",type:"ΕΛΕΓΧΟΣ"
+     })));
+     document.querySelector("#tasksTable tbody").append(document.createElement("tr"));
+   });
+   await page.select("#ux-group","P:F4");
+   await page.type("#ux-search","Inspection");
+   await page.waitForFunction(()=>document.querySelector("#ux-stats b").textContent==="22",{timeout:4000});
+   await click("#ux-print");
+   const schedule=await page.evaluate(()=>window.printed);
+   assert.match(schedule,/Inspection <test> 21/);
+   assert.match(schedule,/3 h 40 min/);
+   assert.doesNotMatch(schedule,/Inspection <test> 22|Check A|Machine B/);
+   const sheet=await browser.newPage();
+   await sheet.setViewport({width:710,height:1000});
+   await sheet.setContent(await page.evaluate(()=>window.scheduleHTML));
+   assert.equal(await sheet.$$eval("tbody tr",rows=>rows.length),22);
+   assert.deepEqual(await sheet.$$eval("tbody tr:first-child td",cells=>cells.map(c=>c.textContent).slice(0,6)),
+     ["Compressor","Controller","Inspection <test> 0Task #100 · Test tech","ΕΛΕΓΧΟΣPlanned","Overdue","01/01/2020"]);
+   assert.match(schedule,/Σύνολο LINE · 22/);
+   assert.ok(await sheet.evaluate(()=>document.body.scrollWidth<=document.body.clientWidth));
+   const pdf=await sheet.pdf({format:"A4",preferCSSPageSize:true});
+   const pages=Buffer.from(pdf).toString("latin1").match(/\/Type\s*\/Page\b/g)?.length;
+   assert.ok(pages>=2);
+   await sheet.close();
+   console.log("PASS filtered schedule, literal text, total duration and A4 PDF pages",pages);
    await click("#ux-reset");
    await page.evaluate(()=>{
      window.state.tasksData=window.state.tasksData.slice(0,1);
@@ -285,6 +317,9 @@ module.exports=async({db,asRole,system,child,zone,revision,areaRevision})=>{
    assert.equal(await page.evaluate(()=>window.opened),12);
    await click("#ux-sources button:last-child");
    await click("#ux-types button:last-child");
+   await click("#ux-print");
+   assert.match(await page.evaluate(()=>window.printed),/U-PP-/);
+   assert.doesNotMatch(await page.evaluate(()=>window.printed),/Machine A|U-BD-/);
    await click("#ux-results .ux-actions button");
    await wait("#utility-panel .ux-focus");
    await click("#utility-panel header button");
