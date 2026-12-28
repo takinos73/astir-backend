@@ -1,6 +1,7 @@
 import {workspaceSQL,workspaceCountSQL,assignedCountSQL,assignedDoneSQL,historyBounds} from "./workspace.js";
 import {breakdownSQL,saveBreakdownSQL,validBreakdown,impactTotals} from "./breakdowns.js";
 import { randomBytes } from "node:crypto";
+import {linkSQL,productionHistorySQL,utilityHistorySQL,reliability} from "./equipmentHistory.js";
 import {preventiveSQL,savePreventiveSQL,validPreventive} from "./preventive.js";
 import {plannedSQL,savePlannedSQL,validOrder,roster} from "./planned.js";
 import {profileSQL,saveProfileSQL,validProfile} from "./profiles.js";
@@ -106,6 +107,7 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
   const planned = profiles && env.UTILITIES_PLANNED_ENABLED === "true";
   const breakdowns = profiles && env.UTILITIES_BREAKDOWNS_ENABLED === "true";
   const preventive = planned && env.UTILITIES_PREVENTIVE_ENABLED === "true";
+  const historyEnabled=preventive&&breakdowns&&env.UTILITIES_EQUIPMENT_HISTORY==="true";
   function getReader() {
     reader ??= makePool(config).then(pool => {
       pool.on("error", error => logFailure("reader_idle", error));
@@ -126,6 +128,8 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
   const plannedRoute=route+"/:code/assets/:asset/planned";
   const preventiveRoute=route+"/:code/assets/:asset/preventive";
   const breakdownRoute=route+"/:code/assets/:asset/breakdowns";
+  const historyRoute=route+"/:code/assets/:asset/equipment-history";
+  if(historyEnabled)app.get(historyRoute,handle);
   if(breakdowns){
     app.get(breakdownRoute,handle);
     app.post(breakdownRoute,handle);
@@ -169,7 +173,7 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
     const started = Date.now();
     let stage = "role_check";
     try {
-      // Only identity and the active technician roster use the CMMS pool.
+      // The CMMS pool handles identity, roster and linked Production history.
       const user = await identityPool.query({
         text: `SELECT 1 FROM public.technicians WHERE id=$1 AND active IS TRUE
           AND is_user IS TRUE AND lower(trim(role::text))=ANY($2::text[])`,
@@ -262,6 +266,20 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
       }
       stage = "reader_init";
       const pool = await getReader();
+      if(historyEnabled&&req.route.path===historyRoute){
+        if(session.role!=="admin")return res.sendStatus(403);
+        stage="history_link";
+        const {rows:[link]}=await pool.query(linkSQL,[code,asset]);
+        if(!link)return res.sendStatus(404);
+        stage="equipment_history";
+        const {rows:[production]}=await identityPool.query({text:productionHistorySQL,
+          values:[link.production_id,link.serial_number,link.production_model],query_timeout:5000});
+        if(!production)return res.status(409).json({error:"identity"});
+        const {rows:[utilities]}=await pool.query(utilityHistorySQL,[code,asset,link.revision,link.production_id]);
+        if(!utilities)return res.status(409).json({error:"identity"});
+        if(sessions.get(token)!==session||session.expiry<=Date.now())return res.sendStatus(401);
+        return res.json({production,utilities,revision:link.revision,kpi:reliability(production.faults||[])});
+      }
       if(unified && req.route.path===workspaceRoute){
         stage="workspace_read";
         const {history="0"}=req.query;
@@ -321,6 +339,12 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
         }
         if(asset){
           const {rows}=await pool.query(profileSQL,[code,asset]);
+          if(historyEnabled&&rows.length&&asset.startsWith("U-M-")){
+            try{
+              const {rows:[link]}=await pool.query(linkSQL,[code,asset]);
+              if(link&&link.revision===rows[0].revision)rows[0].equipmentHistory=true;
+            }catch(error){logFailure("history_link",error,started)}
+          }
           if(breakdowns&&rows.length)rows[0].breakdowns=true;
           if(planned&&rows.length)rows[0].planned=true;
           if(preventive&&rows.length)rows[0].preventive=true;

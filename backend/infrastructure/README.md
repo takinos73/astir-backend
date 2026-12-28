@@ -1,5 +1,32 @@
 # ASTIR CMMS · Infrastructure registry 001
 
+## 7.3 · Unified History
+
+Το ορόσημο έναρξης του νέου CMMS είναι η πλήρης μετάβαση AIR STATION και Φυσικού Αερίου.
+Στην 7.3 οι υφιστάμενες εργασίες και οι κύκλοι PM/PP συνεχίζονται στο Production.
+Δεν αντιγράφουμε ιστορικό και δεν δημιουργούμε δεύτερο πρόγραμμα. Το ID 28
+(πολλαπλά αεροφυλάκια) μένει εκτός μέχρι την ταυτοποίηση των δοχείων.
+
+1. Με πρόσφατο backup, στο pgAdmin / PROD NEW / astircmms τρέχουμε χωριστά από τον φάκελο pgadmin
+   το `077_asset_links.verify.sql` (40 OK), το `082_equipment_history.up.sql` μία φορά και
+   το `083_equipment_history.verify.sql` (41 OK). Σταματάμε σε REVIEW ή σφάλμα.
+2. Μετά την επαλήθευση κάνουμε deploy τον κώδικα και ενεργοποιούμε
+   `UTILITIES_EQUIPMENT_HISTORY=true` στο backend με τις υφιστάμενες λειτουργίες
+   profiles, planned, preventive και breakdowns ενεργές. Νέα σύνδεση ως Admin.
+3. Utilities → Compressed Air → Equipment → View → Unified History.
+   Ελέγχουμε τα U-M-001 έως U-M-005. Η αρχική απογραφή του U-M-001 είχε
+   18 εκτελέσεις, 3 βλάβες και 1 κλειστή επίσκεψη PP στο Production.
+   Τα σύνολα ανά καρτέλα περιλαμβάνουν και τις αντίστοιχες εγγραφές Utilities.
+   Τα KPI αφορούν μόνο το Production. Για τα συνημμένα της επίσκεψης εμφανίζεται το πλήθος.
+4. Για απόσυρση απενεργοποιούμε τη ρύθμιση και κάνουμε redeploy. Για πλήρη αναίρεση
+   της SQL στην έκδοση 7.3 εκτελούμε `082_equipment_history.down.sql` και μετά
+   `077_asset_links.verify.sql` (40 OK). Οι αντιστοιχίσεις διατηρούνται.
+
+Το GET `/api/utilities/systems/:code/assets/:asset/equipment-history` χρησιμοποιεί
+την προβολή `infrastructure.utility_history_links` μόνο για ενεργές αντιστοιχίσεις STAGED.
+Το Production ID προέρχεται από τον server. Η ανάγνωση του public γίνεται από τη σύνδεση
+CMMS αφού ελεγχθούν ο κωδικός, το μοντέλο και η μοναδικότητα του serial.
+
 ## 7.2 · Πιλοτική αντιστοίχιση DSDX 243
 
 Το στάδιο STAGED καταγράφει μόνο την ταυτότητα του εξοπλισμού. Το Production

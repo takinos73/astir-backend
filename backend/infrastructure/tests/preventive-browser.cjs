@@ -6,16 +6,26 @@ const path=require("node:path");
 const puppeteer=require("puppeteer-core");
 module.exports=async({db,asRole,system,child,zone,revision,areaRevision})=>{
  const {mountUtilities}=await import("../utilities.js");
+ const {linkSQL,productionHistorySQL,utilityHistorySQL}=await import("../equipmentHistory.js");
+ let linked=true;
  const app=express();
  app.use(express.json());
  const conn="postgres://astir_utilities_reader:mock@example.invalid/astircmms";
  const api=mountUtilities(app,{async query(q){
+   if(q.text===productionHistorySQL){
+     assert.deepEqual(q.values,[3,"1697","DSDX 243"]);
+     return {rows:[{id:3,work:[{title:"Production check",at:"2026-01-01"}],visits:[{id:10,title:"Annual",steps:5,files:1}]}]};
+   }
    return q.text.includes("id::int AS id")?{rows:[{id:7,name:"Local technician"}]}:{rowCount:1};
  }},{UTILITIES_TEAM_READ:"true",UTILITIES_PLANNER_TASK_WRITES:"true",UTILITIES_UNIFIED_TASKS:"true",UTILITIES_UNIFIED_DEFAULT_ROLES:"admin,planner,technician",UTILITIES_ENABLED:"true",UTILITIES_DATABASE_URL:conn,UTILITIES_WRITER_DATABASE_URL:conn.replace("_reader","_writer"),
    UTILITIES_SYSTEM_WRITES:"true",UTILITIES_MAPPING_ENABLED:"true",UTILITIES_INVENTORY_ENABLED:"true",
    UTILITIES_PROFILES_ENABLED:"true",UTILITIES_PLANNED_ENABLED:"true",UTILITIES_PREVENTIVE_ENABLED:"true",UTILITIES_BREAKDOWNS_ENABLED:"true",
-   UTILITIES_TECHNICIAN_DONE:"true"},
-   async config=>({on(){},async query(sql,args){await asRole(config.user);return db.query(sql,args)}}));
+   UTILITIES_TECHNICIAN_DONE:"true",UTILITIES_EQUIPMENT_HISTORY:"true"},
+   async config=>({on(){},async query(sql,args){
+     if(sql===linkSQL)return {rows:linked?[{production_id:3,serial_number:"1697",production_model:"DSDX 243",revision}]:[]};
+     if(sql===utilityHistorySQL)return {rows:[{work:[{title:"Local check",at:"2026-12-01",kind:"Planned"}]}]};
+     await asRole(config.user);return db.query(sql,args);
+   }}));
  const periods=[];
  app.get("/executions",(req,res)=>{
    periods.push(req.query);
@@ -89,6 +99,21 @@ module.exports=async({db,asRole,system,child,zone,revision,areaRevision})=>{
      await page.waitForSelector(".ub-dialog",{hidden:true,timeout:4000});
      await wait(".ub-message");
    };
+   await wait(".up-card .up-link");
+   await click(".up-card .up-link");
+   await wait(".uh-entry");
+   assert.deepEqual(await page.$$eval(".uh-source",nodes=>nodes.map(n=>n.textContent)),["Utilities","Production"]);
+   await click(".uh-menu button:last-child");
+   assert.match(await page.$eval(".uh-list",n=>n.textContent),/Συνημμένα · 1/);
+   linked=false;
+   for(const role of ["admin","planner","technician"]){
+     const res=await fetch(origin+"/api/utilities/systems/"+system+"/assets/"+child+"/equipment-history",
+       {headers:{Authorization:"Bearer "+api.issue(42,role).utilitiesToken}});
+     assert.equal(res.status,role==="admin"?404:403);
+   }
+   await page.evaluate(()=>document.querySelector(".up-view").close());
+   await page.waitForSelector(".up-view",{hidden:true});
+   await page.evaluate(()=>window.showProfile(false));
    await open();
    await click(".pm-new");
    await page.select(".pm-dialog [name=unit]","years");

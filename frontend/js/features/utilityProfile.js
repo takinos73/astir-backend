@@ -133,18 +133,86 @@ window.openUtilityProfile=function openUtilityProfile({panel,row,item,items,syst
     b.insertAdjacentHTML("afterbegin",glyph(["grid","tech","box"][i]));
   });
   let orders,preventive,preventiveTab=-1,bd,bdTab=-1;
+  let historyTab=-1,historyController;
+  async function showHistory(){
+    const ctrl=historyController=new AbortController();
+    const timer=setTimeout(()=>ctrl.abort(),15000);
+    const active=()=>d.open&&tab===historyTab&&historyController===ctrl;
+    body.replaceChildren();
+    el(body,"up-card","Φόρτωση ιστορικού…");
+    try{
+      const data=await request(row.code,item.code,null,ctrl.signal,{equipmentHistory:true});
+      if(!active())return;
+      if(data.revision!==item.revision)throw Object.assign(Error(),{status:409});
+      const {production,utilities,kpi}=data;
+      body.replaceChildren();
+      const summary=el(body,"up-card uh-summary");
+      put(summary,"strong","Production History · Asset #"+production.id+" · Μόνο ανάγνωση");
+      const duration=m=>m==null?"—":(m>=60?Math.floor(m/60)+"h ":"")+m%60+"m";
+      for(const [label,value] of [["MTBF",kpi.mtbf],["MTTR",kpi.mttr],["Down · 30 days",kpi.down]]){
+        const metric=el(summary,"");
+        el(metric,"up-label",label);put(metric,"b",duration(value));
+      }
+      const menu=el(body,"uh-menu"),list=el(body,"up-card uh-list");
+      const date=new Intl.DateTimeFormat("el-GR",{dateStyle:"short",timeStyle:"short",timeZone:"Europe/Athens"});
+      const groups=[["work","Εκτελέσεις"],["faults","Βλάβες"],["visits","Επισκέψεις PP"]];
+      for(const [key,label] of groups){
+        const entries=[...(production[key]||[]).map(x=>({...x,source:"Production"})),
+          ...(utilities[key]||[]).map(x=>({...x,source:"Utilities"}))]
+          .sort((a,b)=>Date.parse(b.at)-Date.parse(a.at));
+        const select=button(menu,label+" · "+entries.length,()=>{
+          for(const b of menu.children)b.setAttribute("aria-pressed",String(b===select));
+          list.replaceChildren();
+          if(!entries.length)el(list,"up-label","Δεν υπάρχουν εγγραφές.");
+          for(const x of entries){
+            const local=x.source==="Utilities";
+            const kind=key==="visits"?"PP":key==="faults"?"BD":x.kind||
+              (x.breakdown_id?"BD":x.visit_id?"PP":x.scheduled_maintenance_id?"SM":x.frequency_hours?"PM":"Planned");
+            const line=el(list,"uh-entry");
+            line.dataset.kind=kind;
+            const stamp=el(line,"");
+            put(stamp,"b",x.at&&Number.isFinite(Date.parse(x.at))?date.format(new Date(x.at)):"—");
+            el(stamp,local?"uh-source uh-local":"uh-source",x.source);
+            const info=el(line,"");
+            put(info,"strong",x.title||"—");
+            const details=key==="work"?[x.section,x.unit,x.technician,x.minutes!=null&&duration(x.minutes)]:
+              key==="faults"?[x.status,x.seconds!=null&&"Down "+duration(Math.round(x.seconds/60))]:
+              [x.due,x.steps+" εργασίες",x.files!=null&&"Συνημμένα · "+x.files];
+            el(info,"up-label",details.filter(Boolean).join(" · "));
+            const ref=key==="work"?x.ref||kind+" · Task #"+(x.task_id??"—"):
+              (local?"U-":"")+(key==="faults"?"BD-"+String(x.id).padStart(local?4:5,"0"):"PP-"+String(x.package_id).padStart(4,"0")+" · #"+x.id);
+            el(line,"uh-ref",ref);
+          }
+        });
+      }
+      menu.firstElementChild.click();
+    }catch(error){
+      if(!active())return;
+      body.replaceChildren();
+      const issue=el(body,"up-card");
+      if([404,409].includes(error.status))put(issue,"p","Η αντιστοίχιση άλλαξε. Κλείσε την καρτέλα και ανανέωσε την απογραφή.");
+      else{
+        put(issue,"p","Αδυναμία φόρτωσης ιστορικού.");
+        button(issue,"Νέα προσπάθεια",showHistory);
+      }
+    }finally{clearTimeout(timer)}
+  }
   function render(){
     [...tabs.children].forEach((b,i)=>b.setAttribute("aria-pressed",String(tab===i)));
     body.replaceChildren();
-    body.classList.toggle("ut-orders",tab>=choices.length);
+    historyController?.abort();
+    body.classList.toggle("up-history",tab===historyTab);
+    body.classList.toggle("ut-orders",tab>=choices.length&&tab!==historyTab);
     orders?.stop();
     preventive?.stop();
     bd?.stop();
+    if(tab===historyTab)return showHistory();
     if(tab===bdTab)return bd.show();
     if(tab===preventiveTab)return preventive.show();
     if(tab>=choices.length)return orders.show(tab>choices.length);
     if(tab===0){
       const c=card(area?"area":"list",area?"Περιοχή συντήρησης":"Στοιχεία εξοπλισμού");
+      if(historyTab>=0)button(c,"Σύνδεση Production · Unified History →",()=>{tab=historyTab;render()},"up-link");
       fields(c,area?[
         ["Τοποθεσία",item.location_name],["Συνδεδεμένα μηχανήματα",String(linked.length)],
         ["Όρια περιοχής",item.bounds,true],["Περιγραφή",item.description,true]
@@ -211,6 +279,10 @@ window.openUtilityProfile=function openUtilityProfile({panel,row,item,items,syst
         bdTab=tabs.children.length;
         bd=window.utilityBreakdowns({d,body,row,item,put,button,request,readOnly});
         button(tabs,"Breakdowns",()=>{tab=bdTab;render()});
+      }
+      if(profile.equipmentHistory&&!area&&historyTab<0){
+        historyTab=tabs.children.length;
+        button(tabs,"Unified History",()=>{tab=historyTab;render()});
       }
       paint(profile.photo);camera.hidden=readOnly;render();status.textContent=readOnly?"Μόνο ανάγνωση · Επεξεργασία από το System View":"Απογραφή Utilities";
     }catch{
@@ -293,7 +365,7 @@ window.openUtilityProfile=function openUtilityProfile({panel,row,item,items,syst
     };
     modal.showModal();
   }
-  d.onclose=()=>{controller?.abort();orders?.stop();preventive?.stop();bd?.stop();d.remove()};
+  d.onclose=()=>{controller?.abort();historyController?.abort();orders?.stop();preventive?.stop();bd?.stop();d.remove()};
   render();d.showModal();load();
 };
 })();

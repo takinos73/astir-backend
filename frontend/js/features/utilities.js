@@ -559,7 +559,8 @@ function createUtilitiesPanel(load, loadAssets, saveSystem, saveMapping, profile
       };
     const request=async (system,asset,data,signal,orders)=>{
           if(!allowed()||auth!==session)throw Object.assign(Error(),{status:403});
-          const suffix=orders?.breakdowns?"/breakdowns"+(data?"":"?page="+orders.page+"&history="+Number(orders.history)):
+          const suffix=orders?.equipmentHistory?"/equipment-history":
+            orders?.breakdowns?"/breakdowns"+(data?"":"?page="+orders.page+"&history="+Number(orders.history)):
             orders?.preventive?"/preventive"+(data?"":"?page="+orders.page+"&kind="+encodeURIComponent(orders.kind)):
             orders?"/planned"+(data?"":"?page="+orders.page+"&history="+Number(orders.history)):"/profile";
           const path="/"+encodeURIComponent(system)+"/assets/"+encodeURIComponent(asset)+suffix;
