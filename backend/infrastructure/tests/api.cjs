@@ -1,6 +1,14 @@
 const assert = require("node:assert/strict");
 const express = require("express");
 const {once} = require("node:events");
+// Simulate an earlier login without sleeping or changing the clock during I/O.
+function earlierLogin(service,id,role,hours=2){
+ const realNow=Date.now;
+ try{
+   Date.now=()=>realNow()-hours*3600000;
+   return service.issue(id,role);
+ }finally{Date.now=realNow}
+}
 async function run(){
  const {mountUtilities,readerConfig,systemsSQL,systemAssetsSQL,saveSystemSQL} = await import("../utilities.js");
  const env={UTILITIES_ENABLED:"true", UTILITIES_DATABASE_URL:"postgres://astir_utilities_reader:mock@example.invalid/astircmms"};
@@ -30,6 +38,7 @@ async function run(){
    assert.equal(reads,0);
    assert.equal(api.issue(42,"admin").unifiedTasks,undefined);
    assert.equal((await fetch(base+"workspace")).status,404);
+   assert.equal((await call(earlierLogin(api,42,"admin").utilitiesToken)).status,401);
    const token=api.issue(42,"admin").utilitiesToken;
    const detail=(code,auth=token)=>fetch(base+'systems/'+code+'/assets',{headers:{Authorization:'Bearer '+auth}});
    assert.equal((await detail('U-SYS-001','fake')).status,401);

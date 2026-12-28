@@ -496,8 +496,13 @@ function createUtilitiesPanel(load, loadAssets, saveSystem, saveMapping, profile
   const menu = document.querySelector(".main-tabs");
   if (!menu) return;
   const key = "astir.utilities.session";
+  const savedKey = "astir.utilities.browser";
   let entry, panel, auth, workspace;
-  function clear() {
+  function clear(forget=false) {
+    // A delayed response from another tab must not discard a newer login.
+    if(forget)try{
+      if(JSON.parse(localStorage.getItem(savedKey))?.token===auth?.token)localStorage.removeItem(savedKey);
+    }catch{}
     document.getElementById("utilities-session-notice")?.remove();
     workspace?.dispose();
     workspace=null;
@@ -520,7 +525,7 @@ function createUtilitiesPanel(load, loadAssets, saveSystem, saveMapping, profile
       try{return await read(signal,"?history="+Number(history)+(query?"&"+query:""),"/workspace")}
       catch(err){
         if((team||session.unifiedDefault)&&auth===session&&[401,403,404].includes(err.status)){
-          clear();
+          clear(err.status===401);
           const tab=document.getElementById("tab-tasks");
           if(tab&&session.unifiedDefault){
             const notice=document.createElement("p");
@@ -597,26 +602,44 @@ function createUtilitiesPanel(load, loadAssets, saveSystem, saveMapping, profile
   window.astirUtilities = {
     login(data) {
       clear();
+      try { localStorage.removeItem(savedKey); } catch {}
+      if(data.utilitiesSessionUnavailable){
+        const notice=document.createElement("p");
+        notice.id="utilities-session-notice";
+        notice.setAttribute("role","alert");
+        notice.textContent="Σύνδεση μόνο στο Production. Τα Utilities δεν είναι διαθέσιμα. Δοκίμασε ξανά σύνδεση.";
+        menu.after(notice);
+        return;
+      }
       const plannerTasks=data.role==="planner"&&data.utilitiesPlannerTasks===true;
       const technicianDone=data.role==="technician"&&data.utilitiesTechnicianDone===true;
       if (!data.utilitiesToken || (data.role!=="admin"&&!plannerTasks&&!technicianDone&&data.utilitiesReadOnly!==true)) return;
       const session = {role:data.role, plannerTasks, technicianDone, readOnly:data.utilitiesReadOnly===true, token:data.utilitiesToken,
         id:String(data.technician_id), unified:data.unifiedTasks===true, unifiedDefault:data.unifiedDefault===true};
-      try { sessionStorage.setItem(key,JSON.stringify(session)); } catch {}
+      // Durable mode stores the public selector only. Never persist a bearer
+      // credential from the legacy server outside sessionStorage.
+      if(data.utilitiesPersistent===true){
+        try { localStorage.setItem(savedKey,JSON.stringify({...session,persistent:true})); } catch {}
+      }else{
+        try { sessionStorage.setItem(key,JSON.stringify(session)); } catch {}
+      }
       show(session);
     },
     logout() {
       const token = auth?.token;
-      clear();
+      clear(true);
       if (token) fetch(API + "/api/utilities/session", {
         method:"DELETE", keepalive:true, redirect:"error", headers:{Authorization:"Bearer " + token}
       }).catch(()=>{});
     }
   };
-  window.addEventListener("storage", () => { if (auth && !allowed()) clear(); });
+  window.addEventListener("storage", event => {
+    if (auth && (event.key===savedKey || !allowed())) clear();
+  });
   window.addEventListener("load", () => {
     try {
-      const saved = JSON.parse(sessionStorage.getItem(key));
+      const browser = JSON.parse(localStorage.getItem(savedKey));
+      const saved = browser?.persistent===true?browser:JSON.parse(sessionStorage.getItem(key));
       if (!auth && saved?.token) show({role:"admin",...saved});
     } catch {}
   });

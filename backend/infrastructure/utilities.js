@@ -1,6 +1,7 @@
 import {workspaceSQL,workspaceCountSQL,assignedCountSQL,assignedDoneSQL,historyBounds} from "./workspace.js";
 import {breakdownSQL,saveBreakdownSQL,validBreakdown,impactTotals} from "./breakdowns.js";
 import { randomBytes } from "node:crypto";
+import {utilitySessions} from "./utilitySessions.js";
 import {linkSQL,productionHistorySQL,utilityHistorySQL,reliability} from "./equipmentHistory.js";
 import {preventiveSQL,savePreventiveSQL,validPreventive} from "./preventive.js";
 import {plannedSQL,savePlannedSQL,validOrder,roster} from "./planned.js";
@@ -98,6 +99,7 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
   const config = readerConfig(env);
   if (!config) return null;
   const sessions = new Map();
+  const durable=env.UTILITIES_PERSISTENT_SESSIONS==="true"?utilitySessions(identityPool):null;
   let reader, writer;
   const candidate = env.UTILITIES_SYSTEM_WRITES === "true" && connection(env.UTILITIES_WRITER_DATABASE_URL, WRITER);
   const writable = !!candidate && candidate.host === config.host && candidate.port === config.port;
@@ -118,6 +120,7 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
   const route = "/api/utilities/systems";
   const unified=planned && preventive && breakdowns && env.UTILITIES_UNIFIED_TASKS==="true";
   const teamRead=unified && env.UTILITIES_TEAM_READ==="true";
+  const eligible=role=>role==="admin"||(teamRead&&["planner","technician"].includes(role));
   // Presentation only. This list never grants access or changes write permissions.
   const defaultRoles=new Set((env.UTILITIES_UNIFIED_DEFAULT_ROLES||"")
     .split(",").map(value=>value.trim().toLowerCase()));
@@ -156,11 +159,19 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
   async function handle(req, res) {
     res.set("Cache-Control", "private, no-store");
     const token = /^Bearer ([a-f0-9]{64})$/.exec(req.get("authorization") || "")?.[1];
-    const session = sessions.get(token);
-    if (!session || session.expiry <= Date.now()) {
+    let session;
+    try {
+      session=durable?await durable.read(req,res,token):sessions.get(token);
+    } catch(error) {
+      logFailure("session_read",error,Date.now());
+      return res.sendStatus(503);
+    }
+    if (!session || !eligible(session.role) || (!durable && session.expiry <= Date.now())) {
       sessions.delete(token);
       return res.status(401).json({ error: "Login required" });
     }
+    const current=async()=>durable?!!(await durable.read(req,res,token)):
+      sessions.get(token)===session && session.expiry>Date.now();
     const code = req.params.code;
     const asset=req.params.asset;
     const incident=breakdowns && req.route.path===breakdownRoute;
@@ -174,15 +185,16 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
     let stage = "role_check";
     try {
       // The CMMS pool handles identity, roster and linked Production history.
-      const user = await identityPool.query({
+      const user = !durable && await identityPool.query({
         text: `SELECT 1 FROM public.technicians WHERE id=$1 AND active IS TRUE
           AND is_user IS TRUE AND lower(trim(role::text))=ANY($2::text[])`,
         values: [session.id,session.role==="planner"?["planner","supervisor"]:[session.role]], query_timeout: 3500
       });
-      if (!user.rowCount) {
+      if (!durable && !user.rowCount) {
         sessions.delete(token);
         return res.sendStatus(403);
       }
+      if(!durable && !(await current()))return res.sendStatus(401);
       // Only the existing task operations can be delegated. Inventory and
       // breakdown lifecycle actions remain Admin-only.
       const planner=session.role==="planner"&&plannerWrites;
@@ -239,7 +251,7 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
           return pool;
         }).catch(error => { writer = undefined; throw error; });
         const pool = await writer;
-        if (sessions.get(token) !== session || session.expiry <= Date.now()) return res.sendStatus(401);
+        if (!(await current())) return res.sendStatus(401);
         if(incident){
           stage="breakdown_save";
           const {rows}=await pool.query(saveBreakdownSQL,values);
@@ -277,7 +289,7 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
         if(!production)return res.status(409).json({error:"identity"});
         const {rows:[utilities]}=await pool.query(utilityHistorySQL,[code,asset,link.revision,link.production_id]);
         if(!utilities)return res.status(409).json({error:"identity"});
-        if(sessions.get(token)!==session||session.expiry<=Date.now())return res.sendStatus(401);
+        if(!(await current()))return res.sendStatus(401);
         return res.json({production,utilities,revision:link.revision,kpi:reliability(production.faults||[])});
       }
       if(unified && req.route.path===workspaceRoute){
@@ -291,7 +303,7 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
         const {rows}=await pool.query(workspaceSQL(history==="1",bounds.length>0,assigned),[...bounds,...ids]);
         const completed=history==="1"?rows.length:
           (await pool.query(assigned?assignedCountSQL:workspaceCountSQL,ids)).rows[0].completed;
-        if(sessions.get(token)!==session||session.expiry<=Date.now())return res.sendStatus(401);
+        if(!(await current()))return res.sendStatus(401);
         // Team detail is built from these fields only, never from an asset's full task list.
         if(session.role!=="admin"&&!planner){
           const visible=rows.map(({system_code,system,code,name,location_name,serial_number,area_name,
@@ -403,25 +415,39 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
       return res.status(503).json({ error: "Utilities unavailable" });
     }
   }
-  app.delete("/api/utilities/session", (req, res) => {
+  app.delete("/api/utilities/session", async (req, res) => {
     const token = /^Bearer ([a-f0-9]{64})$/.exec(req.get("authorization") || "")?.[1];
+    if(durable){
+      try { await durable.logout(req,res,token); }
+      catch(error){ logFailure("session_logout",error,Date.now());return res.sendStatus(503); }
+    }
     sessions.delete(token);
     res.status(204).end();
   });
   return {
-    issue(id,role) {
-      if(role!=="admin"&&(!teamRead||!["planner","technician"].includes(role)))return null;
+    issue(id,role,req,res) {
+      if(!eligible(role))return durable?durable.endPrevious(req,res).catch(error=>{
+        logFailure("session_switch",error,Date.now());
+        return null;
+      }):null;
       const now = Date.now();
       for (const [key, value] of sessions) if (value.expiry <= now) sessions.delete(key);
       if (sessions.size >= 256) sessions.delete(sessions.keys().next().value);
       const token = randomBytes(32).toString("hex");
-      sessions.set(token, { id, role, expiry: now + TTL });
-      return {
+      const data={
         utilitiesToken:token,
         ...(role==="planner"&&plannerWrites?{utilitiesPlannerTasks:true}:
           role==="technician"&&technicianDone?{utilitiesTechnicianDone:true}:role!=="admin"?{utilitiesReadOnly:true}:{}),
         ...(unified?{unifiedTasks:true,unifiedDefault:defaultRoles.has(role)}:{})
       };
+      if(durable)return durable.start(req,res,id,role,token)
+        .then(()=>({...data,utilitiesPersistent:true}))
+        .catch(error=>{
+          logFailure("session_start",error,now);
+          return {utilitiesSessionUnavailable:true};
+        });
+      sessions.set(token, { id, role, expiry: now + TTL });
+      return data;
     }
   };
 }
