@@ -67,4 +67,5 @@ ${views}
 REVOKE ALL ON infrastructure.utility_preventive,infrastructure.utility_visits FROM PUBLIC;
 GRANT SELECT ON infrastructure.utility_preventive,infrastructure.utility_visits TO astir_utilities_reader,astir_infra_inspector;
 ${writer}`}));
+ require('./asset-link.cjs')({bundle,output,previous:after});
 };
