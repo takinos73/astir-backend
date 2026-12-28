@@ -66,7 +66,7 @@ async function run(){
    return {rowCount:roles.includes(identities.get(id))?1:0};
  }},{...writeEnv,UTILITIES_MAPPING_ENABLED:"true",UTILITIES_INVENTORY_ENABLED:"true",UTILITIES_PROFILES_ENABLED:"true",
    UTILITIES_PLANNED_ENABLED:"true",UTILITIES_PREVENTIVE_ENABLED:"true",UTILITIES_BREAKDOWNS_ENABLED:"true",
-   UTILITIES_UNIFIED_TASKS:"true",UTILITIES_TEAM_READ:"true"},async config=>({
+   UTILITIES_UNIFIED_TASKS:"true",UTILITIES_TEAM_READ:"true",UTILITIES_UNIFIED_DEFAULT_ROLES:" Admin, planner,manager "},async config=>({
    on(){},async query(sql,args){
      assert.equal(config.user,"astir_utilities_reader");
      if(sql===assignedCountSQL){assert.deepEqual(args,[7]);return {rows:[{completed:2}]}}
@@ -82,6 +82,7 @@ async function run(){
    for(const role of ["manager","shift_foreman","other",undefined])assert.equal(team.issue(9,role),null);
    for(const [id,role] of [[7,"technician"],[8,"planner"]]){
      const session=team.issue(id,role);
+     assert.equal(session.unifiedDefault,role==="planner");
      assert.equal(session.utilitiesReadOnly,true);
      const call=(path,method="GET")=>fetch(prefix+path,{method,headers:{Authorization:"Bearer "+session.utilitiesToken}});
      const query="workspace?history="+Number(id===8);
@@ -174,6 +175,7 @@ async function run(){
    assert.equal(api.issue(8,"planner"),null);
    const session=mapping.issue(42,"admin");
    assert.equal(session.unifiedTasks,true);
+   assert.equal(session.unifiedDefault,false);
    const headers={"Content-Type":"application/json",Authorization:"Bearer "+session.utilitiesToken};
    const send=body=>fetch(base+"/U-SYS-001/mapping",{method:"POST",headers,body:JSON.stringify(body)});
    const area={op:"AREA",name:"Air",location:"LOC-001",bounds:"Network"};

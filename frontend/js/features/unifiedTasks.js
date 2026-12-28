@@ -1,5 +1,5 @@
 // Opt-in unified view. Leave the existing Tasks DOM, filters and Production data intact.
-window.mountUnifiedTasks=function({active,request,load,role,plannerTasks=false}){
+window.mountUnifiedTasks=function({active,request,load,role,plannerTasks=false,unifiedDefault=false}){
  const planner=role==="planner"&&plannerTasks;
  const team=role!=="admin";
  const tab=document.getElementById("tab-tasks");
@@ -10,8 +10,8 @@ window.mountUnifiedTasks=function({active,request,load,role,plannerTasks=false})
  const button=(p,title,click,cls="")=>{
    const b=put(p,"button",title,cls);b.type="button";b.onclick=click;return b;
  };
- const toggle=button(tab,"Unified Tasks",()=>switchMode(!enabled),"ux-switch");
- tab.prepend(toggle);
+ const toggle=unifiedDefault?null:button(tab,"Unified Tasks",()=>switchMode(!enabled),"ux-switch");
+ if(toggle)tab.prepend(toggle);
  const root=put(tab,"div","","ux");root.id="unified-tasks";root.hidden=true;
  const $=key=>root.querySelector("#ux-"+key);
  root.innerHTML=`
@@ -46,7 +46,12 @@ window.mountUnifiedTasks=function({active,request,load,role,plannerTasks=false})
  <dialog id="ux-info"><div class="ux-cap"><b id="ux-infoTitle"></b><button id="ux-dismiss" aria-label="Close">×</button></div><div class="ux-pad" id="ux-content"></div></dialog>`;
  $("scope").textContent=role==="technician"?"Technician · Utilities μόνο οι αναθέσεις μου · Ανάγνωση":
    planner?"Planner · Utilities Tasks":team?"Planner · Utilities μόνο για ανάγνωση":"Admin";
- if(team)$("add").hidden=true;
+ const productionAdd=tab.querySelector("#addTaskBtn");
+ if(team){
+   $("add").textContent="＋ Production Task";
+   $("add").hidden=!unifiedDefault||!productionAdd||productionAdd.hidden||productionAdd.disabled||
+     getComputedStyle(productionAdd).display==="none";
+ }
  const past=$("past"),info=$("info");
  const types=["Breakdown","Planned","Preventive","PP"],sources=["All","Production","Utilities"];
  const tone=k=>k==="Breakdown"?"red":k==="Planned"?"amber":"blue";
@@ -309,7 +314,9 @@ window.mountUnifiedTasks=function({active,request,load,role,plannerTasks=false})
    }catch(e){
      if(!valid()||next!==controller)return;
      utilityRows=[];completed=null;
-     $("status").textContent="Τα Utilities δεν φορτώθηκαν. Η λίστα είναι ελλιπής. Δοκίμασε Ανανέωση ή επέστρεψε στην αρχική οθόνη.";
+     $("status").textContent="Τα Utilities δεν φορτώθηκαν. Η λίστα είναι ελλιπής. Δοκίμασε Ανανέωση.";
+   }finally{
+     if(controller===next)controller=null;
    }
    refreshProduction();
  }
@@ -447,7 +454,11 @@ window.mountUnifiedTasks=function({active,request,load,role,plannerTasks=false})
  $("brief").onclick=()=>summary(true);
  $("analytics").onclick=()=>summary(false);
  $("add").onclick=()=>{
-   if(team)return;
+   if(!valid())return;
+   if(team){
+     if(unifiedDefault&&!$("add").hidden)productionAdd?.click();
+     return;
+   }
    const box=showInfo("New Task");
    put(box,"p","Production · Δημιουργία εργασίας σε μηχάνημα");
    native(box,"＋ Production","addTaskBtn");
@@ -480,19 +491,35 @@ window.mountUnifiedTasks=function({active,request,load,role,plannerTasks=false})
    finally{manual=false;$("refresh").disabled=false}
  };
  // Follow the existing scheduler. Repainting Production filters does not trigger a network read.
- let lastRows;
- const updates=new MutationObserver(()=>{
-   if(!valid()||lastRows===state.tasksData)return;
-   lastRows=state.tasksData;recent.clear();refreshProduction();
-   if(!manual&&!tab.hidden&&tab.getClientRects().length)refresh();
+ let lastRows,visible=false;
+ const onScreen=()=>!tab.hidden&&tab.getClientRects().length>0;
+ // Login opens Assets. Defer the first Utilities read until Tasks is actually visible.
+ const visibility=new MutationObserver(()=>{
+   const shown=onScreen();
+   if(shown===visible||disposed||!active())return;
+   visible=shown;
+   if(!shown)return;
+   if(!enabled)switchMode(true);
+   else{
+     lastRows=state.tasksData;
+     refreshProduction();
+     refresh();
+   }
  });
- const kpi=new MutationObserver(()=>render());
+ const updates=new MutationObserver(()=>{
+   if(!valid()||lastRows===state.tasksData||(unifiedDefault&&!onScreen()))return;
+   lastRows=state.tasksData;recent.clear();refreshProduction();
+   if(!manual&&onScreen()&&!controller)refresh();
+ });
+ const kpi=new MutationObserver(()=>{if(onScreen())render()});
  function switchMode(on){
    enabled=on;
    root.hidden=!on;tab.classList.toggle("ux-unified",on);
-   if(on)$("top").append(toggle);else tab.prepend(toggle);
-   toggle.textContent=on?"← Production Tasks":"Unified Tasks";
-   toggle.setAttribute("aria-pressed",String(on));
+   if(toggle){
+     if(on)$("top").append(toggle);else tab.prepend(toggle);
+     toggle.textContent=on?"← Production Tasks":"Unified Tasks";
+     toggle.setAttribute("aria-pressed",String(on));
+   }
    if(on){
      lastRows=state.tasksData;
      const table=tab.querySelector("#tasksTable"),done=tab.querySelector("#kpiDone");
@@ -505,7 +532,12 @@ window.mountUnifiedTasks=function({active,request,load,role,plannerTasks=false})
      past.close();info.close();utilityDialog?.close();
    }
  }
+ if(unifiedDefault){
+   visibility.observe(tab,{attributes:true,attributeFilter:["style","hidden","class"]});
+   visible=onScreen();
+   if(visible)switchMode(true);
+ }
  return {clearHistoryCache:()=>recent.clear(),dispose(){
-   disposed=true;switchMode(false);pick?.destroy();hPick?.destroy();root.remove();toggle.remove();
+   disposed=true;visibility.disconnect();switchMode(false);pick?.destroy();hPick?.destroy();root.remove();toggle?.remove();
  }};
 };

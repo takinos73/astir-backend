@@ -11,7 +11,7 @@ module.exports=async({db,asRole,system,child,zone,revision,areaRevision})=>{
  const conn="postgres://astir_utilities_reader:mock@example.invalid/astircmms";
  const api=mountUtilities(app,{async query(q){
    return q.text.includes("id::int AS id")?{rows:[{id:7,name:"Local technician"}]}:{rowCount:1};
- }},{UTILITIES_TEAM_READ:"true",UTILITIES_PLANNER_TASK_WRITES:"true",UTILITIES_UNIFIED_TASKS:"true",UTILITIES_ENABLED:"true",UTILITIES_DATABASE_URL:conn,UTILITIES_WRITER_DATABASE_URL:conn.replace("_reader","_writer"),
+ }},{UTILITIES_TEAM_READ:"true",UTILITIES_PLANNER_TASK_WRITES:"true",UTILITIES_UNIFIED_TASKS:"true",UTILITIES_UNIFIED_DEFAULT_ROLES:"admin,planner,technician",UTILITIES_ENABLED:"true",UTILITIES_DATABASE_URL:conn,UTILITIES_WRITER_DATABASE_URL:conn.replace("_reader","_writer"),
    UTILITIES_SYSTEM_WRITES:"true",UTILITIES_MAPPING_ENABLED:"true",UTILITIES_INVENTORY_ENABLED:"true",
    UTILITIES_PROFILES_ENABLED:"true",UTILITIES_PLANNED_ENABLED:"true",UTILITIES_PREVENTIVE_ENABLED:"true",UTILITIES_BREAKDOWNS_ENABLED:"true"},
    async config=>({on(){},async query(sql,args){await asRole(config.user);return db.query(sql,args)}}));
@@ -310,21 +310,42 @@ module.exports=async({db,asRole,system,child,zone,revision,areaRevision})=>{
    await page.evaluate(()=>window.astirUtilities.logout());
    assert.equal(await page.$(".ux-switch"),null);
    console.log("PASS Unified Tasks switch, Production isolation, Utilities PP detail, History, logout");
-   for(const [role,id] of [["planner",8],["technician",7]]){
+   await page.evaluate(()=>{
+     const tab=document.getElementById("tab-tasks");
+     tab.insertAdjacentHTML("afterbegin",'<section class="tasks-toolbar-panel"><button id="addTaskBtn">Production</button></section>');
+     document.getElementById("addTaskBtn").onclick=()=>window.created=true;
+   });
+   for(const [role,id] of [["admin",42],["planner",8],["technician",7]]){
      await page.evaluate(({role,id,session})=>{
-       window.fetch=window.originalFetch;
+       document.getElementById("tab-tasks").style.display="none";
+       document.body.dataset.workspaceTheme=role==="planner"?"classic":"modern";
+       window.created=false;window.reads=0;
+       window.fetch=(url,options)=>{
+         if(String(url).includes("/workspace"))window.reads++;
+         return window.originalFetch(url,options);
+       };
        document.body.dataset.role=window.currentUserRole=localStorage.cmmsRole=role;
        localStorage.cmmsTechnicianId=String(id);
        window.astirUtilities.login({...session,role,technician_id:id});
      },{role,id,session:api.issue(id,role)});
-     assert.equal(await page.$("#utilities-open"),null);
-     await click(".ux-switch");
-     await page.waitForFunction(()=>document.querySelector("#ux-status")?.textContent==="",{timeout:4000});
+     assert.equal(!!await page.$("#utilities-open"),role==="admin");
+     assert.equal(await page.$(".ux-switch"),null);
+     assert.equal(await page.evaluate(()=>window.reads),0);
+     await page.evaluate(()=>document.getElementById("tab-tasks").style.display="block");
+     await page.waitForFunction(()=>window.reads===1&&document.querySelector("#ux-status")?.textContent==="",{timeout:4000});
+     assert.equal(await page.$eval(".tasks-toolbar-panel",e=>getComputedStyle(e).display),"none");
+     await click("#ux-add");
+     if(role==="admin")await click("#ux-content button");
+     assert.equal(await page.evaluate(()=>window.created),true);
+     if(role==="admin"){
+       await page.evaluate(()=>window.astirUtilities.logout());
+       continue;
+     }
      await click("#ux-sources button:last-child");
      const list=await page.$eval("#ux-results",n=>n.textContent);
      assert.match(list,/Wrong assignment/);
      assert.equal(list.includes("U-PP-"),role==="planner");
-     assert.equal(await page.$eval("#ux-add",e=>e.hidden),true);
+     assert.equal(await page.$eval("#ux-add",e=>e.hidden),false);
      if(role==="planner"){
        await click("#ux-types button:nth-child(2)");
        await click("#ux-results .ux-actions button");
@@ -356,8 +377,15 @@ module.exports=async({db,asRole,system,child,zone,revision,areaRevision})=>{
      await page.waitForFunction(()=>!document.querySelector("#ux-hStatus").textContent,{timeout:4000});
      assert.equal(await page.$eval("#ux-hResults",n=>n.textContent.includes("Network log")),role==="planner");
      await click("#ux-close");
+     if(role==="technician"){
+       await page.evaluate(()=>window.fetch=async()=>new Response(null,{status:401}));
+       await click("#ux-refresh");
+       await wait("#utilities-session-notice");
+       assert.notEqual(await page.$eval(".tasks-toolbar-panel",e=>getComputedStyle(e).display),"none");
+     }
      await page.evaluate(()=>window.astirUtilities.logout());
      assert.equal(await page.$("#unified-tasks"),null);
+     assert.equal(await page.$("#utilities-session-notice"),null);
    }
    console.log("PASS Chrome Planner and Technician read scopes, task summary, history and logout");
    assert.deepEqual(errors,[]);

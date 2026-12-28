@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="el"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ASTIR CMMS · 6.5.5 · Ανάθεση εργασιών</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f5fb;color:#142c48;font:15px/1.55 "Segoe UI",sans-serif}main{max-width:1060px;margin:3vw auto;padding:14px}
+header,section{padding:24px;border-radius:15px;margin-bottom:16px;background:white;border:1px solid #d6e2f2}header{background:linear-gradient(115deg,#102640,#17517c);color:white}small{font-size:13px;color:#516c8a}header small{color:#afe8ff;letter-spacing:1px}h1,h2,p{margin:5px 0 12px}h2{font-size:19px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.job{padding:14px 0;border-top:1px solid #dfebf7}.job div{flex:1;min-width:215px}
+select,button{padding:10px 14px;border:1px solid #b8d1ef;border-radius:8px;background:white;color:#184980;font:inherit;cursor:pointer}button{background:#155bcc;color:white}button:disabled,select:disabled{opacity:.6;cursor:default}
+strong{color:#155bcc}summary{cursor:pointer;font-weight:650}li{margin:7px 0}#note{color:#166553}footer{color:#516c8a;text-align:center}
+@media print{body{background:white}main{margin:0}section{break-inside:avoid}button{display:none}}
+</style>
+<main>
+<header><small>ASTIR CMMS　 /　 PHASE 6.5.5　 /　 ΠΡΟΤΑΣΗ</small>
+<h1>Μία οθόνη Tasks για την ομάδα</h1>
+<div>All　 /　 Production　 /　 <b>Utilities</b>　 /　 History</div></header>
+<section>
+<div class="row"><h2>Ανάθεση ανά επίσκεψη</h2><label>Προβολή ως <select id="role"><option>Planner</option><option>Admin</option><option>Τεχνικός Α</option><option>Τεχνικός Β</option></select></label></div>
+<small>Διαδραστικό παράδειγμα με ενδεικτικά δεδομένα. Οι αλλαγές μένουν μόνο στη σελίδα.</small>
+<p><strong>PP · Κύκλος 3</strong>　 Compressed Air → Αεροστάσιο → KAESER DSDX 243</p>
+<div id="assign" class="row"><label>Όλα τα ανοιχτά βήματα <select id="owner"><option>Τεχνικός Α</option><option>Τεχνικός Β</option></select></label><button id="apply">Ανάθεση στα ανοιχτά</button></div>
+<p id="note" role="status"></p><div id="list"></div>
+<div class="row"><small id="count"></small><button id="reset">Επαναφορά παραδείγματος</button></div>
+</section>
+<section>
+<h2>Προτεινόμενοι κανόνες</h2>
+<ul>
+<li>Στο Tasks ανοίγει απευθείας η κοινή λίστα. Το Production παραμένει φίλτρο. Η παλιά προβολή παραμένει διαθέσιμη μέσω ρύθμισης στο Render.</li>
+<li>Admin και Planner αναθέτουν μια μεμονωμένη PM ή όλα τα ανοιχτά βήματα της τρέχουσας PP επίσκεψης. Μπορούν να αλλάξουν τεχνικό ανά βήμα. Ο επόμενος κύκλος ξεκινά χωρίς ανάθεση.</li>
+<li>Ο Technician βλέπει μόνο τις δικές του αναθέσεις Utilities. Με Done δηλώνει πραγματικά λεπτά και σημείωση. Τα στοιχεία εκτελεστή προκύπτουν από τη σύνδεση. Δεν έχει Edit, Undo, ανάθεση ή διαγραφή.</li>
+<li>Για Planned ισχύει η ανάθεση της εντολής. Για BD ισχύει η ανάθεση της συγκεκριμένης αποκατάστασης, μόνο σε βλάβη σε εξέλιξη, με τους υφιστάμενους χρονικούς ελέγχους.</li>
+<li>Η PM κλείνει αυτόματα. Το τελευταίο Done μιας PP αφήνει την επίσκεψη έτοιμη για κλείσιμο από Admin. Ο Admin ελέγχει τις αλλαγές κατάστασης BD. Για εξωτερικό συνεργείο ο Planner ή ο Admin καταγράφει τον πραγματικό εκτελεστή.</li>
+<li>Η πρόσβαση στο Production μένει ως έχει. Τα φίλτρα, η εκτύπωση, τα KPI και το History τηρούν την ίδια ορατότητα με τη λίστα.</li>
+</ul>
+</section>
+<section><h2>Σειρά υλοποίησης και έλεγχοι</h2>
+<ol>
+<li><b>6.5.5a · Οθόνη.</b> Έλεγχος ισοδυναμίας των ενεργειών Production και των δύο themes. Ενεργοποίηση της κοινής προβολής ανά ρόλο. Αν αποτύχει η φόρτωση Utilities, σαφής ένδειξη ελλιπούς λίστας και πρόσβαση στο Production.</li>
+<li><b>6.5.5b · Ανάθεση.</b> Προσθήκη μόνο στο infrastructure. Συσχέτιση σχεδίου, κύκλου, σταθερού ID βήματος και ID τεχνικού. Καταγραφή παλιάς και νέας ανάθεσης, ημερομηνίας και υπευθύνου. Διατήρηση της ανάθεσης στο ιστορικό του κύκλου χωρίς αναδρομική απόδοση παλιών εκτελέσεων.</li>
+<li><b>6.5.5c · Done.</b> Πριν από προσωπική επιβεβαίωση χρειάζεται ατομική ταυτοποίηση, αφού σήμερα χρησιμοποιείται κοινός κωδικός ανά ρόλο. Ο server ελέγχει μέσα στην ίδια συναλλαγή την ενεργή ανάθεση, την έκδοση, τον κύκλο και την κατάσταση. Απορρίπτει δεύτερο Done και παλιά φόρμα μετά από επανανάθεση.</li>
+<li><b>Δοκιμή.</b> Δύο τεχνικοί στο ίδιο PP, μία μη ανατεθειμένη εργασία, αλλαγή ανάθεσης με ανοιχτή φόρμα, Undo, κλείσιμο επίσκεψης και νέος κύκλος. Έλεγχος μηδενικής διαρροής σε λίστα, λεπτομέρειες, σύνολα και εκτύπωση.</li>
+<li><b>Επιστροφή.</b> Ανεξάρτητη απενεργοποίηση του Technician Done και της νέας προεπιλεγμένης οθόνης χωρίς διαγραφή αναθέσεων ή ιστορικού. Οι νέες ρυθμίσεις θα οριστούν κατά την υλοποίηση.</li>
+</ol></section><footer>Τοπικό πρωτότυπο · Χωρίς σύνδεση στο CMMS</footer></main>
+<script>
+const el=id=>document.getElementById(id);
+let tasks;
+function reset(){
+ tasks=["Έλεγχος στάθμης λαδιού","Καθαρισμός ψυγείου","Καταγραφή ωρών λειτουργίας"].map((name,i)=>({name,owner:["Τεχνικός Α","Τεχνικός Β",""][i],done:false}));
+ el("role").selectedIndex=el("owner").selectedIndex=0;render();
+}
+function render(message=""){
+ const role=el("role").value,manage=["Admin","Planner"].includes(role);
+ el("assign").hidden=!manage;el("assign").style.display=manage?"flex":"none";
+ el("note").textContent=message;
+ const visible=tasks.filter(t=>manage||t.owner===role),list=el("list");list.replaceChildren();
+ for(const t of visible){
+  const row=document.createElement("div");row.className="row job";
+  const title=document.createElement("div");title.textContent=t.name;row.append(title);
+  if(manage){
+   const select=document.createElement("select");select.setAttribute("aria-label",t.name);
+   for(const name of ["","Τεχνικός Α","Τεχνικός Β"])select.add(new Option(name||"Χωρίς ανάθεση",name));
+   select.value=t.owner;select.disabled=t.done;
+   select.onchange=()=>{t.owner=select.value;render("Η ανάθεση άλλαξε στο παράδειγμα.")};row.append(select);
+  }
+  const action=document.createElement("button");action.textContent=t.done?"✓ Done":manage?"Undo":"Done";
+  if(manage){action.textContent=t.done?"Undo":"Σε αναμονή";action.disabled=!t.done}
+  else action.disabled=t.done;
+  action.onclick=()=>{t.done=!t.done;render("Η κατάσταση άλλαξε στο παράδειγμα.")};row.append(action);list.append(row);
+ }
+ el("count").textContent=visible.length?"Ολοκληρωμένα βήματα "+visible.filter(t=>t.done).length+" / "+visible.length:"Δεν υπάρχουν αναθέσεις για εσένα.";
+ el("apply").disabled=tasks.every(t=>t.done);
+}
+el("role").onchange=()=>render();el("reset").onclick=reset;
+el("apply").onclick=()=>{for(const t of tasks)if(!t.done)t.owner=el("owner").value;render("Έγινε ανάθεση των ανοιχτών βημάτων.")};
+reset();
+</script></html>

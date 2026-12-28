@@ -116,6 +116,9 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
   const route = "/api/utilities/systems";
   const unified=planned && preventive && breakdowns && env.UTILITIES_UNIFIED_TASKS==="true";
   const teamRead=unified && env.UTILITIES_TEAM_READ==="true";
+  // Presentation only. This list never grants access or changes write permissions.
+  const defaultRoles=new Set((env.UTILITIES_UNIFIED_DEFAULT_ROLES||"")
+    .split(",").map(value=>value.trim().toLowerCase()));
   const plannerWrites=teamRead && env.UTILITIES_PLANNER_TASK_WRITES==="true";
   const workspaceRoute="/api/utilities/workspace";
   if(unified)app.get(workspaceRoute,handle);
@@ -376,7 +379,11 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
       if (sessions.size >= 256) sessions.delete(sessions.keys().next().value);
       const token = randomBytes(32).toString("hex");
       sessions.set(token, { id, role, expiry: now + TTL });
-      return { utilitiesToken: token, ...(role==="planner"&&plannerWrites?{utilitiesPlannerTasks:true}:role!=="admin"?{utilitiesReadOnly:true}:{}), ...(unified?{unifiedTasks:true}:{}) };
+      return {
+        utilitiesToken:token,
+        ...(role==="planner"&&plannerWrites?{utilitiesPlannerTasks:true}:role!=="admin"?{utilitiesReadOnly:true}:{}),
+        ...(unified?{unifiedTasks:true,unifiedDefault:defaultRoles.has(role)}:{})
+      };
     }
   };
 }

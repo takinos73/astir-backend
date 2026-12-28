@@ -498,6 +498,7 @@ function createUtilitiesPanel(load, loadAssets, saveSystem, saveMapping, profile
   const key = "astir.utilities.session";
   let entry, panel, auth, workspace;
   function clear() {
+    document.getElementById("utilities-session-notice")?.remove();
     workspace?.dispose();
     workspace=null;
     entry?.remove();
@@ -518,7 +519,17 @@ function createUtilitiesPanel(load, loadAssets, saveSystem, saveMapping, profile
     const readWorkspace=async(signal,history,query="")=>{
       try{return await read(signal,"?history="+Number(history)+(query?"&"+query:""),"/workspace")}
       catch(err){
-        if(team&&auth===session&&[401,403,404].includes(err.status))clear();
+        if((team||session.unifiedDefault)&&auth===session&&[401,403,404].includes(err.status)){
+          clear();
+          const tab=document.getElementById("tab-tasks");
+          if(tab&&session.unifiedDefault){
+            const notice=document.createElement("p");
+            notice.id="utilities-session-notice";
+            notice.setAttribute("role","status");
+            notice.textContent="Εμφανίζονται μόνο εργασίες Production. Για τα Utilities κάνε ξανά σύνδεση.";
+            tab.prepend(notice);
+          }
+        }
         throw err;
       }
     };
@@ -563,7 +574,7 @@ function createUtilitiesPanel(load, loadAssets, saveSystem, saveMapping, profile
     };
     if(team){
       if(session.unified&&(session.readOnly||session.plannerTasks)){
-        workspace=window.mountUnifiedTasks?.({active,role:session.role,load:readWorkspace,
+        workspace=window.mountUnifiedTasks?.({active,role:session.role,load:readWorkspace,unifiedDefault:session.unifiedDefault,
           plannerTasks:session.plannerTasks,request:session.plannerTasks?request:undefined});
       }
       return;
@@ -577,7 +588,7 @@ function createUtilitiesPanel(load, loadAssets, saveSystem, saveMapping, profile
     };
     menu.append(entry);
     if(session.unified===true&&window.mountUnifiedTasks){
-      workspace=window.mountUnifiedTasks({active,request,
+      workspace=window.mountUnifiedTasks({active,request,unifiedDefault:session.unifiedDefault,
         role:session.role,load:readWorkspace});
     }
   }
@@ -586,7 +597,8 @@ function createUtilitiesPanel(load, loadAssets, saveSystem, saveMapping, profile
       clear();
       const plannerTasks=data.role==="planner"&&data.utilitiesPlannerTasks===true;
       if (!data.utilitiesToken || (data.role!=="admin"&&!plannerTasks&&data.utilitiesReadOnly!==true)) return;
-      const session = {role:data.role, plannerTasks, readOnly:data.utilitiesReadOnly===true, token:data.utilitiesToken, id:String(data.technician_id), unified:data.unifiedTasks===true};
+      const session = {role:data.role, plannerTasks, readOnly:data.utilitiesReadOnly===true, token:data.utilitiesToken,
+        id:String(data.technician_id), unified:data.unifiedTasks===true, unifiedDefault:data.unifiedDefault===true};
       try { sessionStorage.setItem(key,JSON.stringify(session)); } catch {}
       show(session);
     },
