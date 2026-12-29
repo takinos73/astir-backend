@@ -15,8 +15,9 @@ async function run(){
    CREATE ROLE astir_cmms_prod LOGIN;
    GRANT astircmms_user TO astir_cmms_prod;
    DO $$ BEGIN EXECUTE format('GRANT CREATE ON DATABASE %I TO astircmms_user',current_database()); END $$;
-   CREATE TABLE public.technicians(id int PRIMARY KEY,role text,active boolean,is_user boolean);
-   INSERT INTO public.technicians VALUES (1,'admin',true,true),(2,'supervisor',true,true),(3,'technician',true,true);
+   CREATE TABLE public.technicians(id int PRIMARY KEY,role text,active boolean,is_user boolean,name text);
+   INSERT INTO public.technicians VALUES (1,'admin',true,true,'Admin'),(2,'supervisor',true,true,'Supervisor'),
+     (3,'technician',true,true,'Tech'),(4,' Planner ',true,true,'Planner'),(5,'planner',false,true,'Inactive');
    GRANT SELECT ON public.technicians TO astircmms_user;
    SET SESSION AUTHORIZATION astir_cmms_prod; SET ROLE astircmms_user;`);
  await db.exec(read("102_utilities_sessions.up.sql"));
@@ -30,9 +31,15 @@ async function run(){
    const result=await db.query(text,values);
    return {...result,rowCount:result.affectedRows||result.rows.length};
  }};
+ let saved;
  const build=()=>{
    const app=express();
-   const service=mountUtilities(app,identity,env,async()=>({on(){},async query(sql){
+   app.use(express.json());
+   const service=mountUtilities(app,identity,env,async()=>({on(){},async query(sql,args){
+     if(sql.includes("infrastructure.save_")){
+       saved=args[2];
+       return {rows:[{wo:1,number:1}]};
+     }
      if(sql===systemsSQL)return {rows:[]};
      if(sql===mappingSQL)return {rows:[{systems:{}}]};
      return {rows:[{completed:0}]};
@@ -67,6 +74,27 @@ async function run(){
    assert.equal(ok.status,200);
    assert.match(ok.headers.get("set-cookie"),/Max-Age=31536000/);
    assert.equal((await call("systems")).status,["admin","planner"].includes(role)?200:403);
+   const asset="systems/U-SYS-001/assets/U-M-001/";
+   const send=(kind,body)=>fetch(base+"/api/utilities/"+asset+kind,{method:"POST",
+     headers:{cookie,authorization:"Bearer "+data.utilitiesToken,"Content-Type":"application/json"},
+     body:JSON.stringify({id:require("node:crypto").randomUUID(),revision:"14",version:1,person:4,...body})});
+   if(role!=="technician"){
+     const {people}=await (await call(asset+"planned")).json();
+     assert.deepEqual(people.map(t=>t.id),role==="admin"?[4,2,3]:[2,3]);
+   }
+   const assign={op:"ASSIGN",index:-1};
+   assert.equal((await send("preventive",assign)).status,role==="admin"?200:role==="planner"?400:403);
+   if(role==="admin"){
+     assert.equal(saved.name,"Planner");
+     assert.equal((await send("preventive",{...assign,person:5})).status,400);
+     assert.equal((await send("breakdowns",{op:"ASSIGN",title:"Repair"})).status,200);
+     assert.equal(saved.name,"Planner");
+     assert.equal((await send("planned",{op:"EDIT",title:"Check",notes:"",minutes:10,due:"2027-01-01"})).status,200);
+     assert.equal(saved.name,"Planner");
+   }else if(role==="planner"){
+     assert.equal((await send("planned",{op:"DONE",person:2,actual:10,comment:""})).status,200);
+     assert.equal(saved.name,"Supervisor");
+   }
    if(role==="technician"){
      await db.exec("RESET SESSION AUTHORIZATION; UPDATE public.technicians SET active=false WHERE id=3; SET SESSION AUTHORIZATION astir_cmms_prod; SET ROLE astircmms_user");
    }else assert.equal((await call("session","DELETE")).status,204);

@@ -241,7 +241,7 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
               [session.id,code,asset,incident?"BD":maintenance?"Preventive":"Planned",p.id,p.revision,p.version,p.index??null]);
             if(!match.rows.length)return res.status(409).json({error:"assignment"});
           }
-          const name=p.person?(await roster(identityPool,p.person))[0]?.name:null;
+          const name=p.person?(await roster(identityPool,session,p.person))[0]?.name:null;
           if(p.person&&!name)return res.status(400).json({error:"technician"});
           values=[code,asset,{...p,name,...(technician&&!incident?{own:true}:{}),
             ...(maintenance&&p.op==="REOPEN"?{actorRole:session.role}:{})},"technician:"+session.id];
@@ -378,7 +378,7 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
           if(!rows.length)return res.sendStatus(404);
           if(historyUnavailable)rows[0].historyUnavailable=true;
           if(systemTarget&&!(await current()))return res.sendStatus(401);
-          return res.json({...rows[0],...(systemTarget?{areas:(await pool.query(areasSQL,[code])).rows,documents:documents.ready}:{}),people:kind==="history"?[]:await roster(identityPool)});
+          return res.json({...rows[0],...(systemTarget?{areas:(await pool.query(areasSQL,[code])).rows,documents:documents.ready}:{}),people:kind==="history"?[]:await roster(identityPool,session)});
         }
         if(incident){
           const {page="0",history="0"}=req.query;
@@ -392,14 +392,14 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
             if(planner)b.tasks=b.tasks.map(t=>t.deleted?{deleted:true}:t);
           }
           if(planner){rows[0].recovery=false;delete rows[0].deleted}
-          return res.json({...rows[0],people:kind==="deleted"?[]:await roster(identityPool)});
+          return res.json({...rows[0],people:kind==="deleted"?[]:await roster(identityPool,session)});
         }
         if(orders){
           const {page="0",history="0"}=req.query;
           if(typeof page!=="string"||!/^\d{1,6}$/.test(page)||!["0","1"].includes(history))return res.sendStatus(400);
           const {rows}=await pool.query(plannedSQL,[code,asset,history==="1",Number(page)*20]);
           if(!rows.length)return res.sendStatus(404);
-          return res.json({...rows[0],people:await roster(identityPool)});
+          return res.json({...rows[0],people:await roster(identityPool,session)});
         }
         if(asset){
           const {rows}=await pool.query(profileSQL,[code,asset]);

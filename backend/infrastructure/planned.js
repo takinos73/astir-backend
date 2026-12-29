@@ -52,11 +52,15 @@ export function validOrder(p){
 }
 
 // Read only names and IDs from the existing roster. Never accept names from clients.
-export async function roster(pool,id=null){
+export async function roster(pool,session,id=null){
   const {rows}=await pool.query({
     text:`SELECT id::int AS id,name FROM public.technicians WHERE active IS TRUE
-      AND lower(trim(role::text))='technician' AND ($1::int IS NULL OR id=$1) ORDER BY name,id`,
-    values:[id],query_timeout:3500
+      AND ($1::int IS NULL OR id=$1)
+      AND (lower(trim(role::text))='technician'
+        OR (lower(trim(role::text)) IN ('planner','supervisor')
+          AND ($2::text='admin' OR ($2='planner' AND id=$3::int))))
+      ORDER BY name,id`,
+    values:[id,session.role,session.id],query_timeout:3500
   });
   return rows;
 }
