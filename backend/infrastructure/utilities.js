@@ -149,7 +149,8 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
     app.get(plannedRoute,handle);
     app.post(plannedRoute,handle);
   }
-  app.get([route, route + "/:code/assets"], handle);
+  const inventoryRoutes=[route, route + "/:code/assets"];
+  app.get(inventoryRoutes, handle);
   if(profiles){
     const profileRoute=route+"/:code/assets/:asset/profile";
     app.get(profileRoute,handle);
@@ -205,6 +206,16 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
       const planner=session.role==="planner"&&plannerWrites;
       const technician=session.role==="technician"&&technicianDone;
       if(session.role!=="admin"){
+        // The Planner may browse active inventory independently of task writes.
+        // Return only the public fields of the reader views, never the admin registry.
+        if(session.role==="planner" && teamRead && req.method==="GET" && req.route.path===inventoryRoutes){
+          if(req.query.inventory!==undefined)return res.sendStatus(403);
+          stage="planner_inventory";
+          const pool=await getReader();
+          const {rows}=code===undefined?await pool.query(systemsSQL):await pool.query(systemAssetsSQL,[code]);
+          if(!(await current()))return res.sendStatus(401);
+          return res.json(code===undefined?{systems:rows,canManageSystems:false}:{assets:rows});
+        }
         const workspaceRead=teamRead&&req.method==="GET"&&req.route.path===workspaceRoute;
         const taskRead=planner&&req.method==="GET"&&(orders||maintenance||incident&&req.query.history!=="2");
         const ops=orders?["EDIT","DONE","UNDO"]:maintenance?["DONE","UNDO","ASSIGN"]:incident?["DONE"]:[];

@@ -66,7 +66,7 @@ async function run(){
    const ok=await call();
    assert.equal(ok.status,200);
    assert.match(ok.headers.get("set-cookie"),/Max-Age=31536000/);
-   assert.equal((await call("systems")).status,role==="admin"?200:403);
+   assert.equal((await call("systems")).status,["admin","planner"].includes(role)?200:403);
    if(role==="technician"){
      await db.exec("RESET SESSION AUTHORIZATION; UPDATE public.technicians SET active=false WHERE id=3; SET SESSION AUTHORIZATION astir_cmms_prod; SET ROLE astircmms_user");
    }else assert.equal((await call("session","DELETE")).status,204);

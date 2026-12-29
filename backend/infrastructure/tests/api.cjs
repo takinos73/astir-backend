@@ -79,6 +79,8 @@ async function run(){
    on(){},async query(sql,args){
      assert.equal(config.user,"astir_utilities_reader");
      if(sql===assignedCountSQL){assert.deepEqual(args,[7]);return {rows:[{completed:2}]}}
+     if(sql===systemsSQL)return {rows:[{code:"U-SYS-001"}]};
+     if(sql===systemAssetsSQL){assert.deepEqual(args,["U-SYS-001"]);return {rows:[{code:"U-M-001"}]}}
      if(sql===workspaceSQL(false,false,true))assert.deepEqual(args,[7]);
      else {assert.equal(sql,workspaceSQL(true));assert.deepEqual(args,[])}
      return {rows:[{title:"Check",id:"private",task_index:3,revision:"private"}]};
@@ -98,14 +100,19 @@ async function run(){
      assert.deepEqual(await (await call(query)).json(),{rows:[{title:"Check"}],completed:id===7?2:1});
      for(const path of ["systems","systems/U-SYS-001/assets","systems/U-SYS-001/assets/U-M-001/profile",
        ...["planned","preventive","breakdowns"].map(kind=>"systems/U-SYS-001/assets/U-M-001/"+kind)]){
-       assert.equal((await call(path)).status,403);
+       const response=await call(path);
+       if(role==="planner"&&(path==="systems"||path.endsWith("/assets"))){
+         assert.deepEqual(await response.json(),path==="systems"?
+           {systems:[{code:"U-SYS-001"}],canManageSystems:false}:{assets:[{code:"U-M-001"}]});
+       }else assert.equal(response.status,403);
        assert.equal((await call(path.replace(/assets$/,"mapping"),path.endsWith("profile")?"PATCH":"POST")).status,403);
      }
+     assert.equal((await call("systems/U-SYS-001/assets?inventory=1")).status,403);
      identities.delete(id);
      assert.equal((await call(query)).status,403);
      assert.equal((await call(query)).status,401);
    }
-   console.log("PASS team workspace only, assigned totals, supervisor alias, revoked roles");
+   console.log("PASS Planner active inventory only, Technician workspace only, assigned totals, supervisor alias, revoked roles");
  }finally{ts.close()}
  const mappingApp=express();
  mappingApp.use(express.json());

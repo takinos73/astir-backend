@@ -3,7 +3,7 @@
   color:#e4efff; text-align:left; font:600 14px "Segoe UI",sans-serif; cursor:pointer;
 }
 #utilities-open:hover {background:#254b71}
-body:not([data-role="admin"].cmms-authenticated) #utilities-open {display:none!important}
+body:not(.cmms-authenticated:is([data-role="admin"],[data-role="planner"])) #utilities-open {display:none!important}
 #utility-panel {
   --surface:#182333; --bg:#101926; --ink:#f2f7ff; --sub:#afc3df;
   --line:#31435d; --tint:#203e61; --blue:#92c7ff;

@@ -56,15 +56,26 @@ async function run(){
    await page.addStyleTag({path:path.resolve(__dirname,"../../../frontend/css/modern-ui.css")});
    await page.addScriptTag({path:path.resolve(__dirname,"../../../frontend/js/features/utilities.js")});
    await page.evaluate(()=>{
-     const login=role=>{
+     const login=window.testInventoryLogin=role=>{
        window.currentUserRole=document.body.dataset.role=role;
        localStorage.setItem("cmmsRole",role);
        localStorage.setItem("cmmsTechnicianId","42");
-       window.astirUtilities.login({role,technician_id:42,utilitiesToken:"mock"});
+       window.astirUtilities.login({role,technician_id:42,utilitiesToken:"mock",utilitiesReadOnly:role!=="admin"});
      };
      login("technician");
      if(document.querySelector("#utilities-open"))throw Error("Non-admin entry");
-     login("admin");
+     login("planner");
+     window.fetch=async url=>({ok:true,json:async()=>url.endsWith("/assets")?{assets:air}:{systems:demo,canManageSystems:true}});
+   });
+   await page.click("#utilities-open");
+   await openAir();
+   assert.equal(await page.$$eval("tbody tr",rows=>rows.length),4);
+   assert.equal(await page.$(".ut-add,.um-tools,.ut-results button"),null);
+   await page.evaluate(()=>document.querySelector("dialog").close());
+   await page.waitForSelector("dialog",{hidden:true});
+   await page.evaluate(()=>{
+     window.fetch=async()=>({ok:true,json:async()=>({systems:[]})});
+     window.testInventoryLogin("admin");
    });
    await page.click("#utilities-open");
    await page.waitForSelector("dialog[open]",{timeout:2000});

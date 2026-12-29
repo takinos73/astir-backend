@@ -466,7 +466,7 @@ module.exports=async({db,asRole,system,child,zone,revision,areaRevision})=>{
        localStorage.cmmsTechnicianId=String(id);
        window.astirUtilities.login({...session,role,technician_id:id});
      },{role,id,session:api.issue(id,role)});
-     assert.equal(!!await page.$("#utilities-open"),role==="admin");
+     assert.equal(!!await page.$("#utilities-open"),["admin","planner"].includes(role));
      assert.equal(await page.$(".ux-switch"),null);
      assert.equal(await page.evaluate(()=>window.reads),0);
      await page.evaluate(()=>document.getElementById("tab-tasks").style.display="block");

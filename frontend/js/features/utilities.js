@@ -592,17 +592,17 @@ function createUtilitiesPanel(load, loadAssets, saveSystem, saveMapping, profile
           plannerTasks:session.plannerTasks,technicianDone:session.technicianDone,
           request:session.plannerTasks||session.technicianDone?request:undefined});
       }
-      return;
+      if(session.role!=="planner")return;
     }
     entry.onclick = () => {
       if (!active()) return clear();
       panel = createUtilitiesPanel(
         read,
         async (signal,code,inventory) => (await read(signal,"/" + encodeURIComponent(code) + "/assets"+(inventory?"?inventory=1":""))).assets,
-        write, (code,data)=>write(code,data,true),request);
+        team?null:write, team?null:(code,data)=>write(code,data,true),team?null:request);
     };
     menu.append(entry);
-    if(session.unified===true&&window.mountUnifiedTasks){
+    if(!team&&session.unified===true&&window.mountUnifiedTasks){
       workspace=window.mountUnifiedTasks({active,request,unifiedDefault:session.unifiedDefault,
         role:session.role,load:readWorkspace});
     }
