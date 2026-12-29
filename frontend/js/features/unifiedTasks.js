@@ -200,6 +200,7 @@ window.mountUnifiedTasks=function({active,request,load,role,plannerTasks=false,t
    if(!rows.length)put(cards,"div",h&&$("hStatus").textContent?"Αναμονή δεδομένων ή ελλιπές ιστορικό.":"Δεν υπάρχουν εγγραφές για την επιλογή σου.","ux-pad");
    for(const t of rows.slice(p*20,p*20+20)){
      const row=put(cards,"div","","ux-row");paint(row,t.kind);
+     if(h&&t.kind==="Planned")row.classList.add("ux-planned-history");
      function cell(key,main,sub){
        const el=put(row,"div","","ux-"+key);
        put(el,"b",main);if(sub)put(el,"small",sub);

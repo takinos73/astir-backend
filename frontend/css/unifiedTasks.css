@@ -43,6 +43,7 @@ body[data-workspace-theme="modern"] #unified-tasks .ux-asset[data-source="Utilit
 #unified-tasks .ux-panel{background:var(--ux-card);border:1px solid var(--ux-edge);border-radius:12px}
 #unified-tasks .ux-row{display:grid;grid-template-columns:1.3fr 2fr 105px 110px 1fr 132px;gap:12px;align-items:center;padding:10px 15px;border-left:4px solid var(--ux-tone,transparent);overflow-wrap:anywhere}
 #unified-tasks .ux-row+.ux-row{border-top:1px solid var(--ux-edge)}
+#unified-tasks .ux-planned-history{border-left-color:#ffcf00}
 #unified-tasks .ux-row:hover{background:color-mix(in srgb,var(--ux-blue) 4%,transparent)}
 #unified-tasks .ux-head{font-size:12px;text-transform:uppercase;color:var(--ux-muted)}
 #unified-tasks .ux-caption{margin:17px 0 10px}
