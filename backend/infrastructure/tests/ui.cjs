@@ -230,6 +230,8 @@ async function run(){
    console.log("PASS icon selection, matrix contrast, edit, archive, zero active, restore, locked area");
    await page.addStyleTag({path:path.resolve(__dirname,"../../../frontend/css/utilityProfile.css")});
    await page.addStyleTag({path:path.resolve(__dirname,"../../../frontend/css/utilityPlanned.css")});
+   await page.addStyleTag({path:path.resolve(__dirname,"../../../frontend/css/utilityPreventive.css")});
+   await page.addScriptTag({path:path.resolve(__dirname,"../../../frontend/js/features/utilityPreventive.js")});
    await page.addScriptTag({path:path.resolve(__dirname,"../../../frontend/js/features/utilityExecution.js")});
    await page.addScriptTag({path:path.resolve(__dirname,"../../../frontend/js/features/utilityPlanned.js")});
    await page.addScriptTag({path:path.resolve(__dirname,"../../../frontend/js/features/utilityProfile.js")});
@@ -239,6 +241,16 @@ async function run(){
      let job;
      const ok=data=>({ok:true,json:async()=>structuredClone(data)});
      window.fetch=async(url,options)=>{
+       if(url.includes("/assets/U-SYS-001/preventive")){
+         const areas=["Station","Litho","Heating"].map((name,i)=>({name,location_name:name,code:"U-Z-00"+(i+1)}));
+         if(options.method){
+           const payload=JSON.parse(options.body);
+           window.packageDraft=payload;
+           window.visit={...payload,version:1,cycle:1,number:4,steps:payload.steps.map(s=>({...s,areas:areas.filter(a=>s.areas.includes(a.code))}))};
+           return ok({number:4});
+         }
+         return ok({revision:"12",today:"2027-01-16",areas,documents:true,people:[],supportsHours:true,PP:window.visit?1:0,history:0,rows:window.visit?[window.visit]:[]});
+       }
        if(url.includes("/planned")){
          if(options.method){
            const p=JSON.parse(options.body);
@@ -261,6 +273,7 @@ async function run(){
        const data=await response.json();
        if(data.registry){
          data.registry.profiles=!window.disableProfiles;
+         data.registry.systemPP=true;data.systems[0].revision="12";
          data.systems[0].icon="air";
        }
        if(data.assets)data.assets.push({code:"U-M-001",revision:"12",kind:"EQUIPMENT",name:"Compressor DSDX 243",
@@ -270,6 +283,23 @@ async function run(){
      };
    });
    await click(".um-tools button:last-child");
+   await click(".ut-kinds button:nth-child(4)");
+   await click(".pm-new");
+   await page.type(".pm-dialog [name=title]","System checklist");
+   await page.evaluate(()=>{
+     document.querySelectorAll(".pm-dialog [name=step]").forEach((input,i)=>input.value="Task "+i);
+     document.querySelectorAll(".pm-coverage").forEach((box,i)=>{
+       box.querySelector("select").value="safety";
+       box.querySelectorAll("input").forEach((x,j)=>x.checked=!i||j>0);
+     });
+   });
+   await click(".pm-dialog [type=submit]");
+   await page.waitForSelector(".pm-scope",{timeout:3000});
+   assert.deepEqual(await page.evaluate(()=>packageDraft.steps.map(s=>s.areas.length)),[3,2]);
+   await click('.pm-scope[data-area="U-Z-001"]');
+   assert.equal(await page.$$eval(".pm-line:not([hidden])",els=>els.length),1);
+   await click(".ut-kinds button:nth-child(3)");
+   console.log("PASS System PP create, multi-area coverage and filter");
    await click(".up-open");
    assert.match(await page.$eval(".up-view",e=>e.innerText),/Linked Equipment · 1/);
    await click(".up-tabs button:nth-child(3)");

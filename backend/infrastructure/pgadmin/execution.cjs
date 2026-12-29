@@ -62,6 +62,7 @@ UNION ALL SELECT '40 latest preventive reversal',EXISTS(SELECT FROM pg_proc
  AND prosrc LIKE '%REOPEN%' AND prosrc LIKE '%Successor changed%' AND prosrc LIKE '%recorded_at%')`;
  output("104_execution.up.sql",bundle(false,{rotated:true,pre:previous,after,title:"Actual execution and audited preventive reversal",sql:planned+"\n"+preventive}));
  output("104_execution.down.sql",bundle(false,{rotated:true,pre:after,after:previous,title:"Restore writers after application rollback, retain history",sql:old+"\n"+writer}));
+ require("./system-pp.cjs")({previous:after,bundle,output,preventive});
  output("105_execution.verify.sql",`-- PROD NEW. 45 OK.
  SELECT check_name,CASE WHEN passed THEN 'OK' ELSE 'REVIEW' END AS flag FROM (
  ${after}

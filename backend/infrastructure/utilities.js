@@ -1,4 +1,5 @@
-import {workspaceSQL,workspaceCountSQL,assignedCountSQL,assignedDoneSQL,historyBounds} from "./workspace.js";
+import {documentStore,uploadVisit,fileSQL,areasSQL} from "./systemPP.js";
+import {workspaceSQL,workspaceCountQuery,assignedCountQuery,assignedDoneQuery,historyBounds} from "./workspace.js";
 import {breakdownSQL,saveBreakdownSQL,validBreakdown,impactTotals} from "./breakdowns.js";
 import { randomBytes } from "node:crypto";
 import {utilitySessions} from "./utilitySessions.js";
@@ -109,6 +110,9 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
   const planned = profiles && env.UTILITIES_PLANNED_ENABLED === "true";
   const breakdowns = profiles && env.UTILITIES_BREAKDOWNS_ENABLED === "true";
   const preventive = planned && env.UTILITIES_PREVENTIVE_ENABLED === "true";
+  const systemPP=preventive&&env.UTILITIES_SYSTEM_PP==="true";
+  const documents=documentStore(env);
+  const assignedDoneSQL=assignedDoneQuery(systemPP),assignedCountSQL=assignedCountQuery(systemPP),workspaceCountSQL=workspaceCountQuery(systemPP);
   const historyEnabled=preventive&&breakdowns&&env.UTILITIES_EQUIPMENT_HISTORY==="true";
   function getReader() {
     reader ??= makePool(config).then(pool => {
@@ -177,7 +181,8 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
     const incident=breakdowns && req.route.path===breakdownRoute;
     const orders=planned && req.route.path===plannedRoute;
     const maintenance=preventive && req.route.path===preventiveRoute;
-    if(asset!==undefined && !/^U-[MZ]-[0-9]{3,19}$/.test(asset))return res.sendStatus(400);
+    const systemTarget=systemPP&&maintenance&&asset===code;
+    if(asset!==undefined && !systemTarget && !/^U-[MZ]-[0-9]{3,19}$/.test(asset))return res.sendStatus(400);
     if (code !== undefined && !/^U-SYS-[0-9]{3,19}$/.test(code)) {
       return res.status(400).json({ error: "Invalid system code" });
     }
@@ -216,7 +221,7 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
         if(orders||maintenance||incident){
           if(technician&&Object.hasOwn(req.body,"person"))return res.sendStatus(403);
           const p=technician&&(orders||maintenance)?{...req.body,person:Number(session.id)}:req.body;
-          if(!req.is("application/json")||!(incident?validBreakdown(p):maintenance?validPreventive(p):validOrder(p)))return res.status(400).json({error:"Invalid order"});
+          if(!req.is("application/json")||!(incident?validBreakdown(p):maintenance?validPreventive(p,systemTarget):validOrder(p)))return res.status(400).json({error:"Invalid order"});
           if(technician){
             const finished=incident?p.workEnd:p.executedAt;
             if(finished&&Date.parse(finished)<Date.now()-7*86400000)return res.status(400).json({error:"executionDate"});
@@ -268,7 +273,11 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
         }
         if(maintenance){
           stage="preventive_save";
-          const {rows}=await pool.query(savePreventiveSQL,values);
+          const save=async()=>{
+            if(!(await current()))throw Object.assign(Error("Expired"),{code:"42501"});
+            return pool.query(savePreventiveSQL,values);
+          };
+          const {rows}=values[2].op==="DOCUMENT"?await uploadVisit(documents,values,save):await save();
           return res.json({number:rows[0].number});
         }
         if(orders){
@@ -309,7 +318,7 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
         if(!bounds||(bounds.length&&history!=="1"))return res.sendStatus(400);
         const assigned=session.role==="technician";
         const ids=assigned?[session.id]:[];
-        const {rows}=await pool.query(workspaceSQL(history==="1",bounds.length>0,assigned),[...bounds,...ids]);
+        const {rows}=await pool.query(workspaceSQL(history==="1",bounds.length>0,assigned,systemPP),[...bounds,...ids]);
         const completed=history==="1"?rows.length:
           (await pool.query(assigned?assignedCountSQL:workspaceCountSQL,ids)).rows[0].completed;
         if(!(await current()))return res.sendStatus(401);
@@ -331,11 +340,21 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
         stage = "assets_query";
         if(maintenance){
           stage="preventive_read";
+          if(systemTarget&&req.query.pdf!==undefined){
+            const {pdf,cycle}=req.query;
+            if(typeof pdf!=="string"||!/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(pdf)||
+              typeof cycle!=="string"||!/^\d{1,9}$/.test(cycle))return res.sendStatus(400);
+            const doc=(await pool.query(fileSQL,[code,pdf,cycle])).rows[0]?.doc;
+            if(!doc)return res.sendStatus(404);
+            const bytes=await documents.read(doc);
+            if(!(await current()))return res.sendStatus(401);
+            return res.set({"Cache-Control":"no-store","X-Content-Type-Options":"nosniff"}).attachment(doc.filename).send(bytes);
+          }
           const {page="0",kind="PP"}=req.query;
           if(typeof page!=="string"||!/^\d{1,6}$/.test(page)||!["PP","PM","history"].includes(kind))return res.sendStatus(400);
           const {rows}=await pool.query(preventiveSQL,[code,asset,kind,Number(page)*10]);
           if(!rows.length)return res.sendStatus(404);
-          return res.json({...rows[0],people:kind==="history"?[]:await roster(identityPool)});
+          return res.json({...rows[0],...(systemTarget?{areas:(await pool.query(areasSQL,[code])).rows,documents:documents.ready}:{}),people:kind==="history"?[]:await roster(identityPool)});
         }
         if(incident){
           const {page="0",history="0"}=req.query;
@@ -399,6 +418,7 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
           for (const row of rows) Object.assign(row,icons.get(row.code));
           registry.inventory=true;
           registry.profiles=profiles;
+          if(systemPP)registry.systemPP=true;
         } catch (error) {
           logFailure("inventory_read",error,started);
           registry.inventory=false;

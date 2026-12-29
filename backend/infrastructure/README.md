@@ -1,5 +1,33 @@
 # ASTIR CMMS · Infrastructure registry 001
 
+## 7.6.2 · System Preventive Packages
+
+The two 106 discovery queries run separately under PROD NEW and the infrastructure inspector.
+They are read-only. Package PP0022 and Production visit 25 remain active until a separate cutover.
+
+1. Check the latest backup and the 45 results of pgadmin/105_execution.verify.sql.
+2. In ASTIR CMMS - PROD NEW on astircmms, use a fresh pgAdmin Query Tool with Auto-commit ON.
+   Run pgadmin/107_system_pp.up.sql in full. Run pgadmin/108_system_pp.verify.sql and expect 48 OK.
+3. Deploy the application with UTILITIES_SYSTEM_PP disabled. Enable it with the value true
+   after verification. Existing Utilities role and feature settings still apply.
+4. Open Utilities → System View → System PP. A system package has exactly one system target.
+   Each step requires at least one active approved area in that system. The scope is an explicit
+   list. Adding an area to inventory never adds it to existing plans. Area names are captured at
+   creation or scope revision. A participating area cannot be moved or archived while in use.
+   Coverage edits stop at the first logged step or attached document.
+5. The Admin can attach one PDF up to 8 MiB per open visit through the existing private R2 configuration.
+   Save the PDF before closing. A reopened visit retains its file. The next cycle starts without a file.
+   SQL audit records document metadata. PostgreSQL backups do not include R2 object contents.
+   A network failure during a write may leave an unlinked object. Check the visit before retrying.
+6. Before first use, disable the flag, then run pgadmin/107_system_pp.down.sql if needed
+   and verify with 105. The downgrade refuses to run when any system package exists.
+   Disabling the flag hides these tasks, so first account for live work.
+
+For Natural Gas create the central station location, approve its link to U-SYS-004,
+and register its area. Confirm the three areas with 106_gas.infrastructure.sql.
+Do not recreate the current Production order manually. Its six SAFETY steps form one
+95-minute visit. Preserve the existing history and December attachment during cutover.
+
 ## 7.5.3 · Χρόνος εκτέλεσης και αναίρεση προληπτικής
 
 Με πρόσφατο backup, στο pgAdmin ανοίγουμε το ASTIR CMMS - PROD NEW στην astircmms με Auto-commit ON.

@@ -71,6 +71,8 @@ window.createUtilityMapping = function createUtilityMapping({
   find("nav").prepend(matrix);
   const locTab=button(tabs,"Locations · "+Object.keys(links).length,()=>choose("LOCATIONS"));
   tabs.prepend(locTab);
+  let packages;
+  const packageTab=registry.systemPP?button(tabs,"System PP",()=>choose("SYSTEM_PP")):null;
   const historyTab=button(tabs,"History",()=>choose("HISTORY"));
   const archiveTab=registry.inventory?button(tabs,"Archive",()=>choose("ARCHIVE")):null;
   equipment.onclick=()=>choose("EQUIPMENT");
@@ -136,11 +138,18 @@ window.createUtilityMapping = function createUtilityMapping({
     for(const n of originals)n.hidden=!assets;
     content.hidden=assets;actions.hidden=!loc;add.hidden=!assets&&!loc;
     archiveTab?.setAttribute("aria-pressed",String(tab==="ARCHIVE"));
+    packages?.stop();packages=null;
+    packageTab?.setAttribute("aria-pressed",String(tab==="SYSTEM_PP"));
     content.replaceChildren();
     if(assets)selectKind(tab);
     for(const [b,key] of [[locTab,"LOCATIONS"],[equipment,"EQUIPMENT"],[area,"AREA"],[historyTab,"HISTORY"]])
       b.setAttribute("aria-pressed",String(tab===key));
-    if(loc){
+    if(tab==="SYSTEM_PP"){
+      copy.textContent="Προληπτικά πακέτα συστήματος · Μία επίσκεψη για πολλές περιοχές";
+      packages=window.utilityPreventive({d:panel,body:content,row,put,button,request:profileRequest,readOnly:false,
+        item:{code:row.code,name:row.name,location_name:"System PP",revision:row.revision}});
+      packages.show();
+    }else if(loc){
       copy.textContent="Συσχετίσεις τοποθεσιών · Οι συνδέσεις σε χρήση παραμένουν κλειδωμένες.";
       add.textContent="＋ New Location";renderLinks();
     }else if(assets){

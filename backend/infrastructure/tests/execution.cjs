@@ -1,6 +1,6 @@
 const assert=require("node:assert/strict");
 const {randomUUID}=require("node:crypto");
-module.exports=async({db,exec,rows,inventory,admin,asRole,system,code})=>{
+module.exports=async({db,exec,rows,inventory,admin,asRole,system,code,apply,location})=>{
  const flags=async(sql,n)=>{const list=await rows(sql);assert.equal(list.length,n);assert.deepEqual(list.filter(r=>r.flag!=="OK"),[])};
  await exec(inventory("104_execution.up.sql"));
  await flags(inventory("105_execution.verify.sql"),45);
@@ -64,6 +64,56 @@ module.exports=async({db,exec,rows,inventory,admin,asRole,system,code})=>{
    if(!pm)await write({id,op:"UNDO",version:p.version,index:0});
  }
  await exec(admin);
+ await exec("SAVEPOINT pp_test");
+ await exec(inventory("107_system_pp.up.sql"));
+ await flags(inventory("108_system_pp.verify.sql"),48);
+ await exec(inventory("107_system_pp.down.sql"));
+ await flags(inventory("105_execution.verify.sql"),45);
+ await exec(inventory("107_system_pp.up.sql"));
+ await writer();
+ const areas=[];
+ for(const n of [1,2,3])areas.push(await apply("AREA",{location,name:"Station "+n,bounds:"Network"}));
+ await reader();
+ const {fileSQL}=await import("../systemPP.js");
+ const target=(await db.query(preventiveSQL,[system,system,"PP",0])).rows[0];
+ const id=randomUUID(),revisionSystem=target.revision;
+ const save=p=>db.query("SELECT infrastructure.save_preventive($1,$1,$2::jsonb,'technician:42')",
+   [system,JSON.stringify({id,revision:revisionSystem,...p})]);
+ const steps=[10,15,15,10,30,15].map((minutes,i)=>({title:"Task "+i,minutes,impact:"safety",areas:i<4?areas:areas.slice(1)}));
+ const create={op:"CREATE",kind:"PP",title:"Network",startTime:"09:00",months:1,due:"2027-01-16",steps};
+ await writer();
+ await exec("SAVEPOINT wrong_area");
+ await assert.rejects(save({...create,steps:[{...steps[0],areas:["U-Z-999999"]}]}),{code:"P5301"});
+ await exec("ROLLBACK TO wrong_area");
+ await save(create);
+ await save({op:"COVERAGE",version:1,areas:steps.map(s=>s.areas)});
+ await save({op:"ASSIGN",index:-1,version:2,person:42,name:"External"});
+ await reader();
+ const savedPackage=(await db.query(preventiveSQL,[system,system,"PP",0])).rows[0].rows[0];
+ assert.equal(savedPackage.steps[5].end,"10:35");
+ assert.equal(savedPackage.steps[4].areas.length,2);
+ assert.equal(savedPackage.steps[0].areas.length,3);
+ const active=(await rows(workspaceSQL(false,false,false,true))).filter(r=>r.id===id);
+ assert.equal(active.length,1);assert.equal(active[0].minutes,95);
+ assert.equal((await db.query(workspaceSQL(false,false,true,true),[42])).rows.filter(r=>r.id===id).length,6);
+ await writer();
+ for(const [index,s] of steps.entries())await save({...done,executedAt:new Date(Date.now()-60000).toISOString(),version:index+3,index,actual:s.minutes,note:"",own:true});
+ await save({op:"DOCUMENT",version:9,document:{key:randomUUID(),filename:"sample.pdf",size:20}});
+ await save({op:"CLOSE",version:10});
+ await reader();
+ const pdf=()=>db.query(fileSQL,[system,id,1]);
+ assert.equal((await pdf()).rows[0].doc.filename,"sample.pdf");
+ const jobs=(await rows(workspaceSQL(true,false,false,true))).filter(r=>r.id===id);
+ assert.equal(jobs.length,6);
+ assert.equal((await db.query(fileSQL,[system,id,2])).rows[0].doc,null);
+ await writer();
+ await save({op:"REOPEN",version:11,kind:"PP",cycle:1,actorRole:"admin",reason:"Correction"});
+ await reader();
+ assert.equal((await pdf()).rows[0].doc.filename,"sample.pdf");
+ await exec(admin);
+ await assert.rejects(exec(inventory("107_system_pp.down.sql")),/System packages in use/);
+ await exec("ROLLBACK TO pp_test");
+ console.log("PASS 7.6.2 three areas, single PP, six assigned executions, visit PDF reference, reopen and rollback");
  await exec(inventory("104_execution.down.sql"));
  await flags(inventory("092_assign.verify.sql"),43);
  console.log("PASS 7.5.3 execution dates, Athens recurrence, protected PM/PP reopen and rollback");

@@ -9,7 +9,7 @@ export function historyBounds({since,until}){
 }
 
 // Only explicit assignments grant access. A performer is not an assignee.
-export function workspaceSQL(history,bounded=false,assignedOnly=false){
+export function workspaceSQL(history,bounded=false,assignedOnly=false,systems=false){
   const who=bounded?"$3":"$1";
   const pmActions=history&&!assignedOnly;
   const pm=history?"utility_visits":"utility_preventive";
@@ -39,7 +39,7 @@ export function workspaceSQL(history,bounded=false,assignedOnly=false){
         due,NULL,page,cycle,${assignedOnly?Number(history):history?"jsonb_array_length(steps)":"logs.completed"},
         ${assignedOnly?"1":"jsonb_array_length(steps)"},${history||assignedOnly?"(ord-1)::int":"NULL"},false,
         ${assignedOnly&&!history?"version":"NULL"},
-        ${assignedOnly?`concat_ws(' · ',step->>'section',step->>'unit',upper(nullif(step->>'impact','normal')),
+        ${assignedOnly?`concat_ws(' · ',(SELECT string_agg(x->>'name',', ') FROM jsonb_array_elements(step->'areas') x),step->>'section',step->>'unit',upper(nullif(step->>'impact','normal')),
            CASE WHEN step->>'start' IS NOT NULL THEN left(step->>'start',5)||' – '||left(step->>'end',5) END)`:pmActions?"CASE WHEN kind='PM' THEN step->'log'->>'note' END":"NULL"}
       FROM preventive
       ${history||assignedOnly?`CROSS JOIN LATERAL jsonb_array_elements(steps) WITH ORDINALITY AS t(step,ord)
@@ -71,7 +71,13 @@ export function workspaceSQL(history,bounded=false,assignedOnly=false){
     ${pmActions?`LEFT JOIN infrastructure.utility_preventive successor ON j.kind='PM'
       AND successor.id=j.id AND successor.cycle=j.cycle+1 AND successor.code=j.code
       AND successor.system_code=j.system_code`:""}
-    JOIN infrastructure.utility_inventory i ON i.system_code=j.system_code AND i.code=j.code
+    JOIN ${systems?`(
+      SELECT system_code,code,name,kind,bounds,revision,location_name,serial_number,area_name,archived_at
+        FROM infrastructure.utility_inventory
+      UNION ALL
+      SELECT code,code,name,'SYSTEM',NULL,revision,'System PP',NULL,NULL,NULL
+        FROM infrastructure.utility_icons
+    )`:"infrastructure.utility_inventory"} i ON i.system_code=j.system_code AND i.code=j.code
     JOIN infrastructure.utility_systems s ON s.code=i.system_code
     WHERE current_user='astir_utilities_reader' AND session_user=current_user AND i.archived_at IS NULL
     ${history&&bounded?"AND j.finished >= $1::timestamptz AND j.finished < $2::timestamptz":""}
@@ -80,19 +86,22 @@ export function workspaceSQL(history,bounded=false,assignedOnly=false){
 
 // The writer locks the asset and checks the same revision and order version,
 // including any reassignment between this check and the write.
-export const assignedDoneSQL=`
- SELECT 1 FROM (${workspaceSQL(false,false,true)}) mine
+export const assignedDoneQuery=systems=>`
+ SELECT 1 FROM (${workspaceSQL(false,false,true,systems)}) mine
  WHERE system_code=$2 AND code=$3 AND (CASE WHEN kind IN ('PP','PM') THEN 'Preventive' ELSE kind END)=$4 AND id=$5::uuid
    AND revision=$6 AND version=$7 AND task_index IS NOT DISTINCT FROM $8::int`;
 
 // Derive the technician KPI from precisely the same subset as All dates.
-export const assignedCountSQL=`SELECT count(*)::int AS completed FROM (${workspaceSQL(true,false,true)}) assigned`;
+export const assignedDoneSQL=assignedDoneQuery(false);
+export const assignedCountQuery=systems=>`SELECT count(*)::int AS completed FROM (${workspaceSQL(true,false,true,systems)}) assigned`;
 
-export const workspaceCountSQL=`
+export const assignedCountSQL=assignedCountQuery(false);
+export const workspaceCountQuery=systems=>`
  SELECT (
    (SELECT count(finished_at) FROM infrastructure.utility_planned)
-   + (SELECT coalesce(sum(jsonb_array_length(steps)),0) FROM infrastructure.utility_visits)
+   + (SELECT coalesce(sum(jsonb_array_length(steps)),0) FROM infrastructure.utility_visits ${systems?"":"WHERE code<>system_code"})
    + (SELECT count(*) FROM infrastructure.utility_breakdowns b
       CROSS JOIN LATERAL jsonb_array_elements(b.tasks) AS t(task)
       WHERE b.deleted IS NULL AND task ? 'done' AND NOT (task ? 'deleted'))
  )::int AS completed WHERE current_user='astir_utilities_reader' AND session_user=current_user`;
+export const workspaceCountSQL=workspaceCountQuery(false);

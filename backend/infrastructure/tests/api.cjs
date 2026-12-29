@@ -114,10 +114,11 @@ async function run(){
  const {plannedSQL,savePlannedSQL}=await import("../planned.js");
  const {breakdownSQL,saveBreakdownSQL}=await import("../breakdowns.js");
  const {preventiveSQL,savePreventiveSQL}=await import("../preventive.js");
+ const {areasSQL,uploadVisit}=await import("../systemPP.js");
  const mapping=mountUtilities(mappingApp,{async query(q){
    if(q.text.includes("id::int AS id"))return {rows:q.values[0]===99?[]:[{id:7,name:"Tech"}]};
    return {rowCount:admin?1:0};
- }},{...writeEnv,UTILITIES_MAPPING_ENABLED:"true",UTILITIES_INVENTORY_ENABLED:"true",UTILITIES_PROFILES_ENABLED:"true",UTILITIES_PLANNED_ENABLED:"true",UTILITIES_PREVENTIVE_ENABLED:"true",UTILITIES_BREAKDOWNS_ENABLED:"true",UTILITIES_UNIFIED_TASKS:"true",UTILITIES_TEAM_READ:"true",UTILITIES_PLANNER_TASK_WRITES:"true"},
+ }},{...writeEnv,UTILITIES_MAPPING_ENABLED:"true",UTILITIES_INVENTORY_ENABLED:"true",UTILITIES_PROFILES_ENABLED:"true",UTILITIES_PLANNED_ENABLED:"true",UTILITIES_PREVENTIVE_ENABLED:"true",UTILITIES_BREAKDOWNS_ENABLED:"true",UTILITIES_UNIFIED_TASKS:"true",UTILITIES_TEAM_READ:"true",UTILITIES_PLANNER_TASK_WRITES:"true",UTILITIES_SYSTEM_PP:"true"},
    async config=>({on(){},async query(sql,args){
      if(sql===breakdownSQL){
        assert.equal(config.user,"astir_utilities_reader");
@@ -131,7 +132,9 @@ async function run(){
        return {rows:[{number:42}]};
      }
      if(sql.includes("prosrc LIKE '%executedAt%'"))return {rows:[{}]};
+     if(sql===areasSQL)return {rows:[{code:"U-Z-001"}]};
      if(sql===preventiveSQL){
+       if(args[1]===args[0])return {rows:[{revision:"14",rows:[]}]};
        assert.equal(config.user,"astir_utilities_reader");
        assert.deepEqual(args,["U-SYS-001","U-Z-001","PP",10]);
        return {rows:[{revision:"14",rows:[]}]};
@@ -298,6 +301,26 @@ async function run(){
    for(const executedAt of ["bad",null,new Date(Date.now()+3600000).toISOString()])
      assert.equal((await postPM({...complete,executedAt})).status,400);
    assert.equal((await postPM({...complete,executedAt:"2024-01-30T23:15:00.000Z"})).status,200);
+   const systemURL=base+"/U-SYS-001/assets/U-SYS-001/preventive";
+   const systemPlan={...pp,startTime:"09:00",steps:pp.steps.map(s=>({...s,impact:"safety",areas:["U-Z-001"]}))};
+   assert.equal((await sendWith(planner,systemURL,systemPlan)).status,403);
+   assert.equal((await sendWith(tech,systemURL,systemPlan)).status,403);
+   assert.equal((await postPM(systemPlan)).status,400);
+   const sendPlan=data=>fetch(systemURL,{method:"POST",headers,body:JSON.stringify(data)});
+   assert.equal((await sendPlan(systemPlan)).status,200);
+   assert.equal((await sendPlan(pp)).status,400);
+   assert.equal((await sendPlan({...systemPlan,startTime:"29:20"})).status,400);
+   assert.equal((await sendPlan({...systemPlan,steps:[{...systemPlan.steps[0],areas:[]}]})).status,400);
+   assert.equal((await (await fetch(systemURL,{headers})).json()).areas[0].code,"U-Z-001");
+   const pdf=Buffer.from("%PDF-1.7\n%%EOF").toString("base64");
+   let stored;
+   const store={upload:async doc=>{stored=doc.key},remove:async()=>{stored=null}};
+   const values=[null,null,{filename:"test.pdf",pdf}];
+   await uploadVisit(store,values,async()=>assert.equal(values[2].document.key,stored));
+   assert.ok(stored&&!values[2].pdf);
+   await assert.rejects(uploadVisit(store,[null,null,{filename:"test.pdf",pdf}],async()=>{throw Object.assign(Error(),{code:"P5201"})}));
+   assert.equal(stored,null);
+   console.log("PASS system coverage DTO, admin-only setup and simulated visit storage");
    const assignPM={op:"ASSIGN",id:job.id,revision:"14",version:1,index:-1,person:7};
    assert.equal((await sendWith(tech,pmUrl,assignPM)).status,403);
    assert.equal((await sendWith(planner,pmUrl,assignPM)).status,200);

@@ -569,6 +569,14 @@ function createUtilitiesPanel(load, loadAssets, saveSystem, saveMapping, profile
             orders?.preventive?"/preventive"+(data?"":"?page="+orders.page+"&kind="+encodeURIComponent(orders.kind)):
             orders?"/planned"+(data?"":"?page="+orders.page+"&history="+Number(orders.history)):"/profile";
           const path="/"+encodeURIComponent(system)+"/assets/"+encodeURIComponent(asset)+suffix;
+          if(orders?.pdf){
+            const url=API+"/api/utilities/systems"+path+"&pdf="+encodeURIComponent(orders.pdf)+"&cycle="+orders.cycle;
+            const response=await fetch(url,{signal,cache:"no-store",redirect:"error",headers:{Authorization:"Bearer "+session.token}});
+            if(!response.ok||!response.headers.get("content-type")?.startsWith("application/pdf"))throw Error();
+            const file=await response.blob();
+            if(!active())throw Error();
+            return file;
+          }
           if(!data)return read(signal,path);
           const response=await fetch(API+"/api/utilities/systems"+path,{
             method:orders?"POST":"PATCH",redirect:"error",signal,body:JSON.stringify(data),

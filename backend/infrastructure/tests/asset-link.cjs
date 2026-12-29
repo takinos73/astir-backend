@@ -213,7 +213,7 @@ module.exports=async({db,exec,rows,flags,scalar,inventory,admin,asRole,apply,equ
  await exec("ROLLBACK TO imported");
  await exec(batch("091_assign.up.sql"));
  await exec("SAVEPOINT execution_test");
- await require("./execution.cjs")({db,exec,rows,flags,scalar,inventory,admin,asRole,system,code});
+ await require("./execution.cjs")({db,exec,rows,inventory,admin,asRole,system,code,apply,location});
  await exec("ROLLBACK TO execution_test");
  const receivers=batch("098_receivers.up.sql"),archive=batch("098_receivers.down.sql");
  const review=batch("097_receivers.review.sql");
