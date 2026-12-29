@@ -2,11 +2,40 @@ import {validExecution} from "./planned.js";
 import {revision} from "./mapping.js";
 
 export const savePreventiveSQL="SELECT infrastructure.save_preventive($1,$2,$3::jsonb,$4) AS number";
-export const preventiveSQL=`
+// GAS-110 copied source task IDs into the system plan. Only the server can
+// supply legacy visits. Recheck the marker in the same snapshot as the page.
+const gasMarker=`system_code='U-SYS-004' AND code=system_code AND kind='PP'
+ AND jsonb_path_query_array(steps,'$[*].production_task_id')='[2641,2642,2643,2644,2645,2646]'::jsonb`;
+export const gasLinkSQL=`SELECT 1 FROM infrastructure.utility_preventive WHERE ${gasMarker}
+ AND current_user='astir_utilities_reader' AND session_user=current_user LIMIT 1`;
+
+export const gasVisitsSQL=`
+ SELECT v.id::int AS visit, v.cycle_due_date::text AS due,v.closed_at,
+   coalesce(v.definition_snapshot->>'title',p.title) AS title,
+   (SELECT json_agg(json_build_object('title',t.task,'section',t.section,'unit',t.unit,
+     'impact',t.impact,'minutes',t.duration_min,'log',json_build_object(
+       'at',e.executed_at,'minutes',e.duration_minutes,'name',e.executed_by)) ORDER BY x.task_order)
+    FROM public.preventive_package_visit_tasks x
+    JOIN public.maintenance_tasks t ON t.id=x.task_id AND t.asset_id=a.id
+    JOIN public.task_executions e ON e.task_id=t.id AND e.asset_id=a.id
+    WHERE x.visit_id=v.id) AS steps,
+   (SELECT coalesce(json_agg(json_build_object('id',f.id::text,'name',f.file_name) ORDER BY f.id),'[]')
+    FROM public.attachments f WHERE f.entity_type='PREVENTIVE_VISIT' AND f.entity_id=v.id
+      AND f.mime_type='application/pdf') AS files
+ FROM public.assets a JOIN public.preventive_package_assignments pa ON pa.asset_id=a.id
+ JOIN public.preventive_packages p ON p.id=pa.package_id
+ JOIN public.preventive_package_visits v ON v.assignment_id=pa.id
+ WHERE a.id=49 AND a.serial_number='nGas' AND a.model='Δικτυο Φ.Α' AND NOT a.active
+ AND pa.id=19 AND p.id=22 AND v.id IN (22,24) AND v.closed_at IS NOT NULL`;
+
+function preventivePage(linked){return `
  WITH plans AS MATERIALIZED (
   SELECT * FROM infrastructure.utility_preventive WHERE system_code=$1 AND code=$2
    AND current_user='astir_utilities_reader' AND session_user=current_user
- ), page AS (
+ )${linked?`, legacy AS (
+   SELECT value AS item FROM jsonb_array_elements($5::jsonb)
+   WHERE EXISTS(SELECT FROM plans WHERE ${gasMarker})
+ )`:""}, local_rows AS (
   SELECT id,number,kind,title,months,version,cycle,steps,due,next_due,NULL::timestamptz AS closed_at,NULL::text AS target_label,
     (to_jsonb(p)->>'frequency_hours')::int AS frequency_hours
    FROM plans p WHERE kind=$3
@@ -18,6 +47,10 @@ export const preventiveSQL=`
         AND proname='save_preventive' AND prosrc LIKE '%REOPEN%')),cycle,steps,due,next_due,closed_at,target_label,
     (to_jsonb(v)->>'frequency_hours')::int
    FROM infrastructure.utility_visits v WHERE system_code=$1 AND code=$2 AND $3='history'
+ ), page AS (
+  SELECT to_jsonb(r) AS item,closed_at,due,number,cycle FROM local_rows r
+  ${linked?`UNION ALL SELECT item,(item->>'closed_at')::timestamptz,(item->>'due')::date,
+    NULL,NULL FROM legacy WHERE $3='history'`:""}
   ORDER BY closed_at DESC,due,number,cycle LIMIT 10 OFFSET $4
  )
  SELECT revision,to_char(now() AT TIME ZONE 'Europe/Athens','YYYY-MM-DD') AS today,
@@ -28,9 +61,12 @@ export const preventiveSQL=`
   EXISTS(SELECT FROM pg_attribute WHERE attrelid='infrastructure.utility_preventive'::regclass
     AND attname='frequency_hours' AND NOT attisdropped) AS "supportsHours",
   count(*) FILTER(WHERE kind='PP')::int AS "PP",count(*) FILTER(WHERE kind='PM')::int AS "PM",
-  (SELECT count(*)::int FROM infrastructure.utility_visits WHERE system_code=$1 AND code=$2) AS history,
-  (SELECT coalesce(json_agg(page ORDER BY closed_at DESC,due,number,cycle),'[]') FROM page) AS rows
- FROM plans GROUP BY revision`;
+  (SELECT count(*)::int FROM infrastructure.utility_visits WHERE system_code=$1 AND code=$2)
+    ${linked?"+ (SELECT count(*)::int FROM legacy)":""} AS history,
+  (SELECT coalesce(json_agg(item ORDER BY closed_at DESC,due,number,cycle),'[]') FROM page) AS rows
+ FROM plans GROUP BY revision`;}
+export const preventiveSQL=preventivePage(false);
+export const linkedPreventiveSQL=preventivePage(true);
 
 const positive=n=>Number.isSafeInteger(n)&&n>0&&n<=2147483647;
 const minutes=n=>positive(n)&&n<=9999;

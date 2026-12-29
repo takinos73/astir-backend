@@ -113,9 +113,14 @@ async function run(){
  const {profileSQL,saveProfileSQL}=await import("../profiles.js");
  const {plannedSQL,savePlannedSQL}=await import("../planned.js");
  const {breakdownSQL,saveBreakdownSQL}=await import("../breakdowns.js");
- const {preventiveSQL,savePreventiveSQL}=await import("../preventive.js");
+ const {preventiveSQL,savePreventiveSQL,gasLinkSQL,linkedPreventiveSQL,gasVisitsSQL}=await import("../preventive.js");
  const {areasSQL,uploadVisit}=await import("../systemPP.js");
+ let gasReads=0;
  const mapping=mountUtilities(mappingApp,{async query(q){
+   if(q.text===gasVisitsSQL){
+     gasReads++;
+     return {rows:[22,24].map(visit=>({visit,steps:Array(6).fill({})}))};
+   }
    if(q.text.includes("id::int AS id"))return {rows:q.values[0]===99?[]:[{id:7,name:"Tech"}]};
    return {rowCount:admin?1:0};
  }},{...writeEnv,UTILITIES_MAPPING_ENABLED:"true",UTILITIES_INVENTORY_ENABLED:"true",UTILITIES_PROFILES_ENABLED:"true",UTILITIES_PLANNED_ENABLED:"true",UTILITIES_PREVENTIVE_ENABLED:"true",UTILITIES_BREAKDOWNS_ENABLED:"true",UTILITIES_UNIFIED_TASKS:"true",UTILITIES_TEAM_READ:"true",UTILITIES_PLANNER_TASK_WRITES:"true",UTILITIES_SYSTEM_PP:"true"},
@@ -133,6 +138,12 @@ async function run(){
      }
      if(sql.includes("prosrc LIKE '%executedAt%'"))return {rows:[{}]};
      if(sql===areasSQL)return {rows:[{code:"U-Z-001"}]};
+     if(sql===gasLinkSQL)return {rows:[{}]};
+     if(sql===linkedPreventiveSQL){
+       assert.equal(args[0],"U-SYS-004");
+       assert.equal(JSON.parse(args[4])[0].source,"Production");
+       return {rows:[{revision:"14",history:2,rows:[]}]};
+     }
      if(sql===preventiveSQL){
        if(args[1]===args[0])return {rows:[{revision:"14",rows:[]}]};
        assert.equal(config.user,"astir_utilities_reader");
@@ -302,6 +313,14 @@ async function run(){
      assert.equal((await postPM({...complete,executedAt})).status,400);
    assert.equal((await postPM({...complete,executedAt:"2024-01-30T23:15:00.000Z"})).status,200);
    const systemURL=base+"/U-SYS-001/assets/U-SYS-001/preventive";
+   const gasURL=systemURL.replaceAll("U-SYS-001","U-SYS-004")+"?kind=history";
+   const gas=await fetch(gasURL,{headers});
+   assert.equal((await gas.json()).history,2);
+   for(const [role,status] of [[planner,200],[tech,403]]){
+     const result=await fetch(gasURL,{headers:{Authorization:"Bearer "+role.utilitiesToken}});
+     assert.equal(result.status,status);
+   }
+   assert.equal(gasReads,1);
    const systemPlan={...pp,startTime:"09:00",steps:pp.steps.map(s=>({...s,impact:"safety",areas:["U-Z-001"]}))};
    assert.equal((await sendWith(planner,systemURL,systemPlan)).status,403);
    assert.equal((await sendWith(tech,systemURL,systemPlan)).status,403);

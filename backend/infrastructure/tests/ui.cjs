@@ -249,7 +249,12 @@ async function run(){
            window.visit={...payload,version:1,cycle:1,number:4,steps:payload.steps.map(s=>({...s,areas:areas.filter(a=>s.areas.includes(a.code))}))};
            return ok({number:4});
          }
-         return ok({revision:"12",today:"2027-01-16",areas,documents:true,people:[],supportsHours:true,PP:window.visit?1:0,history:0,rows:window.visit?[window.visit]:[]});
+         const history=url.includes("kind=history");
+         window.openTaskAttachment=id=>window.openedFile=id;
+         window.printPreventivePackageVisit=id=>window.printedVisit=id;
+         const prior={visit:24,source:"Production",title:"Monthly",due:"2026-12-27",closed_at:"2026-12-16T12:17:00Z",
+           files:[{id:"87",name:"DecMonthly.pdf"}],steps:[{title:"Check",impact:"safety",minutes:10,log:{at:"2026-12-16T12:00:00Z",minutes:10,name:"Contractor"}}]};
+         return ok({revision:"12",today:"2027-01-16",areas,documents:true,people:[],supportsHours:true,PP:window.visit?1:0,history:1,rows:history?[prior]:window.visit?[window.visit]:[]});
        }
        if(url.includes("/planned")){
          if(options.method){
@@ -298,8 +303,14 @@ async function run(){
    assert.deepEqual(await page.evaluate(()=>packageDraft.steps.map(s=>s.areas.length)),[3,2]);
    await click('.pm-scope[data-area="U-Z-001"]');
    assert.equal(await page.$$eval(".pm-line:not([hidden])",els=>els.length),1);
+   await click('.pm-switch [data-kind="history"]');
+   await page.waitForSelector(".pm-file",{timeout:3000});
+   assert.match(await page.$eval(".pm-card",e=>e.textContent),/Production.*PP0022.*Contractor.*DecMonthly.pdf/s);
+   assert.equal(await page.$$eval(".pm-card button",els=>els.length),2);
+   await click(".pm-file");await click(".pm-print");
+   assert.deepEqual(await page.evaluate(()=>[window.openedFile,window.printedVisit]),["87",24]);
    await click(".ut-kinds button:nth-child(3)");
-   console.log("PASS System PP create, multi-area coverage and filter");
+   console.log("PASS System PP create, multi-area coverage, read-only Production visit, PDF and print actions");
    await click(".up-open");
    assert.match(await page.$eval(".up-view",e=>e.innerText),/Linked Equipment · 1/);
    await click(".up-tabs button:nth-child(3)");

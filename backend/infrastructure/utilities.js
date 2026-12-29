@@ -4,7 +4,7 @@ import {breakdownSQL,saveBreakdownSQL,validBreakdown,impactTotals} from "./break
 import { randomBytes } from "node:crypto";
 import {utilitySessions} from "./utilitySessions.js";
 import {linkSQL,productionHistorySQL,utilityHistorySQL,reliability} from "./equipmentHistory.js";
-import {preventiveSQL,savePreventiveSQL,validPreventive} from "./preventive.js";
+import {preventiveSQL,linkedPreventiveSQL,gasLinkSQL,gasVisitsSQL,savePreventiveSQL,validPreventive} from "./preventive.js";
 import {plannedSQL,savePlannedSQL,validOrder,roster} from "./planned.js";
 import {profileSQL,saveProfileSQL,validProfile} from "./profiles.js";
 import {mappingSQL,applyMappingSQL,mappingValues,mappingConflict,manageSQL,inventorySQL,iconsSQL,revision} from "./mapping.js";
@@ -352,8 +352,21 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
           }
           const {page="0",kind="PP"}=req.query;
           if(typeof page!=="string"||!/^\d{1,6}$/.test(page)||!["PP","PM","history"].includes(kind))return res.sendStatus(400);
-          const {rows}=await pool.query(preventiveSQL,[code,asset,kind,Number(page)*10]);
+          const args=[code,asset,kind,Number(page)*10];
+          let historyUnavailable=false;
+          if(systemTarget&&code==="U-SYS-004"&&session.role==="admin"&&kind!=="PM"){
+            try{
+              if((await pool.query(gasLinkSQL)).rows.length){
+                const {rows:visits}=await identityPool.query({text:gasVisitsSQL,query_timeout:3500});
+                historyUnavailable=visits.length!==2||visits.some(v=>v.steps?.length!==6);
+                args.push(JSON.stringify(visits.filter(v=>v.steps?.length===6).map(v=>({...v,source:"Production"}))));
+              }
+            }catch(error){historyUnavailable=true;logFailure("system_pp_history",error,started)}
+          }
+          const {rows}=await pool.query(args.length===5?linkedPreventiveSQL:preventiveSQL,args);
           if(!rows.length)return res.sendStatus(404);
+          if(historyUnavailable)rows[0].historyUnavailable=true;
+          if(systemTarget&&!(await current()))return res.sendStatus(401);
           return res.json({...rows[0],...(systemTarget?{areas:(await pool.query(areasSQL,[code])).rows,documents:documents.ready}:{}),people:kind==="history"?[]:await roster(identityPool)});
         }
         if(incident){

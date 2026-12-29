@@ -237,20 +237,22 @@ window.utilityPreventive=function({d,body,row,item,put,button,request,readOnly,p
   }
 
   function card(host,data,p){
-    const closed=!!p.closed_at,single=p.kind==="PM",n=p.steps.filter(t=>t.log).length;
+    const legacy=system&&p.source==="Production";
+    const closed=legacy||!!p.closed_at,single=p.kind==="PM",n=p.steps.filter(t=>t.log).length;
     const ready=n===p.steps.length,late=p.due<data.today;
     const panel=node(host,"pm-card"),top=node(panel,"pm-top"),info=node(top,"");
     const badges=node(info,"pm-badges");
-    node(badges,"pm-tag",code(p));
+    if(system&&closed)node(badges,"pm-tag",legacy?"Production":"Utilities");
+    node(badges,"pm-tag",legacy?"PP0022 · #"+p.visit:code(p));
     node(badges,"pm-tag "+(closed?"pm-ok":late?"pm-late":""),closed?"✓ Ολοκληρώθηκε":late?"Overdue":n?"Σε εξέλιξη":p.due===data.today?"Σήμερα":"Scheduled");
-    node(badges,"up-label","Κύκλος "+p.cycle);
+    node(badges,"up-label",legacy?"Μόνο ανάγνωση":"Κύκλος "+p.cycle);
     node(info,"pm-title",p.title);
-    node(info,"up-label",p.target_label||item.location_name+" · "+item.code);
+    node(info,"up-label",legacy?"Δίκτυο Φ.Α. · nGas":p.target_label||item.location_name+" · "+item.code);
     if(system&&p.steps[0].start)node(info,"up-label",p.steps[0].start+" – "+p.steps.at(-1).end+" · "+total(p)+" min");
     const assign=data.canAssign&&!closed&&(!readOnly||plannerTasks);
     if(assign&&!single&&!ready)button(info,"Ανάθεση πακέτου",()=>editor(data,"ASSIGN",p,-1),"pm-assign");
     const meta=node(top,"pm-meta");
-    for(const [label,value] of [["Ημερομηνία κύκλου",date(p.due)],["Συχνότητα",frequency(p)],["Εκτίμηση",total(p)+" min"]]){
+    for(const [label,value] of [["Ημερομηνία κύκλου",date(p.due)],["Συχνότητα",legacy?"Κάθε μήνα":frequency(p)],["Εκτίμηση",total(p)+" min"]]){
       const cell=node(meta,"");node(cell,"up-label",label);put(cell,"b",value);
     }
     if(!single){
@@ -260,9 +262,9 @@ window.utilityPreventive=function({d,body,row,item,put,button,request,readOnly,p
       bar.setAttribute("aria-label","Πρόοδος επίσκεψης");
       put(progress,"span",total(p,true)+" min καταγράφηκαν");
     }
-    const split=system?node(panel,"pm-system"):panel;
-    const lines=system?node(split,"pm-steps"):panel;
-    if(system){
+    const split=system&&!legacy?node(panel,"pm-system"):panel;
+    const lines=system&&!legacy?node(split,"pm-steps"):panel;
+    if(system&&!legacy){
       const toolbar=node(split,"pm-regions");
       const areas=new Map();
       for(const step of p.steps)for(const a of step.areas)areas.set(a.code,a);
@@ -313,6 +315,12 @@ window.utilityPreventive=function({d,body,row,item,put,button,request,readOnly,p
       if(!closed&&(!readOnly||plannerTasks))button(line,done?"↶ Undo":"✓ Done",()=>editor(data,done?"UNDO":"DONE",p,i),done?"pm-undo":"pm-ok pm-done");
     }
     const foot=node(panel,"pm-bottom");
+    if(legacy){
+      node(foot,"up-label","Κλείσιμο "+stamp(p.closed_at));
+      for(const file of p.files)button(foot,"PDF · "+file.name,()=>openTaskAttachment(file.id),"pm-file");
+      button(foot,"Εκτύπωση Visit Report",()=>printPreventivePackageVisit(p.visit),"pm-print");
+      return;
+    }
     node(foot,"up-label",(closed?"Κλείσιμο "+stamp(p.closed_at):single?"Ανανέωση με το Done":ready?"Έτοιμη για κλείσιμο":"Εκκρεμούν "+(p.steps.length-n)+" εργασίες")+" · Επόμενος κύκλος "+next(p));
     if(closed&&p.version&&(!readOnly||(plannerTasks&&single)))button(foot,"↶ Undo",()=>editor(data,"REOPEN",p),"pm-undo");
     if(closed)button(foot,"Εκτύπωση",()=>printVisit(p,foot),"pm-print");
@@ -339,8 +347,9 @@ window.utilityPreventive=function({d,body,row,item,put,button,request,readOnly,p
       button(tools,"↻ Ανανέωση",()=>show());
       if(system&&!data.areas?.length)node(host,"pm-message","Δημιούργησε πρώτα μια περιοχή σε εγκεκριμένη τοποθεσία.");
       if(!readOnly&&kind!=="history"&&(!system||data.areas?.length))button(tools,kind==="PM"?"＋ Preventive Task":"＋ Preventive Package",()=>editor(data,"CREATE"),"ut-primary pm-new");
+      if(data.historyUnavailable)node(host,"ut-error","Το ιστορικό Production δεν φορτώθηκε πλήρως. Δοκίμασε Ανανέωση.");
       if(message)node(host,"pm-message",message).setAttribute("role","status");
-      if(!data.rows.length)node(host,"up-empty",kind==="history"?"Δεν έχουν κλείσει κύκλοι συντήρησης.":kind==="PP"?"Δεν υπάρχουν πακέτα.":"Δεν υπάρχουν μεμονωμένες εργασίες.");
+      if(!data.rows.length&&!(kind==="history"&&data.historyUnavailable))node(host,"up-empty",kind==="history"?"Δεν έχουν κλείσει κύκλοι συντήρησης.":kind==="PP"?"Δεν υπάρχουν πακέτα.":"Δεν υπάρχουν μεμονωμένες εργασίες.");
       for(const p of data.rows)card(host,data,p);
       if(data[kind]>10){
         const pager=node(host,"pm-bottom");
