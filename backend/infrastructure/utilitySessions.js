@@ -23,10 +23,11 @@ export function utilitySessions(pool){
       [selector,digest(value)]);
     return result.rowCount===1;
   }
-  async function start(req,res,id,role,selector){
+  async function start(req,res,id,role,selector,db){
     const old=secret(req);
     const value=randomBytes(32).toString("hex");
-    await query(`WITH cleanup AS (
+    const write=db?((text,values)=>db.query({text,values,query_timeout:3500})):query;
+    await write(`WITH cleanup AS (
       DELETE FROM cmms_auth.utilities_sessions WHERE secret_hash=$1 OR refreshed_at<=now()-interval '365 days'
     )
     INSERT INTO cmms_auth.utilities_sessions(selector,secret_hash,technician_id,login_role)

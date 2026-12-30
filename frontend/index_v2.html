@@ -27,6 +27,7 @@
   <link rel="stylesheet" href="./css/unifiedTasks.css">
   <link rel="stylesheet" href="./css/utilityLocations.css">
   <link rel="stylesheet" href="./css/workspaceNavigation.css" media="screen">
+  <link rel="stylesheet" href="./css/personalAccess.css">
   <style>
     .main-tab .menu-icon, .modern-header-only { display: none; }
     #incidentAppearance[hidden] { display: none; }
@@ -92,6 +93,10 @@
 
       <div id="loginError" class="login-error" style="display:none;">
         ❌ Invalid credentials
+      </div>
+      <div id="personalOptions" hidden>
+        <button type="button" class="btn-secondary" id="activateAccess">Ενεργοποίηση / νέος κωδικός</button>
+        <label hidden id="recoveryOption"><input id="useRecovery" type="checkbox"> Ανάκτηση Admin</label>
       </div>
 
     </div>
@@ -1387,6 +1392,7 @@
       </strong>
     </span>
 
+    <button id="manageAccess" class="btn-secondary" type="button" hidden>Κωδικοί</button>
     <label id="incidentAppearance" hidden>
       Appearance
       <select id="incidentThemeChoice" aria-label="Appearance">
@@ -9673,7 +9679,8 @@
   <script src="./js/features/unifiedTasks.js" defer></script>
   <script src="./js/features/unifiedDashboard.js" defer></script>
   <script src="./js/features/utilities.js" defer></script>
-  <script src="./js/features/auth.js" defer></script>
+  <script src="./js/features/auth.js?v=802" defer></script>
+  <script src="./js/features/personalAccess.js" defer></script>
   <script src="./js/uiTheme.js" defer></script>
   <script src="./js/features/analytics.js" defer></script>
   <script src="./js/features/printPreventiveLibrary.js" defer></script>

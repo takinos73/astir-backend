@@ -509,7 +509,10 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
     res.status(204).end();
   });
   return {
-    issue(id,role,req,res) {
+    revokeUser(id){
+      for(const [token,session] of sessions)if(Number(session.id)===id)sessions.delete(token);
+    },
+    issue(id,role,req,res,db) {
       if(!eligible(role))return durable?durable.endPrevious(req,res).catch(error=>{
         logFailure("session_switch",error,Date.now());
         return null;
@@ -525,9 +528,10 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
           role==="technician"&&technicianDone?{utilitiesTechnicianDone:true}:role!=="admin"?{utilitiesReadOnly:true}:{}),
         ...(unified?{unifiedTasks:true,unifiedDefault:defaultRoles.has(role)}:{})
       };
-      if(durable)return durable.start(req,res,id,role,token)
+      if(durable)return durable.start(req,res,id,role,token,db)
         .then(()=>({...data,utilitiesPersistent:true}))
         .catch(error=>{
+          if(db)throw error;
           logFailure("session_start",error,now);
           return {utilitiesSessionUnavailable:true};
         });

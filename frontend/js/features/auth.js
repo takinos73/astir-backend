@@ -936,7 +936,8 @@ async function handleLogin() {
                 technicianId
               ),
 
-            password
+            password,
+            ...(document.getElementById("useRecovery")?.checked ? {recovery:true} : {})
 
           })
         }
@@ -963,7 +964,8 @@ async function handleLogin() {
           "block";
 
         error.textContent =
-          "❌ Invalid credentials";
+          response.status===429?"Περίμενε ένα λεπτό και δοκίμασε ξανά.":
+          response.status===503?"Προσωρινά μη διαθέσιμη σύνδεση.":"❌ Invalid credentials";
 
       }
 
@@ -1003,6 +1005,7 @@ async function handleLogin() {
 
 
     passwordInput.value = "";
+    if(document.getElementById("useRecovery"))document.getElementById("useRecovery").checked=false;
 
 
     applyRoleUI(
