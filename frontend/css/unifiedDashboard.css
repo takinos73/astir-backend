@@ -44,6 +44,25 @@ body[data-workspace-theme="modern"] #tab-dashboard :is(.ud,.ud-detail){
 #tab-dashboard .ud-levels b{font-size:22px}
 #tab-dashboard .ud .ud-cards article{display:flex;flex-direction:column;gap:8px;border-left:4px solid var(--tone);min-width:0}
 #tab-dashboard .ud article h3{margin:0;color:var(--ink);font-size:18px}
+#tab-dashboard .ud article button.ud-target{
+  background:transparent;border:0;box-shadow:none;padding:0;color:inherit;text-align:left;
+  white-space:normal;overflow-wrap:anywhere;min-height:30px;font:inherit
+}
+#tab-dashboard .ud .ud-target::after{content:" ↗";font-size:14px;color:var(--dim)}
+#tab-dashboard .ud article button.ud-target:is(:hover,:focus-visible){color:var(--brand);text-decoration:underline;text-underline-offset:3px}
+#tab-dashboard .ud .critical{--lamp:#f52d4a}
+#tab-dashboard .ud .risk{--lamp:#ff811a}
+#tab-dashboard .ud .watch{--lamp:#ffc622}
+#tab-dashboard .ud .stable{--lamp:#21ca89}
+#tab-dashboard .ud .ud-risk{
+  display:inline-flex;align-items:center;gap:6px;border-radius:6px;padding:3px 8px;
+  background:color-mix(in srgb,var(--lamp) 12%,var(--paper));color:var(--tone)
+}
+#tab-dashboard .ud .ud-risk::before{
+  content:"";width:12px;height:12px;border-radius:50%;
+  background:radial-gradient(circle at 32% 24%,#fff9,transparent 50%),var(--lamp);
+  box-shadow:inset -1px -2px 3px #0003
+}
 #tab-dashboard .ud article .ud-bar{color:var(--tone);font-size:12px}
 #tab-dashboard .ud article .ud-bar:last-child{padding-top:7px;border-top:1px solid var(--line)}
 #tab-dashboard .ud article strong{font-size:20px}

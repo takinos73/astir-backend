@@ -418,6 +418,7 @@ module.exports=async({db,asRole,system,child,zone,revision,areaRevision})=>{
      document.getElementById("addTaskBtn").onclick=()=>window.created=true;
    });
    for(const [role,id] of [["admin",42],["planner",8],["technician",7]]){
+     let assignedRef;
      if(role==="technician"){
        const adminToken=api.issue(42,"admin").utilitiesToken;
        const tech=api.issue(7,"technician").utilitiesToken,other=api.issue(8,"technician").utilitiesToken;
@@ -437,7 +438,8 @@ module.exports=async({db,asRole,system,child,zone,revision,areaRevision})=>{
        assert.equal(await post(tech,done),200);
        assert.equal(await post(tech,done),409);
        const list=async()=> (await (await fetch(origin+"/api/utilities/workspace?history=0",{headers:{Authorization:"Bearer "+tech}})).json()).rows;
-       const planned=(await list()).find(j=>j.kind==="Planned");
+       const planned=(await list()).find(j=>j.kind==="Planned"&&j.execution);
+       assignedRef="U-WO-"+String(planned.number).padStart(4,"0");
        const body={...planned.execution,op:"DONE",actual:15,comment:"Test"};
        const submit=async(token,data)=>(await fetch(origin+"/api/utilities/systems/"+planned.system_code+"/assets/"+planned.code+"/planned",{
          method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify(data)
@@ -450,7 +452,7 @@ module.exports=async({db,asRole,system,child,zone,revision,areaRevision})=>{
        const edit={...planned.execution,op:"EDIT",person:null,title:planned.title,notes:"",minutes:15,due:planned.due};
        assert.equal(await submit(adminToken,edit),200);
        assert.equal(await submit(tech,body),409);
-       assert.ok(!(await list()).some(j=>j.kind==="Planned"&&j.number===planned.number));
+       assert.ok((await list()).some(j=>j.kind==="Planned"&&j.number===planned.number&&!j.execution));
        assert.equal(await submit(adminToken,{...edit,person:7,version:edit.version+1}),200);
        assert.equal(await submit(tech,body),409);
      }
@@ -482,7 +484,7 @@ module.exports=async({db,asRole,system,child,zone,revision,areaRevision})=>{
      await click("#ux-sources button:last-child");
      const list=await page.$eval("#ux-results",n=>n.textContent);
      assert.match(list,/Wrong assignment/);
-     assert.equal(list.includes("U-PP-"),role==="planner");
+     assert.ok(list.includes("U-PP-"));
      assert.equal(await page.$eval("#ux-add",e=>e.hidden),false);
      if(role==="planner"){
        await click("#ux-types button:nth-child(2)");
@@ -511,6 +513,8 @@ module.exports=async({db,asRole,system,child,zone,revision,areaRevision})=>{
        assert.equal(await page.$("#utility-panel,.ux-execution"),null);
        await click("#ux-dismiss");
        await click("#ux-types button:nth-child(2)");
+       await page.type("#ux-search",assignedRef);
+       assert.match(await page.$eval("#ux-results",n=>n.textContent),/Filter/);
        await click("#ux-results .ux-actions button");
        await wait(".ux-execution");
        await click("#ux-content button");
@@ -520,11 +524,11 @@ module.exports=async({db,asRole,system,child,zone,revision,areaRevision})=>{
        page.once("dialog",dialog=>dialog.accept());
        await click(".ux-execution button[type=submit]");
        await page.waitForFunction(()=>!document.querySelector("#ux-info").open&&!document.querySelector("#ux-status").textContent,{timeout:4000});
-       assert.doesNotMatch(await page.$eval("#ux-results",n=>n.textContent),/Filter/);
+       assert.ok(!(await page.$eval("#ux-results",n=>n.textContent)).includes(assignedRef));
      }
      await click("#ux-stats button:last-child");
      await page.waitForFunction(()=>!document.querySelector("#ux-hStatus").textContent,{timeout:4000});
-     assert.equal(await page.$eval("#ux-hResults",n=>n.textContent.includes("Network log")),role==="planner");
+     assert.ok(await page.$eval("#ux-hResults",n=>n.textContent.includes("Network log")));
      if(role==="technician"){
        const history=await page.$eval("#ux-hResults",n=>n.textContent);
        assert.match(history,/Assigned repair/);

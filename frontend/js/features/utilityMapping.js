@@ -291,9 +291,13 @@ window.createUtilityMapping = function createUtilityMapping({
     };
     d.showModal();
   }
+  function openProfile(item){
+    window.openUtilityProfile({panel,row,item,items:getItems(),systemIcon,icon,put,button,edit,
+      request:registry.profiles?profileRequest:null});
+  }
   choose(tab,true);
   return {
-    leave,
+    leave,openProfile,
     loaded(){
       ready=true;
       if(tab==="EQUIPMENT"||tab==="AREA")add.disabled=!Object.keys(links).length;
@@ -305,10 +309,7 @@ window.createUtilityMapping = function createUtilityMapping({
       const bar=block(cell,"um-buttons");
       if(window.openUtilityProfile){
         cell.closest("table").classList.add("up-enabled");
-        button(bar,"View",()=>window.openUtilityProfile({
-          panel,row,item,items:getItems(),systemIcon,icon,put,button,edit,
-          request:registry.profiles?profileRequest:null
-        }),"up-open");
+        button(bar,"View",()=>openProfile(item),"up-open");
       }
       button(bar,"Edit",()=>edit(item.kind,item));
       const archive=button(bar,"Archive",()=>changeState(item,false));

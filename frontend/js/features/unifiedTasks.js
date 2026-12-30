@@ -44,7 +44,7 @@ window.mountUnifiedTasks=function({active,request,load,role,plannerTasks=false,t
  <button id="ux-hReset">Reset</button></div></div>
  <div id="ux-hStatus" role="status"></div><div id="ux-hResults"></div><div class="ux-flex" id="ux-summary"></div></div></dialog>
  <dialog id="ux-info"><div class="ux-cap"><b id="ux-infoTitle"></b><button id="ux-dismiss" aria-label="Close">×</button></div><div class="ux-pad" id="ux-content"></div></dialog>`;
- $("scope").textContent=role==="technician"?"Technician · Utilities μόνο οι αναθέσεις μου"+(technicianDone?"":" · Ανάγνωση"):
+ $("scope").textContent=role==="technician"?"Technician · Utilities · Όλες οι εργασίες"+(technicianDone?" · Done μόνο στις αναθέσεις μου":" · Ανάγνωση"):
    planner?"Planner · Utilities Tasks":team?"Planner · Utilities μόνο για ανάγνωση":"Admin";
  const productionAdd=tab.querySelector("#addTaskBtn");
  if(team){
@@ -320,7 +320,7 @@ window.mountUnifiedTasks=function({active,request,load,role,plannerTasks=false,t
      w.onafterprint=()=>w.close();w.print();
    });
    if(!j.execution){
-     if(bd)put(box,"p","Η ολοκλήρωση απαιτεί βλάβη σε εξέλιξη.");
+     put(box,"p",bd?"Το Done απαιτεί ανάθεση σε εσένα και βλάβη σε εξέλιξη.":"Το Done είναι διαθέσιμο μόνο σε εργασίες που σου έχουν ανατεθεί.");
      return;
    }
    const form=put(box,"form","","ux-execution");

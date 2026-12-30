@@ -535,6 +535,11 @@ async function run(testSystems=false){
        assert.ok(bounded.rows.every(j=>+new Date(j.finished)>=start&&+new Date(j.finished)<end));
        const mine=async (id,history)=> (await db.query(workspaceSQL(history,false,true),[id])).rows;
        const assigned=await mine(7,false),history7=await mine(7,true);
+       const team=(await db.query(workspaceSQL(false,false,false,false,true),[7])).rows;
+       assert.ok(team.some(j=>j.kind==="PP"&&!j.version));
+       assert.deepEqual(team.filter(j=>j.version).map(j=>j.id),assigned.filter(j=>j.version).map(j=>j.id));
+       const teamHistory=await db.query(workspaceSQL(true,true,false,false,true),[new Date(start).toISOString(),new Date(end).toISOString(),7]);
+       assert.equal(teamHistory.rows.length,bounded.rows.length);
        assert.ok(assigned.some(j=>j.kind==="Planned"&&j.title==="Filter"));
        assert.ok(assigned.some(j=>j.kind==="BD"&&j.title==="Wrong assignment"));
        assert.ok(assigned.every(j=>j.people.includes("Tech")&&["Planned","BD"].includes(j.kind)));

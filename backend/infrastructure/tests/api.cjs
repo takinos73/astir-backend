@@ -69,7 +69,7 @@ async function run(){
  // A team session only permits the unified projection, never the Admin endpoints.
  const teamApp=express();
  const identities=new Map([[7,"technician"],[8,"supervisor"]]);
- const {workspaceSQL,assignedCountSQL}=await import("../workspace.js");
+ const {workspaceSQL,workspaceCountSQL}=await import("../workspace.js");
  const team=mountUtilities(teamApp,{async query(q){
    const [id,roles]=q.values;
    return {rowCount:roles.includes(identities.get(id))?1:0};
@@ -78,10 +78,10 @@ async function run(){
    UTILITIES_UNIFIED_TASKS:"true",UTILITIES_TEAM_READ:"true",UTILITIES_UNIFIED_DEFAULT_ROLES:" Admin, planner,manager "},async config=>({
    on(){},async query(sql,args){
      assert.equal(config.user,"astir_utilities_reader");
-     if(sql===assignedCountSQL){assert.deepEqual(args,[7]);return {rows:[{completed:2}]}}
+     if(sql===workspaceCountSQL){assert.deepEqual(args,[]);return {rows:[{completed:2}]}}
      if(sql===systemsSQL)return {rows:[{code:"U-SYS-001"}]};
      if(sql===systemAssetsSQL){assert.deepEqual(args,["U-SYS-001"]);return {rows:[{code:"U-M-001"}]}}
-     if(sql===workspaceSQL(false,false,true))assert.deepEqual(args,[7]);
+     if(sql===workspaceSQL(false,false,false,false,true))assert.deepEqual(args,[7]);
      else {assert.equal(sql,workspaceSQL(true));assert.deepEqual(args,[])}
      return {rows:[{title:"Check",id:"private",task_index:3,revision:"private"}]};
    }
@@ -112,7 +112,7 @@ async function run(){
      assert.equal((await call(query)).status,403);
      assert.equal((await call(query)).status,401);
    }
-   console.log("PASS Planner active inventory only, Technician workspace only, assigned totals, supervisor alias, revoked roles");
+   console.log("PASS Planner active inventory only, Technician workspace only, team totals, supervisor alias, revoked roles");
  }finally{ts.close()}
  const mappingApp=express();
  mappingApp.use(express.json());

@@ -8,17 +8,22 @@ export function historyBounds({since,until}){
   return valid(since)&&valid(until)&&since<until?[since,until]:null;
 }
 
-// Only explicit assignments grant access. A performer is not an assignee.
-export function workspaceSQL(history,bounded=false,assignedOnly=false,systems=false){
+// Technician lists include the team. The independent Done check stays assigned-only.
+export function workspaceSQL(history,bounded=false,assignedOnly=false,systems=false,teamList=false){
   const who=bounded?"$3":"$1";
-  const pmActions=history&&!assignedOnly;
+  const steps=assignedOnly||teamList;
+  const pmActions=history&&!steps;
+  const plannedOwner="assignee="+who+"::int";
+  const stepOwner="step->>'assignee'="+who+"::int::text";
+  const repairOwner="task ? 'assigned_by' AND task->>'person'="+who+"::int::text";
+  const versionFor=owner=>teamList?"CASE WHEN "+owner+" THEN version END":"version";
   const pm=history?"utility_visits":"utility_preventive";
   return `
     WITH planned AS (
       SELECT p.*, (row_number() OVER (PARTITION BY system_code,code ORDER BY finished_at DESC,due,wo)-1)/20 AS page
       FROM infrastructure.utility_planned p
       WHERE p.id IS NOT NULL AND (p.finished_at IS NOT NULL)=${history}
-      ${assignedOnly?"AND p.assignee="+who+"::int":""}
+      ${assignedOnly?"AND p."+plannedOwner:""}
     ), preventive AS (
       SELECT p.*, (row_number() OVER (PARTITION BY system_code,code${history?"":",kind"}
         ORDER BY ${history?"closed_at DESC,":""}due,number,cycle)-1)/10 AS page
@@ -30,20 +35,20 @@ export function workspaceSQL(history,bounded=false,assignedOnly=false,systems=fa
       SELECT system_code,code,id,'Planned' AS kind,wo AS number,title,
         ${history?"array_remove(ARRAY[performed_name],NULL),actual,finished_at":"array_remove(ARRAY[assigned_name],NULL),minutes,NULL::timestamptz"},
         due::date,NULL::timestamptz,page,NULL::int,NULL::int,NULL::int,NULL::int,false,
-        version,${history?"comment":"notes"}
+        ${versionFor(plannedOwner)},${history?"comment":"notes"}
       FROM planned
       UNION ALL
-      SELECT system_code,code,id,kind,number,${history||assignedOnly?"CASE WHEN kind='PP' THEN title||' / '||(step->>'title') ELSE title END":"title"},
+      SELECT system_code,code,id,kind,number,${history||steps?"CASE WHEN kind='PP' THEN title||' / '||(step->>'title') ELSE title END":"title"},
         ${history?"ARRAY[step->'log'->>'name'],(step->'log'->>'minutes')::int,(step->'log'->>'at')::timestamptz":
-          assignedOnly?"ARRAY[step->>'assigned_name'],(step->>'minutes')::int,NULL":"logs.people,logs.remaining,NULL"},
-        due,NULL,page,cycle,${assignedOnly?Number(history):history?"jsonb_array_length(steps)":"logs.completed"},
-        ${assignedOnly?"1":"jsonb_array_length(steps)"},${history||assignedOnly?"(ord-1)::int":"NULL"},false,
-        ${assignedOnly&&!history?"version":"NULL"},
-        ${assignedOnly?`concat_ws(' · ',(SELECT string_agg(x->>'name',', ') FROM jsonb_array_elements(step->'areas') x),step->>'section',step->>'unit',upper(nullif(step->>'impact','normal')),
+          steps?"ARRAY[step->>'assigned_name'],(step->>'minutes')::int,NULL":"logs.people,logs.remaining,NULL"},
+        due,NULL,page,cycle,${steps?Number(history):history?"jsonb_array_length(steps)":"logs.completed"},
+        ${steps?"1":"jsonb_array_length(steps)"},${history||steps?"(ord-1)::int":"NULL"},false,
+        ${steps&&!history?versionFor(stepOwner):"NULL"},
+        ${steps?`concat_ws(' · ',(SELECT string_agg(x->>'name',', ') FROM jsonb_array_elements(step->'areas') x),step->>'section',step->>'unit',upper(nullif(step->>'impact','normal')),
            CASE WHEN step->>'start' IS NOT NULL THEN left(step->>'start',5)||' – '||left(step->>'end',5) END)`:pmActions?"CASE WHEN kind='PM' THEN step->'log'->>'note' END":"NULL"}
       FROM preventive
-      ${history||assignedOnly?`CROSS JOIN LATERAL jsonb_array_elements(steps) WITH ORDINALITY AS t(step,ord)
-        ${assignedOnly?"WHERE step->>'assignee'="+who+"::int::text"+(history?"":" AND NOT (step ? 'log')"):""}`:`CROSS JOIN LATERAL (
+      ${history||steps?`CROSS JOIN LATERAL jsonb_array_elements(steps) WITH ORDINALITY AS t(step,ord)
+        WHERE ${assignedOnly?stepOwner:"true"} ${history?"":"AND NOT (step ? 'log')"}`:`CROSS JOIN LATERAL (
         SELECT coalesce(sum((value->>'minutes')::int) FILTER(WHERE NOT (value ? 'log')),0)::int AS remaining,
           array_agg(DISTINCT value->>'assigned_name') FILTER(WHERE value ? 'assigned_name' AND NOT (value ? 'log')) AS people,
           count(*) FILTER(WHERE value ? 'log')::int AS completed
@@ -53,14 +58,14 @@ export function workspaceSQL(history,bounded=false,assignedOnly=false,systems=fa
       SELECT system_code,code,id,'BD',number,task->>'title',ARRAY[task->>'name'],
         (task->'done'->>'minutes')::int,coalesce(task->'done'->>'workEnd',task->'done'->>'at')::timestamptz,
         NULL,episode_start,page,NULL,NULL,NULL,(ord-1)::int,state='CLOSED',
-        CASE WHEN state='IN_PROGRESS' THEN version END,task->'done'->>'note'
+        CASE WHEN state='IN_PROGRESS' THEN ${versionFor(repairOwner)} END,task->'done'->>'note'
       FROM faults CROSS JOIN LATERAL jsonb_array_elements(tasks) WITH ORDINALITY AS t(task,ord)
       WHERE NOT (task ? 'deleted') AND (task ? 'done')=${history}
-      ${assignedOnly?"AND task ? 'assigned_by' AND task->>'person'="+who+"::int::text":""}
+      ${assignedOnly?"AND "+repairOwner:""}
     )
     SELECT i.system_code,s.name AS system,i.code,i.name,i.kind AS target_kind,i.bounds,i.revision,i.location_name,i.serial_number,i.area_name,
       j.id,j.kind,j.number,j.title,j.people,j.minutes,j.finished,j.due::text,j.started,j.page::int,j.cycle,
-      j.completed,j.total,j.task_index,j.closed${assignedOnly?",j.version,j.instructions":""}
+      j.completed,j.total,j.task_index,j.closed${steps?",j.version,j.instructions":""}
       ${pmActions?`,CASE WHEN j.kind='PM' THEN j.instructions END AS execution_note,
         CASE WHEN successor.id IS NOT NULL AND NOT EXISTS (
           SELECT FROM jsonb_array_elements(successor.steps) x WHERE x ? 'log'

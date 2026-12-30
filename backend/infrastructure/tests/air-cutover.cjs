@@ -148,7 +148,8 @@ async function testAssigned(db,asRole,system,code){
      "Content-Type":"application/json"},body:JSON.stringify(data)});
    const data=await (await get(path,planner)).json();
    const route="/api/utilities/dashboard";
-   for(const user of [tech,planner])assert.equal((await get(route,user)).status,403);
+   assert.ok((await (await get(route,planner)).json()).targets.some(t=>t.code===code));
+   assert.deepEqual((await (await get(route,tech)).json()).targets,(await (await get(route,planner)).json()).targets);
    const owner=service.issue(42,"admin");
    assert.equal(owner.dashboardPreview,true);
    assert.ok((await (await get(route,owner.utilitiesToken)).json()).targets.some(t=>t.code===code));
@@ -176,7 +177,9 @@ async function testAssigned(db,asRole,system,code){
    await page.click(".pm-dialog [type=submit]");
    await page.waitForSelector(".pm-message");
    const workspace="/api/utilities/workspace?history=0";
-   const mine=(await (await get(workspace,tech)).json()).rows.filter(r=>r.code===code);
+   const teamRows=(await (await get(workspace,tech)).json()).rows.filter(r=>r.code===code);
+   const mine=teamRows.filter(r=>r.execution);
+   assert.ok(teamRows.length>mine.length);
    assert.equal(mine.length,1);assert.match(mine[0].instructions,/QUALITY/);
    const done={...mine[0].execution,op:"DONE",actual:50,note:"Test"};
    assert.equal((await get(path,other,done)).status,409);

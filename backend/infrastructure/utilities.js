@@ -1,6 +1,6 @@
 import {documentStore,uploadVisit,fileSQL,areasSQL} from "./systemPP.js";
 import {dashboardSQL} from "./dashboard.js";
-import {workspaceSQL,workspaceCountQuery,assignedCountQuery,assignedDoneQuery,historyBounds} from "./workspace.js";
+import {workspaceSQL,workspaceCountQuery,assignedDoneQuery,historyBounds} from "./workspace.js";
 import {breakdownSQL,saveBreakdownSQL,validBreakdown,impactTotals} from "./breakdowns.js";
 import { randomBytes } from "node:crypto";
 import {utilitySessions} from "./utilitySessions.js";
@@ -113,7 +113,7 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
   const preventive = planned && env.UTILITIES_PREVENTIVE_ENABLED === "true";
   const systemPP=preventive&&env.UTILITIES_SYSTEM_PP==="true";
   const documents=documentStore(env);
-  const assignedDoneSQL=assignedDoneQuery(systemPP),assignedCountSQL=assignedCountQuery(systemPP),workspaceCountSQL=workspaceCountQuery(systemPP);
+  const assignedDoneSQL=assignedDoneQuery(systemPP),workspaceCountSQL=workspaceCountQuery(systemPP);
   const historyEnabled=preventive&&breakdowns&&env.UTILITIES_EQUIPMENT_HISTORY==="true";
   function getReader() {
     reader ??= makePool(config).then(pool => {
@@ -220,7 +220,7 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
           if(!(await current()))return res.sendStatus(401);
           return res.json(code===undefined?{systems:rows,canManageSystems:false}:{assets:rows});
         }
-        const workspaceRead=teamRead&&req.method==="GET"&&req.route.path===workspaceRoute;
+        const workspaceRead=teamRead&&req.method==="GET"&&(req.route.path===workspaceRoute||(dashboard&&req.route.path===dashboardRoute));
         const taskRead=planner&&req.method==="GET"&&(orders||maintenance||incident&&req.query.history!=="2");
         const ops=orders?["EDIT","DONE","UNDO"]:maintenance?["DONE","UNDO","ASSIGN"]:incident?["DONE"]:[];
         const taskWrite=planner&&req.method==="POST"&&(ops.includes(req.body?.op)||
@@ -312,7 +312,6 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
       stage = "reader_init";
       const pool = await getReader();
       if(dashboard && req.route.path===dashboardRoute){
-        if(session.role!=="admin")return res.sendStatus(403);
         stage="dashboard_read";
         const {rows}=await pool.query(dashboardSQL);
         if(!(await current()))return res.sendStatus(401);
@@ -338,11 +337,11 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
         if(!["0","1"].includes(history))return res.sendStatus(400);
         const bounds=historyBounds(req.query);
         if(!bounds||(bounds.length&&history!=="1"))return res.sendStatus(400);
-        const assigned=session.role==="technician";
-        const ids=assigned?[session.id]:[];
-        const {rows}=await pool.query(workspaceSQL(history==="1",bounds.length>0,assigned,systemPP),[...bounds,...ids]);
+        const teamList=session.role==="technician";
+        const {rows}=await pool.query(workspaceSQL(history==="1",bounds.length>0,false,systemPP,teamList),
+          teamList?[...bounds,session.id]:bounds);
         const completed=history==="1"?rows.length:
-          (await pool.query(assigned?assignedCountSQL:workspaceCountSQL,ids)).rows[0].completed;
+          (await pool.query(workspaceCountSQL,[])).rows[0].completed;
         if(!(await current()))return res.sendStatus(401);
         // Team detail is built from these fields only, never from an asset's full task list.
         if(session.role!=="admin"&&!planner){
@@ -502,7 +501,7 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
       const token = randomBytes(32).toString("hex");
       const data={
         utilitiesToken:token,
-        ...(dashboard&&role==="admin"?{dashboardPreview:true}:{}),
+        ...(dashboard&&eligible(role)?{dashboardPreview:true}:{}),
         ...(role==="planner"&&plannerWrites?{utilitiesPlannerTasks:true}:
           role==="technician"&&technicianDone?{utilitiesTechnicianDone:true}:role!=="admin"?{utilitiesReadOnly:true}:{}),
         ...(unified?{unifiedTasks:true,unifiedDefault:defaultRoles.has(role)}:{})

@@ -1,5 +1,5 @@
 // The preview and the authenticated workspace use the same presentation.
-function createUtilitiesPanel(load, loadAssets, saveSystem, saveMapping, profileRequest) {
+function createUtilitiesPanel(load, loadAssets, saveSystem, saveMapping, profileRequest, initialTarget) {
   const panel = document.createElement("dialog");
   panel.id = "utility-panel";
   panel.setAttribute("aria-labelledby", "utility-title");
@@ -79,7 +79,7 @@ function createUtilitiesPanel(load, loadAssets, saveSystem, saveMapping, profile
     (trigger || search).focus();
   }
 
-  function showSystem(row,siteCode) {
+  function showSystem(row,siteCode,target) {
     if (mapping && !mapping.leave()) {
       el("nav select").value = selected;
       return;
@@ -87,8 +87,8 @@ function createUtilitiesPanel(load, loadAssets, saveSystem, saveMapping, profile
     mapping = null;
     assetsRequest?.abort();
     if (selected !== row.code) {
-      activeKind = "EQUIPMENT";
-      mappingTab = "LOCATIONS";
+      activeKind = target?.kind==="AREA"?"AREA":"EQUIPMENT";
+      mappingTab = target?.kind==="SYSTEM"&&registry?.systemPP?"SYSTEM_PP":target?activeKind:"LOCATIONS";
     }
     explorer?.hide();
     el("#utility-title").textContent="Utility Systems";
@@ -255,6 +255,16 @@ function createUtilitiesPanel(load, loadAssets, saveSystem, saveMapping, profile
         controls.forEach(control => control.disabled = false);
         view?.loaded();
         renderAssets();
+        if(target&&target.kind!=="SYSTEM"){
+          const item=items.find(i=>i.kind===target.kind&&i.code===target.code);
+          if(!item)message.textContent="Η εγγραφή δεν είναι πλέον διαθέσιμη.";
+          else if(view?.openProfile)view.openProfile(item);
+          else window.openUtilityProfile({panel,row,item,items,systemIcon:symbol(row),icon,put,readOnly:true,
+            button(parent,text,fn,cls){
+              const b=put(parent,"button",text);
+              b.type="button";b.onclick=fn;b.className=cls||"";return b;
+            }});
+        }
       } catch (error) {
         if (assetsRequest === controller) view?.failed();
         if (assetsRequest === controller) message.textContent = [401,403].includes(error.status)
@@ -462,8 +472,11 @@ function createUtilitiesPanel(load, loadAssets, saveSystem, saveMapping, profile
           setTimeout(()=>card.classList.remove("ut-saved"),2500);
         }
       }
-      const current = systems.find(row => row.code === selected);
-      if (current) showSystem(current);
+      const target=initialTarget;
+      initialTarget=null;
+      const current = systems.find(row => row.code === (target?.system_code||selected));
+      if (current) showSystem(current,null,target);
+      else if(target)status.textContent="Το σύστημα δεν είναι πλέον διαθέσιμο.";
       else selected = null;
     } catch (error) {
       if (request === controller) selected = null;
@@ -588,8 +601,8 @@ function createUtilitiesPanel(load, loadAssets, saveSystem, saveMapping, profile
           if(orders&&active())workspace?.clearHistoryCache();
           return response.json();
     };
-    if(!team && session.dashboardPreview){
-      dashboard=window.mountUnifiedDashboard?.(active,signal=>read(signal,"","/dashboard"));
+    if(session.dashboardPreview){
+      dashboard=window.mountUnifiedDashboard?.(active,signal=>read(signal,"","/dashboard"),{role:session.role,openUtility:openPanel});
     }
     if(team){
       if(session.unified&&(session.readOnly||session.plannerTasks||session.technicianDone)){
@@ -599,13 +612,14 @@ function createUtilitiesPanel(load, loadAssets, saveSystem, saveMapping, profile
       }
       if(session.role!=="planner")return;
     }
-    entry.onclick = () => {
+    function openPanel(target) {
       if (!active()) return clear();
       panel = createUtilitiesPanel(
         read,
         async (signal,code,inventory) => (await read(signal,"/" + encodeURIComponent(code) + "/assets"+(inventory?"?inventory=1":""))).assets,
-        team?null:write, team?null:(code,data)=>write(code,data,true),team?null:request);
-    };
+        team?null:write, team?null:(code,data)=>write(code,data,true),team?null:request,target);
+    }
+    entry.onclick=()=>openPanel();
     menu.append(entry);
     if(!team&&session.unified===true&&window.mountUnifiedTasks){
       workspace=window.mountUnifiedTasks({active,request,unifiedDefault:session.unifiedDefault,

@@ -1,4 +1,4 @@
-// Admin preview. Leave the existing dashboard, brief and reports on their own data path.
+// Leave the existing dashboard, brief and reports on their own data path.
 (() => {
   const dateFmt=new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Athens"});
   const day=value=>/^\d{4}-\d{2}-\d{2}$/.test(value)?value:dateFmt.format(new Date(value));
@@ -43,6 +43,7 @@
     const linked=new Map();
     for(const u of targets){
       const r=add("Utilities",u.name,u.code,u.system,u.location_name||"System PP",u.serial_number);
+      r.target={system_code:u.system_code,code:u.code,kind:u.kind};
       r.jobs=(u.jobs||[]).map(j=>({...j,manual:j.kind==="Planned"}));
       r.metrics.breakdowns=Number(u.repairs||0);
       r.metrics.totalRepairMin=Number(u.minutes||0);
@@ -109,7 +110,7 @@
     const b=put(parent,"button",text,cls);
     b.type="button";b.onclick=action;return b;
   }
-  window.mountUnifiedDashboard=(active,load)=>{
+  window.mountUnifiedDashboard=(active,load,{role="admin",openUtility}={})=>{
     const tab=document.getElementById("tab-dashboard"),actions=tab?.querySelector(".dashboard-brief-actions");
     if(!actions)return;
     let enabled=false,controller,records=[],stamp,source="All Plant",risk="all",page=0;
@@ -117,7 +118,8 @@
     const heading=put(tab.querySelector(".dashboard-header"),"div","","ud-heading");
     heading.parentNode.prepend(heading);
     put(heading,"div","Maintenance Dashboard","dashboard-title");
-    put(heading,"div","Production & Utilities · Admin preview","dashboard-subtitle");
+    const technician=role==="technician";
+    put(heading,"div","Production & Utilities · "+(technician?"Technician":role==="planner"?"Planner":"Admin")+" preview","dashboard-subtitle");
     const root=put(tab,"section","","ud"),d=put(tab,"dialog","","ud-detail");
     root.hidden=true;
     d.setAttribute("aria-label","Priority Score");
@@ -158,8 +160,35 @@
       fill(group,"All Systems / Lines",scoped().map(t=>t.group));locations();
       scopes.forEach(b=>b.setAttribute("aria-pressed",b.textContent===source));
     }
+    function openTarget(r){
+      if(!active())return;
+      if(!r.target){
+        const serial=String(r.sn??"").trim();
+        const matches=state.assetsData.filter(a=>String(a.serial_number??"").trim()===serial);
+        if(!serial||matches.length!==1||"#"+matches[0].id!==r.id){
+          status.textContent="Δεν υπάρχει μοναδικό Serial Number για "+r.name+" "+r.id;
+          return;
+        }
+        return window.openAssetViewBySerial(serial,"overview");
+      }
+      if(!technician&&(role==="admin"||r.target.kind!=="SYSTEM"))return openUtility(r.target);
+      // Restricted views reuse the scoped response without requesting the admin registry.
+      d.replaceChildren();
+      d.setAttribute("aria-label",r.name);
+      put(d,"small",join("Utilities",r.group,r.target.system_code,r.target.kind));
+      put(d,"h2",r.name);
+      put(d,"p",join(r.id,r.place,r.sn&&"SN "+r.sn));
+      put(d,"h3",r.target.kind==="SYSTEM"?"System PP":"Ενεργές εργασίες");
+      jobs(r);
+      button(d,"Close",()=>d.close());
+      d.showModal();d.scrollTop=0;
+    }
+    function jobs(r){
+      for(const j of r.jobs)put(d,"p",join(j.ref,j.title,j.due?day(j.due):"Χωρίς ημερομηνία",j.safety&&"Safety",j.quality&&"Quality",j.pending>1&&j.pending+" βήματα",j.review&&"Έλεγχος ημερομηνίας κύκλου"));
+    }
     function explain(r){
       d.replaceChildren();
+      d.setAttribute("aria-label","Priority Score");
       put(d,"small",join("ASTIR CMMS",stamp,r.source,r.id,r.group,r.sn));
       put(d,"h2",r.name);
       put(d,"strong",join("Score "+r.score,r.riskLabel));
@@ -172,7 +201,7 @@
       put(d,"p",join("Εκτελέσεις αποκατάστασης "+r.metrics.breakdowns,
         r.lastBreakdownDays!=null&&"Τελευταία πριν από "+r.lastBreakdownDays+" ημέρες"));
       put(d,"h3","Εκκρεμότητες · Τα PP μετρούν ανά επίσκεψη");
-      for(const j of r.jobs)put(d,"p",join(j.ref,j.title,j.due?day(j.due):"Χωρίς ημερομηνία",j.safety&&"Safety",j.quality&&"Quality",j.pending>1&&j.pending+" βήματα",j.review&&"Έλεγχος ημερομηνίας κύκλου"));
+      jobs(r);
       const foot=put(d,"div","","ud-bar");
       button(foot,"Print / PDF",()=>window.print());button(foot,"Close",()=>d.close());
       d.showModal();d.scrollTop=0;
@@ -198,8 +227,9 @@
       }
       for(const r of list.slice(start,start+12)){
         const card=put(cards,"article","",r.riskLevel),top=put(card,"div","","ud-bar");
-        put(top,"span",r.source,r.source);put(top,"b",r.riskLabel);
-        put(card,"h3",r.name);put(card,"small",join(r.group,r.id,r.sn));
+        put(top,"span",r.source,r.source);put(top,"b",r.riskLabel,"ud-risk");
+        button(put(card,"h3",""),r.name,()=>openTarget(r),"ud-target");
+        put(card,"small",join(r.group,r.id,r.sn));
         put(card,"div",r.jobs[0]?.title||"—");
         const stats=put(card,"div","","ud-stats");
         for(const [label,n] of [["Overdue",r.overdue],["Due ≤ 7d",r.dueSoon],["MTTR",r.avgMTTR==null?"—":r.avgMTTR+" min"]])

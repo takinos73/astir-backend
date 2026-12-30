@@ -26,12 +26,13 @@ const read=file=>fs.readFileSync(path.join(__dirname,"../../../frontend",file),"
          status:"Planned",impact:"safety",id:i,machine_name:"PMC1",serial_number:"1",line_code:"L1"})),
        executionsData:[]};
      window.calls=0;
+     window.openAssetViewBySerial=(...args)=>window.opened=args;
      window.preview=mountUnifiedDashboard(()=>true,async()=>{
        window.calls++;
        if(window.fail)throw Error();
-       return {targets:[{name:"Gas",system:"Gas",code:"U-SYS-004",jobs:[
+       return {targets:[{name:"Gas",system:"Gas",code:"U-SYS-004",system_code:"U-SYS-004",kind:"SYSTEM",jobs:[
          {kind:"PP",title:"Audit",pending:6,safety:true,due:day(5)}]}]};
-     });
+     },{openUtility:t=>window.opened=t.code});
    });
    const toggle=".dashboard-brief-actions button:last-child";
    assert.equal(await page.evaluate(()=>calls),0);
@@ -40,6 +41,11 @@ const read=file=>fs.readFileSync(path.join(__dirname,"../../../frontend",file),"
    const titles=()=>page.$$eval(".ud-cards strong",nodes=>nodes.map(n=>n.textContent));
    assert.deepEqual((await titles()).slice(0,2),["Score 58","Score 29"]);
    assert.equal((await titles()).length,12);
+   await page.click(".ud-cards .critical .ud-target");
+   assert.deepEqual(await page.evaluate(()=>opened),["1","overview"]);
+   await page.click(".ud-cards .watch .ud-target");
+   assert.equal(await page.evaluate(()=>opened),"U-SYS-004");
+   assert.equal(await page.$eval(".ud-risk",n=>getComputedStyle(n,"::before").width),"12px");
    assert.equal(await page.$eval(".ud-levels .stable b",n=>n.textContent),"12");
    await page.click(".ud-levels .watch");
    assert.deepEqual(await titles(),["Score 29"]);
@@ -60,6 +66,35 @@ const read=file=>fs.readFileSync(path.join(__dirname,"../../../frontend",file),"
    assert.equal(await page.$eval(".ud",n=>n.hidden),true);
    await page.evaluate(()=>preview.dispose());
    assert.equal(await page.$(".ud"),null);
+   for(const name of ["utilities","utilityProfile","utilityMapping"])
+     await page.addScriptTag({content:read("js/features/"+name+".js")});
+   for(const role of ["technician","planner","admin"]){
+     await page.evaluate(role=>{
+       document.body.dataset.role=role;
+       const row={code:"U-SYS-001",name:"Air",equipment_count:1,area_count:0,location_count:1};
+       const item={code:"U-M-001",kind:"EQUIPMENT",name:"Compressor",system_code:row.code,system:row.name,location_name:"Station",
+         jobs:[{title:"Check",kind:"Planned",pending:1,due:"2026-01-01"}]};
+       const registry={inventory:true,systems:{[row.code]:{links:{}}},locations:[]};
+       window.preview=mountUnifiedDashboard(()=>true,async()=>({targets:[item]}),{role,openUtility:target=>{
+         if(role==="technician")throw Error("unexpected inventory access");
+         window.panel=createUtilitiesPanel(async()=>({systems:[row],canManageSystems:role==="admin",registry}),
+           async()=>[item],()=>{},()=>{},null,target);
+       }});
+     },role);
+     await page.click(toggle);
+     await page.waitForSelector(".ud-cards .ud-target");
+     await page.click(".ud-cards .ud-target");
+     if(role==="technician"){
+       assert.match(await page.$eval(".ud-detail[open]",n=>n.textContent),/Check/);
+     }else{
+       await page.waitForSelector(".up-view[open]");
+       assert.equal(await page.$eval(".up-name",n=>n.textContent),"Compressor");
+       assert.equal(await page.$eval(".up-bar button",n=>n.hidden),role==="planner");
+       await page.evaluate(()=>{document.querySelector(".up-view").close();panel.close()});
+       await page.waitForSelector("#utility-panel",{hidden:true});
+     }
+     await page.evaluate(()=>preview.dispose());
+   }
    assert.deepEqual(errors,[]);
    console.log("PASS dashboard opt-in, PP grouping, safety, counts, filters, explanation, failure, fallback and disposal");
  }finally{await browser.close()}
