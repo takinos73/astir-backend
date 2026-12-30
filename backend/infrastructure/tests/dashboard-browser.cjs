@@ -1,4 +1,4 @@
-// Standalone preview checks. No application server or remote requests.
+// Standalone dashboard checks. No application server or remote requests.
 const fs=require("node:fs"),path=require("node:path"),assert=require("node:assert/strict");
 const read=file=>fs.readFileSync(path.join(__dirname,"../../../frontend",file),"utf8");
 (async()=>{
@@ -34,10 +34,11 @@ const read=file=>fs.readFileSync(path.join(__dirname,"../../../frontend",file),"
          {kind:"PP",title:"Audit",pending:6,safety:true,due:day(5)}]}]};
      },{openUtility:t=>window.opened=t.code});
    });
-   const toggle=".dashboard-brief-actions button:last-child";
-   assert.equal(await page.evaluate(()=>calls),0);
-   await page.click(toggle);
    await page.waitForSelector(".ud-why",{visible:true});
+   assert.equal(await page.evaluate(()=>calls),1);
+   assert.doesNotMatch(await page.$eval(".dashboard-header",n=>n.innerText),/Preview|Asset Overview/i);
+   assert.equal(await page.$eval(".critical article small,article.critical small",n=>n.textContent),"L1 · 1");
+   assert.match(await page.$eval("article.watch small",n=>n.textContent),/U-SYS-004/);
    const titles=()=>page.$$eval(".ud-cards strong",nodes=>nodes.map(n=>n.textContent));
    assert.deepEqual((await titles()).slice(0,2),["Score 58","Score 29"]);
    assert.match(await page.$eval(".critical .ud-safety",n=>n.textContent),/Safety: 1 overdue/);
@@ -65,8 +66,8 @@ const read=file=>fs.readFileSync(path.join(__dirname,"../../../frontend",file),"
    await page.evaluate(()=>{window.fail=true;renderAssetDashboard()});
    await page.waitForFunction(()=>document.querySelector(".ud p").textContent.includes("Μόνο Production"));
    assert.equal((await titles()).length,0);
-   await page.click(toggle);
-   assert.equal(await page.$eval(".ud",n=>n.hidden),true);
+   await page.click(".ud-tools button:first-child");
+   assert.equal((await titles()).length,12);
    await page.evaluate(()=>preview.dispose());
    assert.equal(await page.$(".ud"),null);
    for(const name of ["utilities","utilityProfile","utilityMapping"])
@@ -86,7 +87,6 @@ const read=file=>fs.readFileSync(path.join(__dirname,"../../../frontend",file),"
            async()=>[item],()=>{},()=>{},null,target);
        }});
      },role);
-     await page.click(toggle);
      const equipment=".ud-cards article:has(.Utilities)";
      await page.waitForSelector(equipment);
      assert.match(await page.$eval(equipment,n=>n.textContent),/58 min.*Quality: 1 overdue.*Manual load \(30d\): 1.*Last breakdown: 50 days ago/);
@@ -103,6 +103,6 @@ const read=file=>fs.readFileSync(path.join(__dirname,"../../../frontend",file),"
      await page.evaluate(()=>preview.dispose());
    }
    assert.deepEqual(errors,[]);
-   console.log("PASS dashboard opt-in, PP grouping, safety, counts, filters, explanation, failure, fallback and disposal");
+   console.log("PASS direct dashboard, card labels, PP grouping, safety, filters, explanation, Production fallback and disposal");
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

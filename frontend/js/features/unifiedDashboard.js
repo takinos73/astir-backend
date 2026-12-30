@@ -111,17 +111,15 @@
     b.type="button";b.onclick=action;return b;
   }
   window.mountUnifiedDashboard=(active,load,{role="admin",openUtility}={})=>{
-    const tab=document.getElementById("tab-dashboard"),actions=tab?.querySelector(".dashboard-brief-actions");
-    if(!actions)return;
-    let enabled=false,controller,records=[],stamp,source="All Plant",risk="all",page=0;
-    const toggle=button(actions,"Unified Dashboard · Preview",()=>switchMode(!enabled));
+    const tab=document.getElementById("tab-dashboard");
+    if(!tab?.querySelector(".dashboard-header"))return;
+    let controller,records=[],stamp,source="All Plant",risk="all",page=0;
     const heading=put(tab.querySelector(".dashboard-header"),"div","","ud-heading");
     heading.parentNode.prepend(heading);
     put(heading,"div","Maintenance Dashboard","dashboard-title");
     const technician=role==="technician";
-    put(heading,"div","Production & Utilities · "+(technician?"Technician":role==="planner"?"Planner":"Admin")+" preview","dashboard-subtitle");
+    put(heading,"div","Production & Utilities · "+(technician?"Technician":role==="planner"?"Planner":"Admin"),"dashboard-subtitle");
     const root=put(tab,"section","","ud"),d=put(tab,"dialog","","ud-detail");
-    root.hidden=true;
     d.setAttribute("aria-label","Priority Score");
     const status=put(root,"p","");
     status.setAttribute("role","status");
@@ -245,7 +243,7 @@
         const card=put(cards,"article","",r.riskLevel),top=put(card,"div","","ud-bar");
         put(top,"span",r.source,r.source);put(top,"b",r.riskLabel,"ud-risk");
         button(put(card,"h3",""),r.name,()=>openTarget(r),"ud-target");
-        put(card,"small",join(r.group,r.id,r.sn));
+        put(card,"small",join(r.group,r.target&&r.id,r.sn));
         put(card,"div",r.jobs[0]?.title||"—");
         const stats=put(card,"div","","ud-stats");
         for(const [label,n] of [["Overdue",r.overdue],["Due ≤ 7d",r.dueSoon],["⏱ MTTR",r.avgMTTR==null?"—":r.avgMTTR+" min"]])
@@ -268,8 +266,8 @@
         if(!Array.isArray(data.targets))throw Error();
         targets=data.targets;
       }catch{partial=true}
-      if(signal.aborted||!enabled)return;
-      if(!active())return switchMode(false);
+      if(signal.aborted)return;
+      if(!active())return dispose();
       try{
         stamp=day(new Date());
         records=priorities(targets,epoch(stamp));
@@ -278,25 +276,18 @@
           review&&"Έλεγχος ημερομηνίας κύκλου PP σε "+review+" εγγραφές");
         options();render(page);
       }catch{
-        records=[];options();render();status.textContent="Αδυναμία υπολογισμού. Επιστροφή μέσω Asset Overview.";
+        records=[];options();render();status.textContent="Αδυναμία υπολογισμού. Δοκίμασε ανανέωση.";
       }
     }
-    function switchMode(on){
-      enabled=on;
-      tab.classList.toggle("ud-enabled",on);
-      toggle.textContent=on?"← Asset Overview":"Unified Dashboard · Preview";
-      root.hidden=!on;
-      if(on)refresh();
-      else{
-        controller?.abort();d.close();
-        if(active())window.renderAssetDashboard();
-      }
-    }
-    window.refreshUnifiedDashboard=()=>{if(enabled)refresh();return enabled};
-    return {dispose(){
-      enabled=false;controller?.abort();tab.classList.remove("ud-enabled");
+    function dispose(){
+      if(!root.isConnected)return;
+      controller?.abort();tab.classList.remove("ud-enabled");
       delete window.refreshUnifiedDashboard;
-      d.close();d.remove();toggle.remove();heading.remove();root.remove();
-    }};
+      d.close();d.remove();heading.remove();root.remove();
+    }
+    tab.classList.add("ud-enabled");
+    window.refreshUnifiedDashboard=()=>{refresh();return true};
+    refresh();
+    return {dispose};
   };
 })();
