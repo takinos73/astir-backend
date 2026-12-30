@@ -54,13 +54,30 @@ document.addEventListener("DOMContentLoaded",async()=>{
     submit.textContent=issue?"Έκδοση κωδικού":"Ενεργοποίηση";
     form.querySelector("[type=button]").onclick=()=>dialog.close();
     if(!issue)form.querySelector(".access-fields").innerHTML=`
-      <label>Νέος προσωπικός κωδικός<input name="secret" type="password" minlength="15" maxlength="512" required autocomplete="new-password"></label>
+      <label>Νέος προσωπικός κωδικός<input name="secret" type="password" minlength="9" maxlength="512" required autocomplete="new-password" aria-describedby="passwordRules"></label>
+      <ul id="passwordRules" aria-live="polite">
+        <li>9+ χαρακτήρες</li><li>1 κεφαλαίο</li>
+        <li>1 ψηφίο</li><li>1 σύμβολο</li>
+      </ul>
       <label>Επιβεβαίωση<input name="repeat" type="password" required autocomplete="new-password"></label>`;
+    function checkPassword(){
+      const value=form.elements.secret.value;
+      const checks=[[...value.trim()].length>=9,/\p{Lu}/u.test(value),
+        /\p{Nd}/u.test(value),/[\p{P}\p{S}]/u.test(value)];
+      form.querySelectorAll("#passwordRules li").forEach((item,i)=>{
+        item.classList.toggle("passed",checks[i]);
+      });
+      return checks.every(Boolean);
+    }
+    if(!issue)form.elements.secret.oninput=()=>{
+      checkPassword();
+      message.textContent="";
+    };
     target.onchange=()=>{
       proof.value="";message.textContent="";
       const self=Number(target.value)===config.owner;
       form.querySelector("label span").textContent=!issue?"Κωδικός μίας χρήσης":self?"Κλειδί ανάκτησης Admin":"Ο προσωπικός σου κωδικός Admin";
-      hint.textContent=!issue?"Χρησιμοποίησε τουλάχιστον 15 χαρακτήρες και διαφορετικό κωδικό από τον κοινό.":
+      hint.textContent=!issue?"Διάλεξε διαφορετικό κωδικό από τον κοινό. Τα κενά στην αρχή και στο τέλος δεν μετρούν στο μήκος.":
         "Για πρώτη ενεργοποίηση ο κοινός κωδικός ισχύει μέχρι την αλλαγή. Για επαναφορά, ο προηγούμενος προσωπικός κωδικός και οι συνεδρίες Utilities ακυρώνονται αμέσως.";
     };
     target.onchange();
@@ -71,6 +88,11 @@ document.addEventListener("DOMContentLoaded",async()=>{
       if(form.inert||!dialog.open||(issue&&!isOwner()))return;
       const id=Number(target.value);
       if(!id)return;
+      if(!issue&&!checkPassword()){
+        message.textContent="Συμπλήρωσε όλες τις απαιτήσεις του νέου κωδικού.";
+        form.elements.secret.focus();
+        return;
+      }
       if(!issue&&form.elements.secret.value!==form.elements.repeat.value){
         message.textContent="Οι κωδικοί δεν συμφωνούν.";return;
       }

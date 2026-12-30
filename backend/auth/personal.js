@@ -157,7 +157,10 @@ export function mountPersonal(app,pool,utilities,env=process.env){
             return {token,revoke:true};
           }
           if(!validSecret(b.token)||u.login_role!==u.role||!same(digest(b.token),u.token_hash))fail();
-          if([...b.password.trim()].length<15||same(b.password,key)||same(b.password,b.token)||
+          // Check complexity only when setting a password, never on login.
+          if([...b.password.trim()].length<9||!/\p{Lu}/u.test(b.password)||
+            !/\p{Nd}/u.test(b.password)||!/[\p{P}\p{S}]/u.test(b.password)||
+            same(b.password,key)||same(b.password,b.token)||
             Object.values(await shared(db)).some(s=>same(b.password,s)))fail(400);
           const hash=await passwordHash(b.password);
           const update=await db.query(`UPDATE cmms_auth.personal_credentials SET enrolled=true,

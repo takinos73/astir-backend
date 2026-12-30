@@ -12,6 +12,11 @@ body[data-workspace-theme="modern"] #accessDialog{--surface:white;--ink:#132949;
 #accessDialog label{display:grid;gap:5px;color:inherit;font:600 14px "Segoe UI",sans-serif}
 #accessDialog :is(input,select,button){box-sizing:border-box;width:100%;margin:0;min-width:0;height:43px;padding:9px 12px;color:inherit;background:var(--surface);border:1px solid var(--edge);border-radius:8px;font:15px "Segoe UI",sans-serif}
 #accessDialog .access-fields{display:grid;gap:13px}
+#accessDialog #passwordRules{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:5px 10px;margin:0;padding:10px 12px;border-radius:8px;list-style:none;background:var(--hint);font-size:13px}
+#accessDialog #passwordRules li::before{content:"○";display:inline-block;width:19px}
+#accessDialog #passwordRules .passed::before{content:"✓"}
+#accessDialog #passwordRules .passed{color:#69edbc;font-weight:600}
+body[data-workspace-theme="modern"] #accessDialog #passwordRules .passed{color:#006849}
 #accessDialog :empty:is(p,div){display:none}
 #accessDialog p{margin:0}
 #accessDialog .access-info,#accessDialog code{background:var(--hint);border-left:3px solid #3583f0;padding:12px;border-radius:7px}
