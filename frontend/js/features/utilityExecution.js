@@ -44,25 +44,33 @@ window.openPackageBulk=function({parent,title,steps,people,save,after,production
   const add=(host,tag,text="")=>{
     const el=document.createElement(tag);el.textContent=text;host.append(el);return el;
   };
-  const dialog=add(parent,"dialog");dialog.className="pp-bulk";
+  const dialog=add(parent,"dialog");dialog.className="pp-bulk";dialog.id="pp-bulk-dialog";
+  dialog.setAttribute("aria-label","Bulk Done · "+title);
   const form=add(dialog,"form");
-  add(form,"h3","Bulk Done · "+title);
-  add(form,"small",production?"Με την τελευταία εργασία ισχύει η αυτόματη μετάβαση του Production στον επόμενο κύκλο.":
+  const head=add(form,"div");head.className="pp-bulk-head";
+  add(head,"span","PREVENTIVE PACKAGE   /   BULK DONE");
+  add(head,"h3",title);
+  const back=add(head,"button","×");back.type="button";back.setAttribute("aria-label","Κλείσιμο");back.onclick=()=>dialog.close();
+  const hint=add(form,"small",production?"Με την τελευταία εργασία ισχύει η αυτόματη μετάβαση του Production στον επόμενο κύκλο.":
     "Η επίσκεψη παραμένει ανοιχτή για έλεγχο και κλείσιμο.");
+  hint.className="pp-bulk-hint";
   const all=add(form,"button","Επιλογή όλων");all.type="button";
   const list=add(form,"div");list.className="pp-bulk-list";
   const rows=steps.map(step=>{
     const line=add(list,"div"),label=add(line,"label");
     const check=add(label,"input");check.type="checkbox";
-    label.append(step.title);
-    if(step.detail)add(label,"small",step.detail);
+    const text=add(label,"span",step.title);
+    const badge=step.detail?.match(/^(SAFETY|QUALITY)(?: · |$)/);
+    if(badge)add(text,"b",badge[1]).className="pp-"+badge[1];
+    const detail=badge?step.detail.slice(badge[0].length):step.detail;
+    if(detail)add(text,"small",detail);
     const minutes=add(line,"input");minutes.type="number";minutes.min=1;minutes.max=9999;
     minutes.required=true;minutes.value=step.minutes||"";minutes.disabled=true;
     minutes.setAttribute("aria-label","Πραγματικά λεπτά · "+step.title);
     add(line,"span","min");
     return {step,check,minutes};
   });
-  const sum=add(form,"strong");
+  const sum=add(form,"strong");sum.setAttribute("aria-live","polite");
   let person;
   if(people){
     person=add(add(form,"label","Εκτέλεση από"),"select");person.required=true;

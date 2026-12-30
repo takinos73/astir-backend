@@ -66,19 +66,65 @@ body[data-workspace-theme="modern"] #utility-panel .pm-work .pm-late{background:
  #utility-panel .pm-tools{gap:6px}
 }
 
-dialog.pp-bulk{width:min(640px,94vw);max-height:90dvh;padding:0;border:1px solid #587698;border-radius:16px;background:#17283b;color:#eff6ff;overflow:auto}
-body[data-workspace-theme="modern"] dialog.pp-bulk{background:white;color:#112c49;border-color:#c3d7ef}
-dialog.pp-bulk::backdrop{background:#07192e99}
-.pp-bulk form{display:grid;gap:14px;padding:22px;text-align:left;font:14px/1.45 "Segoe UI",sans-serif}
-.pp-bulk h3,.pp-bulk label,.pp-bulk small{display:block;color:inherit;margin:0;text-transform:none;letter-spacing:normal}
-.pp-bulk small{opacity:.83;font-size:13px}
-.pp-bulk button,.pp-bulk input,.pp-bulk select{margin:0;padding:9px;border:1px solid #a7bfdb;border-radius:8px;min-width:0;height:auto;color:#123963;background:#f5f9ff}
-.pp-bulk select{display:block;width:100%;margin-top:5px}
-.pp-bulk button{cursor:pointer;width:fit-content;font-weight:600}
-.pp-bulk button[type=submit]{background:#08775e;color:white}
-.pp-bulk button:disabled,.pp-bulk input:disabled{opacity:.55}
-.pp-bulk-list>div{display:grid;grid-template-columns:1fr 78px auto;gap:6px;align-items:center;padding:11px 0;border-bottom:1px solid #89a6c34d}
-.pp-bulk-list label{cursor:pointer;overflow-wrap:anywhere}
-.pp-bulk-list input[type=checkbox]{width:17px;height:17px;vertical-align:middle;margin-right:8px;accent-color:#1662db}
-.pp-bulk footer{display:flex;justify-content:flex-end;gap:12px}
-.pp-bulk [role=alert]:empty{display:none}
+/* Shared PP dialog inside Production, System PP and the Technician workspace. */
+dialog#pp-bulk-dialog.pp-bulk {
+  --bg:#101c2c; --surface:#18293c; --ink:#f2f7ff; --sub:#b9cde5;
+  --line:#364e68; --tint:#203e61; --blue:#9accff; color-scheme:dark;
+  width:min(890px,96vw); max-width:96vw; max-height:94dvh; margin:auto; padding:0;
+  background:var(--bg); color:var(--ink); border:1px solid var(--line); border-radius:16px;
+  overflow:auto; box-shadow:0 24px 80px #03102260; text-align:left;
+}
+body[data-workspace-theme="modern"] dialog#pp-bulk-dialog {
+  --bg:#f2f6fb; --surface:white; --ink:#112b49; --sub:#465f80;
+  --line:#ceddf0; --tint:#eaf3ff; --blue:#1059c3; color-scheme:light;
+}
+#pp-bulk-dialog::backdrop{background:#07192ea8}
+#pp-bulk-dialog *{box-sizing:border-box}
+#pp-bulk-dialog>form{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px;
+  margin:0;padding:0 22px;background:transparent;font:14px/1.45 "Segoe UI",sans-serif;
+}
+#pp-bulk-dialog form>*{grid-column:1/-1;min-width:0}
+#pp-bulk-dialog .pp-bulk-head{position:relative;margin:0 -22px;padding:17px 72px 18px 22px;background:linear-gradient(112deg,#102540,#17436a);color:white}
+#pp-bulk-dialog .pp-bulk-head span{font:700 11px/1.4 "Segoe UI",sans-serif;letter-spacing:1.3px;color:#a6e3ff;white-space:pre}
+#pp-bulk-dialog .pp-bulk-head h3{margin:5px 0 0;color:white;font:700 18px/1.32 "Segoe UI",sans-serif;overflow-wrap:anywhere}
+#pp-bulk-dialog :is(button,input,select){
+  display:block;min-width:0;min-height:38px;height:auto;width:100%;margin:0;padding:8px 10px;
+  color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;font:14px/1.4 "Segoe UI",sans-serif;
+}
+#pp-bulk-dialog button{width:auto;color:var(--blue);font-weight:600;cursor:pointer;white-space:nowrap}
+#pp-bulk-dialog button:hover{border-color:#4089fa}
+#pp-bulk-dialog button:disabled{opacity:.55;cursor:default}
+#pp-bulk-dialog .pp-bulk-head button{position:absolute;top:15px;right:18px;width:38px;padding:0;font-size:21px;color:white;background:#ffffff10;border-color:#ffffff50}
+#pp-bulk-dialog.pp-bulk small{display:block;color:var(--sub);font:400 12.5px/1.42 "Segoe UI",sans-serif;letter-spacing:normal;text-transform:none;margin:3px 0 0;white-space:normal}
+#pp-bulk-dialog form>.pp-bulk-hint{grid-area:2/1/3/-1;padding-right:166px;align-self:center;margin:0;font-size:13px}
+#pp-bulk-dialog form>button{grid-area:2/1/3/-1;justify-self:end}
+#pp-bulk-dialog .pp-bulk-list{min-height:88px;max-height:clamp(170px,calc(94dvh - 385px),520px);overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:11px}
+#pp-bulk-dialog .pp-bulk-list>div{display:grid;grid-template-columns:minmax(0,1fr) 78px 28px;gap:10px;align-items:center;padding:12px 15px;border-left:4px solid transparent}
+#pp-bulk-dialog .pp-bulk-list>div+div{border-top:1px solid var(--line)}
+#pp-bulk-dialog .pp-bulk-list>div:has(:checked){background:var(--tint);border-left-color:#2376ec}
+#pp-bulk-dialog label{display:block;font:600 14px/1.4 "Segoe UI",sans-serif;letter-spacing:normal;text-transform:none;color:var(--ink);margin:0}
+#pp-bulk-dialog .pp-bulk-list label{display:grid;grid-template-columns:19px minmax(0,1fr);gap:12px;cursor:pointer;overflow-wrap:anywhere;white-space:normal}
+#pp-bulk-dialog input[type=checkbox]{appearance:auto;min-height:0;width:18px;height:18px;padding:0;margin:2px 0 0;accent-color:#1963d4}
+#pp-bulk-dialog input[type=number]{text-align:center;font-weight:600}
+#pp-bulk-dialog input:disabled{color:var(--sub);background:var(--bg);opacity:1}
+#pp-bulk-dialog .pp-bulk-list b{display:inline-block;font:700 10px/1.6 "Segoe UI";margin-left:7px;padding:0 5px;border-radius:4px;color:#aa213c;background:#ffe7ec}
+#pp-bulk-dialog .pp-bulk-list b.pp-QUALITY{color:#115bbb;background:#dcecff}
+#pp-bulk-dialog form>strong{display:block;padding:9px 13px;border-radius:8px;background:var(--tint);color:var(--blue);font:650 14px/1.5 "Segoe UI",sans-serif}
+#pp-bulk-dialog form>:is(label,.ut-execution-time,small:not(.pp-bulk-hint)){grid-column:auto;align-self:end}
+#pp-bulk-dialog .ut-execution-time{display:flex;align-items:end;flex-wrap:nowrap;gap:8px}
+#pp-bulk-dialog :is(select,input[type=datetime-local]){margin-top:5px;height:41px}
+#pp-bulk-dialog .ut-execution-time button{height:41px}
+#pp-bulk-dialog form>footer{position:static;display:flex;justify-content:flex-end;gap:10px;margin:4px -22px 0;background:var(--surface);border-top:1px solid var(--line);padding:13px 22px}
+#pp-bulk-dialog footer button[type=submit]{background:#08775e;color:white;border-color:#08775e}
+#pp-bulk-dialog [role=alert]:empty{display:none}
+@media(max-width:720px){
+  #pp-bulk-dialog>form{grid-template-columns:minmax(0,1fr);gap:10px;padding:0 12px}
+  #pp-bulk-dialog .pp-bulk-head,#pp-bulk-dialog form>footer{margin-inline:-12px;padding-left:13px}
+  #pp-bulk-dialog .pp-bulk-head h3{font-size:15px}
+  #pp-bulk-dialog form>.pp-bulk-hint,#pp-bulk-dialog form>button{grid-area:auto;padding-right:10px}
+  #pp-bulk-dialog .pp-bulk-list>div{grid-template-columns:minmax(0,1fr) 62px 24px;gap:5px;padding:10px 7px}
+  #pp-bulk-dialog .pp-bulk-list label{grid-column:1/-1;gap:7px}
+  #pp-bulk-dialog input[type=number]{grid-column:2}
+  #pp-bulk-dialog .pp-bulk-list{max-height:40dvh}
+}
