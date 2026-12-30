@@ -1,0 +1,255 @@
+// Admin preview. Leave the existing dashboard, brief and reports on their own data path.
+(() => {
+  const dateFmt=new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Athens"});
+  const day=value=>/^\d{4}-\d{2}-\d{2}$/.test(value)?value:dateFmt.format(new Date(value));
+  const epoch=value=>Date.parse(day(value)+"T00:00:00Z");
+  const levels={all:"All",critical:"Critical",risk:"At Risk",watch:"Watch",stable:"Stable"};
+  const join=(...values)=>values.filter(Boolean).join(" · ");
+
+  function priorities(targets,today){
+    const records=[],production=new Map(),history=new Map();
+    function add(source,name,id,group,place,sn){
+      const rec={source,name,id,group,place,sn,jobs:[],metrics:createAssetDashboardRecord({machine_name:name})};
+      records.push(rec);
+      return rec;
+    }
+    // Executions carry the legacy asset key. Never guess between duplicate keys.
+    function index(key,r){history.set(key,history.has(key)?null:r)}
+    for(const a of state.assetsData){
+      if(a.active===false)continue;
+      const r=add("Production",a.model,"#"+a.id,a.line,"",a.serial_number);
+      production.set(String(a.id),r);
+      index(getAssetKey({...a,machine:a.model}),r);
+    }
+    const visits=new Map();
+    for(const t of state.tasksData){
+      if(t.status==="Done"||t.deleted_at)continue;
+      const r=production.get(String(t.asset_id));
+      if(!r)continue;
+      const pp=t.preventive_package_visit_id;
+      const key=pp&&r.id+"/"+pp;
+      let job=key&&visits.get(key);
+      if(!job){
+        job={title:pp?t.preventive_package_title:t.task,ref:pp?"PP · Visit #"+pp:"Task #"+t.id,
+          due:(pp&&t.preventive_package_cycle_due_date)||t.due_date,manual:!pp&&isPlannedManual(t),pending:0};
+        if(key)visits.set(key,job);
+        r.jobs.push(job);
+      }
+      job.pending++;
+      job.safety ||= hasSafetyImpact(t);
+      job.quality ||= hasQualityImpact(t);
+      if(pp&&job.due&&t.due_date&&day(job.due)!==day(t.due_date))job.review=true;
+    }
+    const linked=new Map();
+    for(const u of targets){
+      const r=add("Utilities",u.name,u.code,u.system,u.location_name||"System PP",u.serial_number);
+      r.jobs=(u.jobs||[]).map(j=>({...j,manual:j.kind==="Planned"}));
+      r.metrics.breakdowns=Number(u.repairs||0);
+      r.metrics.totalRepairMin=Number(u.minutes||0);
+      if(u.latest)r.metrics.lastBreakdownDate=epoch(u.latest);
+      if(u.production_id&&!production.has(String(u.production_id))){
+        const key=JSON.stringify([u.production_model,u.serial_number]);
+        linked.set(key,linked.has(key)?null:r);
+      }
+    }
+    for(const e of state.executionsData){
+      if(!["restoration","unplanned"].includes(getExecutionType(e)))continue;
+      const key=getAssetKey(e);
+      const r=history.has(key)?history.get(key):linked.get(JSON.stringify([e.machine,e.serial_number]));
+      if(!r)continue;
+      r.metrics.breakdowns++;
+      r.metrics.totalRepairMin+=Number(e.duration_min)||0;
+      if(e.executed_at)r.metrics.lastBreakdownDate=Math.max(r.metrics.lastBreakdownDate||0,epoch(e.executed_at));
+    }
+    for(const r of records){
+      const a=r.metrics;
+      for(const j of r.jobs){
+        if(!j.due)continue;
+        const age=(today-epoch(j.due))/86400000;
+        if(j.manual&&Math.abs(age)<=30)a.manualPlanned30d++;
+        if(age < -DASHBOARD_DUE_SOON_DAYS)continue;
+        if(age>0){
+          a.overdue++;
+          a.overdueDaysTotal+=age;
+          a.maxOverdueDays=Math.max(age,a.maxOverdueDays);
+        }else a.dueSoon++;
+        const suffix=age>0?"Overdue":"DueSoon";
+        if(j.safety)a["safety"+suffix]++;
+        if(j.quality)a["quality"+suffix]++;
+      }
+      Object.assign(r,calculateAssetDashboardScore(a,today));
+      r.jobs.sort((x,y)=>x.due&&y.due?epoch(x.due)-epoch(y.due):Number(!!y.due)-Number(!!x.due));
+    }
+    return records.sort((a,b)=>RISK_PRIORITY[a.riskLevel]-RISK_PRIORITY[b.riskLevel]||b.score-a.score||a.name.localeCompare(b.name,"el"));
+  }
+
+  function terms(r){
+    const n=r.maxOverdueDays,m=r.manualPlanned30d;
+    return [
+      [`Overdue · ${r.overdue} × 6`,r.overdue*6],
+      [`Due ≤ 7d · ${r.dueSoon} × 4`,r.dueSoon*4],
+      [`Safety · ${r.safetyOverdue} × 50 + ${r.safetyDueSoon} × 25`,r.safetyOverdue*50+r.safetyDueSoon*25],
+      [`Quality · ${r.qualityOverdue} × 30 + ${r.qualityDueSoon} × 15`,r.qualityOverdue*30+r.qualityDueSoon*15],
+      [`Ημέρες · ⌊0,35 × ${r.overdueDaysTotal}⌋`,Math.floor(.35*r.overdueDaysTotal)],
+      [`Μέγιστη καθυστέρηση · 2 × ${n}`,2*n],
+      ["Κλιμάκωση · 7 / 14 / 30 ημέρες",(n>=7?10:0)+(n>=14?20:0)+(n>=30?40:0)],
+      [`MTTR · ${r.avgMTTR??"—"} min (>60)`,r.avgMTTR>60?10:0],
+      ["Αποκατάσταση ≤ 7 ημέρες",r.lastBreakdownDays!=null&&r.lastBreakdownDays<=7?8:0],
+      [`Manual Planned ±30d · ${m}`,m>=10?12:m>=5?4:0]
+    ];
+  }
+  function put(parent,tag,text,cls=""){
+    const node=document.createElement(tag);
+    node.className=cls;
+    node.textContent=text;
+    parent.append(node);
+    return node;
+  }
+  function button(parent,text,action,cls){
+    const b=put(parent,"button",text,cls);
+    b.type="button";b.onclick=action;return b;
+  }
+  window.mountUnifiedDashboard=(active,load)=>{
+    const tab=document.getElementById("tab-dashboard"),actions=tab?.querySelector(".dashboard-brief-actions");
+    if(!actions)return;
+    let enabled=false,controller,records=[],stamp,source="All Plant",risk="all",page=0;
+    const toggle=button(actions,"Unified Dashboard · Preview",()=>switchMode(!enabled));
+    const heading=put(tab.querySelector(".dashboard-header"),"div","","ud-heading");
+    heading.parentNode.prepend(heading);
+    put(heading,"div","Maintenance Dashboard","dashboard-title");
+    put(heading,"div","Production & Utilities · Admin preview","dashboard-subtitle");
+    const root=put(tab,"section","","ud"),d=put(tab,"dialog","","ud-detail");
+    root.hidden=true;
+    d.setAttribute("aria-label","Priority Score");
+    const status=put(root,"p","");
+    status.setAttribute("role","status");
+    const tools=put(root,"div","","ud-tools"),scope=put(tools,"div","","ud-bar");
+    const scopes=["All Plant","Production","Utilities"].map(s=>button(scope,s,()=>{source=s;risk="all";options();render()}));
+    const group=put(scope,"select",""),place=put(scope,"select",""),q=put(scope,"input","");
+    group.setAttribute("aria-label","System / Line");place.setAttribute("aria-label","Location");
+    q.type="search";q.placeholder="Search name, ID, task…";q.setAttribute("aria-label",q.placeholder);
+    group.onchange=()=>{locations();render()};place.onchange=q.oninput=()=>render();
+    const flags=put(tools,"div","","ud-bar");
+    function flag(text){
+      const label=put(flags,"label",""),box=put(label,"input","");
+      box.type="checkbox";label.append(text);box.onchange=()=>render();return box;
+    }
+    const late=flag("Overdue only"),recent=flag("Recent repair ≤ 7d"),compact=flag("Compact view");
+    compact.checked=true;
+    button(flags,"Reset",()=>{late.checked=recent.checked=false;q.value="";source="All Plant";risk="all";options();render()});
+    button(flags,"↻ Utilities",refresh);
+    const counts=put(root,"div","","ud-levels");
+    const buttons=Object.entries(levels).map(([id,label])=>{
+      const b=button(counts,label,()=>{risk=id;render()},id);
+      return {id,b,total:put(b,"b","")};
+    });
+    const caption=put(root,"div","","ud-bar"),cards=put(root,"div","","ud-cards");
+    const scoped=()=>records.filter(t=>source==="All Plant"||source===t.source);
+    function fill(el,label,values){
+      const prev=el.value;
+      el.replaceChildren(new Option(label,""),...[...new Set(values.filter(Boolean))].sort().map(v=>new Option(v,v)));
+      el.value=prev;if(el.selectedIndex<0)el.selectedIndex=0;
+    }
+    function locations(){
+      fill(place,"All Locations",scoped().filter(t=>!group.value||group.value===t.group).map(t=>t.place));
+      place.hidden=source!=="Utilities";
+    }
+    function options(){
+      fill(group,"All Systems / Lines",scoped().map(t=>t.group));locations();
+      scopes.forEach(b=>b.setAttribute("aria-pressed",b.textContent===source));
+    }
+    function explain(r){
+      d.replaceChildren();
+      put(d,"small",join("ASTIR CMMS",stamp,r.source,r.id,r.group,r.sn));
+      put(d,"h2",r.name);
+      put(d,"strong",join("Score "+r.score,r.riskLabel));
+      if(r.safetyOverdue)put(d,"p","Εκπρόθεσμη Safety → Critical ανεξάρτητα από το score.");
+      const parts=terms(r);
+      if(parts.reduce((s,t)=>s+t[1],0)===r.score){
+        for(const [title,n] of parts)put(put(d,"div",title,"ud-bar"),"b","+"+n);
+      }else put(d,"p","Η ανάλυση χρειάζεται επαλήθευση.");
+      put(d,"small","Stable 0–14 · Watch 15–34 · At Risk 35–69 · Critical ≥70 ή Safety overdue");
+      put(d,"p",join("Εκτελέσεις αποκατάστασης "+r.metrics.breakdowns,
+        r.lastBreakdownDays!=null&&"Τελευταία πριν από "+r.lastBreakdownDays+" ημέρες"));
+      put(d,"h3","Εκκρεμότητες · Τα PP μετρούν ανά επίσκεψη");
+      for(const j of r.jobs)put(d,"p",join(j.ref,j.title,j.due?day(j.due):"Χωρίς ημερομηνία",j.safety&&"Safety",j.quality&&"Quality",j.pending>1&&j.pending+" βήματα",j.review&&"Έλεγχος ημερομηνίας κύκλου"));
+      const foot=put(d,"div","","ud-bar");
+      button(foot,"Print / PDF",()=>window.print());button(foot,"Close",()=>d.close());
+      d.showModal();d.scrollTop=0;
+    }
+    function render(p=0){
+      const query=q.value.trim().toLowerCase();
+      const all=scoped().filter(r=>(!group.value||group.value===r.group)&&(place.hidden||!place.value||r.place===place.value)&&
+        (!late.checked||r.overdue)&&(!recent.checked||r.lastBreakdownDays!=null&&r.lastBreakdownDays<=7)&&
+        (!query||[r.name,r.id,r.sn,r.group,r.place,...r.jobs.flatMap(j=>[j.title,j.ref])].join(" ").toLowerCase().includes(query)));
+      for(const {id,b,total} of buttons){
+        b.setAttribute("aria-pressed",risk===id);
+        total.textContent=all.filter(r=>id==="all"||r.riskLevel===id).length;
+      }
+      const list=all.filter(r=>risk==="all"||risk===r.riskLevel);
+      page=Math.max(0,Math.min(p,Math.ceil(list.length/12)-1));
+      const start=page*12;
+      caption.replaceChildren();cards.replaceChildren();
+      put(caption,"b","Maintenance Priorities");
+      put(caption,"span",list.length?`${start+1}–${Math.min(start+12,list.length)} / ${list.length}`:"0 αποτελέσματα");
+      if(list.length>12){
+        button(caption,"‹ Previous",()=>render(page-1)).disabled=!page;
+        button(caption,"Next ›",()=>render(page+1)).disabled=start+12>=list.length;
+      }
+      for(const r of list.slice(start,start+12)){
+        const card=put(cards,"article","",r.riskLevel),top=put(card,"div","","ud-bar");
+        put(top,"span",r.source,r.source);put(top,"b",r.riskLabel);
+        put(card,"h3",r.name);put(card,"small",join(r.group,r.id,r.sn));
+        put(card,"div",r.jobs[0]?.title||"—");
+        const stats=put(card,"div","","ud-stats");
+        for(const [label,n] of [["Overdue",r.overdue],["Due ≤ 7d",r.dueSoon],["MTTR",r.avgMTTR==null?"—":r.avgMTTR+" min"]])
+          put(put(stats,"div",label),"b",n);
+        if(!compact.checked)put(card,"small",join(r.place,"Αποκατάσταση · "+(r.lastBreakdownDays==null?"—":r.lastBreakdownDays+"d")));
+        const foot=put(card,"div","","ud-bar");
+        put(foot,"strong","Score "+r.score);
+        button(foot,"ⓘ Why this score?",()=>explain(r),"ud-why").setAttribute("aria-label","Why this score? "+r.name);
+      }
+    }
+    async function refresh(){
+      controller?.abort();
+      controller=new AbortController();
+      const {signal}=controller;
+      status.textContent="Ενημέρωση…";
+      let targets=[],partial=false;
+      try{
+        const data=await load(AbortSignal.any([signal,AbortSignal.timeout(12000)]));
+        if(!Array.isArray(data.targets))throw Error();
+        targets=data.targets;
+      }catch{partial=true}
+      if(signal.aborted||!enabled)return;
+      if(!active())return switchMode(false);
+      try{
+        stamp=day(new Date());
+        records=priorities(targets,epoch(stamp));
+        const review=records.filter(r=>r.jobs.some(j=>j.review)).length;
+        status.textContent=join(stamp,partial&&"Μόνο Production · Αδυναμία φόρτωσης Utilities",
+          review&&"Έλεγχος ημερομηνίας κύκλου PP σε "+review+" εγγραφές");
+        options();render(page);
+      }catch{
+        records=[];options();render();status.textContent="Αδυναμία υπολογισμού. Επιστροφή μέσω Asset Overview.";
+      }
+    }
+    function switchMode(on){
+      enabled=on;
+      tab.classList.toggle("ud-enabled",on);
+      toggle.textContent=on?"← Asset Overview":"Unified Dashboard · Preview";
+      root.hidden=!on;
+      if(on)refresh();
+      else{
+        controller?.abort();d.close();
+        if(active())window.renderAssetDashboard();
+      }
+    }
+    window.refreshUnifiedDashboard=()=>{if(enabled)refresh();return enabled};
+    return {dispose(){
+      enabled=false;controller?.abort();tab.classList.remove("ud-enabled");
+      delete window.refreshUnifiedDashboard;
+      d.close();d.remove();toggle.remove();heading.remove();root.remove();
+    }};
+  };
+})();

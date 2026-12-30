@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="el">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ASTIR CMMS · 7.8.2 · Ανάλυση βαθμολογίας</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#edf3f9;color:#142d49;font:16px/1.5 "Segoe UI",sans-serif}main{max-width:980px;margin:3vh auto;padding:16px}
+header,section{padding:24px;border:1px solid #d5e1ef;border-radius:16px;background:white;margin-bottom:16px}
+header{background:linear-gradient(115deg,#102541,#14486c);color:white;border:0;border-left:6px solid #4dd8e9}
+header small{color:#afe8ff;font-weight:700;letter-spacing:1px}h1,h2,p{margin:6px 0}h1{font-size:clamp(23px,4vw,31px)}h2{font-size:20px}
+.row,.controls,summary{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:space-between}
+label{flex:1;min-width:145px;font-size:14px;font-weight:600}select,button{color:inherit;background:white;font:inherit;border:1px solid #bbcee6;border-radius:8px;padding:10px;cursor:pointer}
+select{display:block;width:100%;margin-top:5px}button{color:#1555ac}summary{cursor:pointer;background:#f3f8ff;border:1px solid #ccdef8;padding:16px;border-radius:10px;margin:18px 0 10px}
+summary::-webkit-details-marker{display:none}summary strong{font-size:28px}summary b{color:#165cbe}summary b:after{content:" ＋"}details[open] summary b:after{content:" −"}
+mark{background:#e2f5ee;color:#08634b;border-radius:6px;padding:5px 10px;font-weight:bold;font-size:14px}
+.critical{color:#a41432;background:#ffe5eb}.risk{color:#914100;background:#ffeacc}.watch{color:#784d00;background:#fff0b8}
+small,footer{color:#476381}a{color:#1454ab}table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;padding:9px 5px;border-bottom:1px solid #e0e8f4}td:last-child,th:last-child{text-align:right;font-weight:700}
+aside{border-left:4px solid #1570dc;padding:10px 14px;background:#f2f7ff;margin:14px 0}li{margin:6px 0}ul{padding-left:22px}
+@media(max-width:600px){main{margin:0;padding:8px}section,header{padding:14px}body,table{font-size:14px}label{min-width:100%}}
+@page{size:A4;margin:12mm}@media print{body,table,label{font-size:10pt}main,section,header{margin:0;padding:8px}header,header small{background:white;color:#142d49}button,summary b{display:none}summary{padding:6px;margin:6px 0}td,th,select{padding:3px}aside{margin:6px 0}section{break-inside:avoid}h1{font-size:18pt}}
+</style>
+<main>
+<header><small>ASTIR CMMS　/　7.8.2　·　ΠΡΟΤΑΣΗ</small>
+<h1>Πώς προκύπτει το Priority Score;</h1>
+<p>Production &amp; Utilities · Ίδιοι βαθμοί και όρια, μία μέτρηση ανά επίσκεψη PP</p></header>
+<section>
+<div class="row"><h2>Διανομή Φυσικού Αερίου</h2><button id="print">Εκτύπωση / PDF</button></div>
+<p>U-SYS-004　·　U-PP-028　·　Κύκλος 1　·　16/01/2027</p>
+<small>Προσομοίωση με βάση το πρόγραμμα του πακέτου. 6 έλεγχοι Safety, 3 περιοχές, 95 λεπτά. Οι υπόλοιποι παράγοντες του συστήματος θεωρούνται μηδενικοί.</small>
+<hr style="border:0;border-top:1px solid #d5e1ef;margin:18px 0">
+<div class="controls">
+<label>Ημερομηνία αξιολόγησης<select id="age">
+<option value="-8">08/01/2027 · σε 8 ημέρες</option>
+<option value="-7">09/01/2027 · σε 7 ημέρες</option>
+<option value="-5" selected>11/01/2027 · σε 5 ημέρες</option>
+<option value="0">16/01/2027 · σήμερα</option>
+<option value="1">17/01/2027 · 1 ημέρα μετά</option>
+<option value="7">23/01/2027 · 7 ημέρες μετά</option>
+<option value="14">30/01/2027 · 14 ημέρες μετά</option>
+<option value="30">15/02/2027 · 30 ημέρες μετά</option>
+</select></label>
+<label>Ολοκληρωμένα βήματα<select id="done">
+<option>0 / 6</option><option>1 / 6</option><option>2 / 6</option><option>3 / 6</option><option>4 / 6</option><option>5 / 6</option><option>6 / 6</option>
+</select></label><button id="reset">Επαναφορά</button></div>
+<details id="explain">
+<summary><strong id="score"></strong><mark id="level"></mark><b>Γιατί αυτό το score;</b></summary>
+<table><thead><tr><th>Παράγοντας</th><th>Υπολογισμός</th><th>Βαθμοί</th></tr></thead><tbody id="terms"></tbody></table>
+<p id="reason"></p>
+<small>Ημερομηνία αναφοράς σε ώρα Αθήνας. Οι βαθμοί δείχνουν προτεραιότητα συντήρησης και μπορούν να ξεπεράσουν το 100.</small>
+</details>
+<aside id="compare" aria-live="polite"></aside>
+<small>Η σύγκριση εφαρμόζει τον παλιό τρόπο μέτρησης Production στο ίδιο υποθετικό δείγμα. Δεν αποτελεί ιστορική μέτρηση του Utilities.</small>
+</section>
+<section>
+<h2>Προτεινόμενο συμπλήρωμα στον κανόνα PP</h2>
+<ul>
+<li>Κάθε ανοιχτή επίσκεψη με εκκρεμή βήματα συνεισφέρει μία φορά στο αντικείμενο που τη διαχειρίζεται. Για System PP αυτό είναι το σύστημα, ακόμη και όταν το φίλτρο περιοχής εμφανίζει την ίδια επίσκεψη σε περισσότερες τοποθεσίες.</li>
+<li>Αναγνώριση με πηγή και ID επίσκεψης στο Production ή ID πλάνου και κύκλο στα Utilities. Χρησιμοποιούμε την ημερομηνία κύκλου. Απόκλιση από τις ημερομηνίες βημάτων επισημαίνεται για έλεγχο πριν από την ενεργοποίηση.</li>
+<li>Κάθε ένδειξη Safety και Quality μετρά μία φορά εφόσον υπάρχει σε εκκρεμές βήμα. Αν υπάρχουν και οι δύο, προστίθενται και οι δύο. Εκπρόθεσμη Safety σημαίνει Critical ανεξάρτητα από το άθροισμα.</li>
+<li>Με όλα τα βήματα ολοκληρωμένα η επίσκεψη δεν προσθέτει βαθμούς, ακόμη κι αν απομένει διοικητικό κλείσιμο. Παραμένουν οι επιμέρους εκτελέσεις, οι χρόνοι και τα συνημμένα.</li>
+<li>Σε πολλές επισκέψεις ή εργασίες του ίδιου αντικειμένου, η μέγιστη καθυστέρηση και η κλιμάκωση υπολογίζονται μία φορά στο σύνολο. Τα υπόλοιπα βάρη, ο ορισμός του ιστορικού και τα όρια διατηρούνται.</li>
+</ul>
+<b>Stable 0–14　·　Watch 15–34　·　At Risk 35–69　·　Critical 70+</b>
+</section>
+<footer>30/12/2026 · Παράδειγμα εκτός live CMMS · <a href="ASTIR-CMMS-Asset-Scoring-6caed66.html">Αρχική μεθοδολογία 6caed66</a> · <a href="ASTIR-CMMS-Dashboard-7.8.1.html">Έλεγχος 7.8.1</a></footer>
+</main>
+<script>
+const el=id=>document.getElementById(id);
+// Isolated example with only Safety steps and one common due date.
+function calculate(days,count){
+  const late=days>0, age=count?Math.max(0,days):0;
+  const points=late?6:days>=-7?4:0, safety=late?50:days>=-7?25:0;
+  const tiers=[7,14,30].map((n,i)=>age>=n?[10,20,40][i]:0);
+  const terms=[
+    [late?'Εκπρόθεσμη':'Λήξη εντός 7 ημερών',count+' × '+points,count*points],
+    ['Safety',count+' × '+safety,count*safety],
+    ['Άθροισμα ημερών','⌊0,35 × '+age*count+'⌋',Math.floor(.35*(age*count))],
+    ['Μέγιστη καθυστέρηση','2 × '+age,2*age],
+    ['Κλιμάκωση',tiers.join(' + '),tiers.reduce((a,b)=>a+b,0)]
+  ];
+  const score=terms.reduce((s,t)=>s+t[2],0), override=age>0;
+  return {terms,score,override,level:override||score>=70?'Critical':score>=35?'At Risk':score>=15?'Watch':'Stable'};
+}
+function render(){
+  const days=Number(el('age').value),left=6-el('done').selectedIndex;
+  const visit=calculate(days,Number(left>0)),old=calculate(days,left);
+  el('score').textContent='Score '+visit.score;
+  el('level').textContent=visit.level.toUpperCase();
+  el('level').className=visit.level==='At Risk'?'risk':visit.level.toLowerCase();
+  el('terms').replaceChildren();
+  for(const term of visit.terms){
+    const row=el('terms').insertRow();
+    for(const text of term)row.insertCell().textContent=text;
+  }
+  el('reason').textContent=!left?'Ολοκληρώθηκαν όλα τα βήματα. Η επίσκεψη δεν προσθέτει βαθμούς.':
+    visit.override?'Critical λόγω εκπρόθεσμου ελέγχου Safety, ανεξάρτητα από τους βαθμούς.':
+    days < -7?'Η επίσκεψη είναι ακόμη εκτός του παραθύρου των 7 ημερών.':'Η επίσκεψη λήγει εντός 7 ημερών. Η ένδειξη Safety προστίθεται μία φορά.';
+  el('compare').textContent='Εκκρεμή βήματα '+left+'/6　·　Ανά βήμα '+old.score+' ('+old.level+')　→　Ανά επίσκεψη '+visit.score+' ('+visit.level+')';
+}
+for(const id of ['age','done'])el(id).onchange=render;
+el('reset').onclick=()=>{el('age').value='-5';el('done').selectedIndex=0;render()};
+el('print').onclick=()=>window.print();
+let wasOpen;
+window.onbeforeprint=()=>{wasOpen=el('explain').open;el('explain').open=true};
+window.onafterprint=()=>{el('explain').open=wasOpen};
+render();
+</script>
+</html>

@@ -1,4 +1,5 @@
 import {documentStore,uploadVisit,fileSQL,areasSQL} from "./systemPP.js";
+import {dashboardSQL} from "./dashboard.js";
 import {workspaceSQL,workspaceCountQuery,assignedCountQuery,assignedDoneQuery,historyBounds} from "./workspace.js";
 import {breakdownSQL,saveBreakdownSQL,validBreakdown,impactTotals} from "./breakdowns.js";
 import { randomBytes } from "node:crypto";
@@ -131,6 +132,9 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
   const plannerWrites=teamRead && env.UTILITIES_PLANNER_TASK_WRITES==="true";
   const technicianDone=teamRead && env.UTILITIES_TECHNICIAN_DONE==="true";
   const workspaceRoute="/api/utilities/workspace";
+  const dashboardRoute="/api/utilities/dashboard";
+  const dashboard=unified && historyEnabled && systemPP && env.UTILITIES_DASHBOARD_PREVIEW==="true";
+  if(dashboard)app.get(dashboardRoute,handle);
   if(unified)app.get(workspaceRoute,handle);
   const plannedRoute=route+"/:code/assets/:asset/planned";
   const preventiveRoute=route+"/:code/assets/:asset/preventive";
@@ -307,6 +311,13 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
       }
       stage = "reader_init";
       const pool = await getReader();
+      if(dashboard && req.route.path===dashboardRoute){
+        if(session.role!=="admin")return res.sendStatus(403);
+        stage="dashboard_read";
+        const {rows}=await pool.query(dashboardSQL);
+        if(!(await current()))return res.sendStatus(401);
+        return res.json({targets:rows});
+      }
       if(historyEnabled&&req.route.path===historyRoute){
         if(session.role!=="admin")return res.sendStatus(403);
         stage="history_link";
@@ -491,6 +502,7 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
       const token = randomBytes(32).toString("hex");
       const data={
         utilitiesToken:token,
+        ...(dashboard&&role==="admin"?{dashboardPreview:true}:{}),
         ...(role==="planner"&&plannerWrites?{utilitiesPlannerTasks:true}:
           role==="technician"&&technicianDone?{utilitiesTechnicianDone:true}:role!=="admin"?{utilitiesReadOnly:true}:{}),
         ...(unified?{unifiedTasks:true,unifiedDefault:defaultRoles.has(role)}:{})

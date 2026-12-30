@@ -95,6 +95,13 @@ module.exports=async({db,exec,rows,inventory,admin,asRole,system,code,apply,loca
  assert.equal(savedPackage.steps[0].areas.length,3);
  const active=(await rows(workspaceSQL(false,false,false,true))).filter(r=>r.id===id);
  assert.equal(active.length,1);assert.equal(active[0].minutes,95);
+ const {dashboardSQL}=await import("../dashboard.js");
+ const systemJobs=async()=> (await rows(dashboardSQL)).filter(r=>r.code===system).flatMap(r=>r.jobs);
+ const preview=await systemJobs();
+ assert.equal(preview.length,1);
+ assert.equal(preview[0].pending,6);
+ assert.equal(preview[0].safety,true);
+ assert.equal(preview[0].due,"2027-01-16");
  assert.equal((await db.query(workspaceSQL(false,false,true,true),[42])).rows.filter(r=>r.id===id).length,6);
  await writer();
  for(const [index,s] of steps.entries())await save({...done,executedAt:new Date(Date.now()-60000).toISOString(),version:index+3,index,actual:s.minutes,note:"",own:true});
@@ -109,6 +116,7 @@ module.exports=async({db,exec,rows,inventory,admin,asRole,system,code,apply,loca
  await writer();
  await save({op:"REOPEN",version:11,kind:"PP",cycle:1,actorRole:"admin",reason:"Correction"});
  await reader();
+ assert.deepEqual(await systemJobs(),[]);
  assert.equal((await pdf()).rows[0].doc.filename,"sample.pdf");
  await exec(admin);
  await assert.rejects(exec(inventory("107_system_pp.down.sql")),/System packages in use/);

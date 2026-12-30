@@ -878,6 +878,7 @@ function getTopWorstAssetsDashboard(
 // PUBLIC API – ASSET DASHBOARD RENDER
 // =====================
 window.renderAssetDashboard = function () {
+  if(window.refreshUnifiedDashboard?.())return;
   const container = document.getElementById("assetDashboard");
   if (!container) return;
 

@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="el">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ASTIR CMMS · 7.8.1 · Έλεγχος Dashboard</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#edf3fa;color:#152e4c;font:16px/1.5 "Segoe UI",sans-serif}
+main{max-width:1000px;margin:auto}article{background:white;margin:24px 0;padding:4%;border-radius:16px}
+header{background:#102944;color:white;border-left:6px solid #35cddd;padding:24px}header b{color:#8fe5fa;letter-spacing:1px}
+h1,h2,h3,p{margin:10px 0}h2{font-size:21px;margin-top:22px}h3{font-size:17px;color:#1559aa}
+table{width:100%;border-collapse:collapse;font-size:94%}td,th{text-align:left;padding:9px;border-bottom:1px solid #d6e2f1;vertical-align:top}th{background:#edf4fc}
+aside{margin:16px 0;padding:14px;background:#fff5da;border-left:4px solid #efae10}footer{margin-top:20px;font-size:85%;color:#49617b;overflow-wrap:anywhere}
+li{margin:6px 0}strong{color:#a62339}button{float:right;padding:8px 14px;background:white;border:0;border-radius:6px;cursor:pointer}
+@page{size:A4;margin:13mm}@media print{body{font-size:10pt;background:white}article{padding:0;margin:0}article+article{break-before:page}header{padding:12px;color:#102944;background:white}header b{color:#12638a}button{display:none}td,th{padding:5px}h2{margin-top:14px}tr{break-inside:avoid}}
+</style>
+<main>
+<article>
+<header><button onclick="window.print()">Εκτύπωση / PDF</button><b>ASTIR CMMS · 7.8.1</b>
+<h1>Ποια μηχανήματα βλέπουμε στο Dashboard;</h1>
+30.12.2026 · Έλεγχος έκδοσης f723240</header>
+<p>Το σημερινό Dashboard δείχνει έως 12 προτεραιότητες του Production με θετική βαθμολογία. Οι μετρητές αφορούν αυτή τη λίστα και δεν περιγράφουν όλο το εργοστάσιο.</p>
+<aside><b>Πρόταση για την ενοποίηση</b><br>Υπολογίζουμε πρώτα το σύνολο που δικαιούται να δει ο χρήστης. Εφαρμόζουμε τα φίλτρα και τους μετρητές πριν εμφανίσουμε τις πρώτες 12 κάρτες. Δίνουμε πρόσβαση σε όλες τις υπόλοιπες με σελιδοποίηση.</aside>
+<h2>Τι έδειξαν οι τοπικές δοκιμές</h2>
+<p>Συνθετικές εγγραφές στις υπάρχουσες συναρτήσεις JavaScript, με ημερομηνία αναφοράς 30/12/2026 και ώρα Αθήνας. Οι αριθμοί δεν είναι μετρήσεις της live βάσης.</p>
+<table>
+<tr><th>Δοκιμή</th><th>Σημερινό αποτέλεσμα</th><th>Τι χρειάζεται</th></tr>
+<tr><td>13 μηχανήματα με μία εργασία σήμερα</td><td><strong>All 12</strong> αντί για 13. Κάθε μηχάνημα έχει score 4.</td><td>Το όριο να αφορά μόνο τις κάρτες ανά σελίδα.</td></tr>
+<tr><td>Φίλτρο Watch στο ίδιο δείγμα</td><td>Εμφανίζει 12 κάρτες με ετικέτα <strong>Stable</strong>.</td><td>Χωριστή κατηγορία Stable στους μετρητές και τα φίλτρα.</td></tr>
+<tr><td>Εργασία Safety με μία ημέρα καθυστέρηση</td><td>58 βαθμοί και <strong>Critical</strong>.</td><td>Διατήρηση του κανόνα Safety ανεξάρτητα από το όριο 70.</td></tr>
+<tr><td>Ένα PP με έξι βήματα Safety σε 5 ημέρες</td><td>6 × (25 + 4) = <strong>174</strong> με τη φόρμουλα Production.</td><td>Σύγκριση με βαθμολόγηση ανά επίσκεψη πριν αλλάξουν τα βάρη.</td></tr>
+<tr><td>Μία βλάβη, δύο εκτελέσεις των 45 λεπτών σήμερα</td><td>Μέσος χρόνος 45 λεπτά ανά εκτέλεση. Η ένδειξη ημερών γίνεται <strong>−1</strong>.</td><td>Διακριτά συμβάντα BD, χρόνοι έναρξης και κλεισίματος, ημερολογιακή διαφορά ημερών.</td></tr>
+<tr><td>Πρόσφατη αποκατάσταση χωρίς ενεργό task ή εργασία χωρίς SN</td><td>Απουσιάζει η κάρτα.</td><td>Αφετηρία η ενεργή απογραφή με σταθερά ID, ακόμη και για περιοχές χωρίς SN.</td></tr>
+</table>
+<footer>01 / 02 · frontend/js/features/assetDashboard.js 229–459, 467–577, 816–1003 · frontend/js/core/utils.js 214–284 · frontend/index_v2.html 5674–5687</footer>
+</article>
+<article>
+<header><b>ASTIR CMMS · 7.8.1</b><h1>Κανόνες και όρια της ενοποίησης</h1></header>
+<h2>Σημερινή βαθμολογία Production</h2>
+<p>Το score αθροίζει βαθμούς προτεραιότητας ανά μηχάνημα. Δεν είναι ποσοστό ή πιθανότητα αστοχίας. Η ταξινόμηση γίνεται πρώτα κατά επίπεδο και μετά κατά φθίνουσα βαθμολογία.</p>
+<table>
+<tr><th>Συνιστώσα</th><th>Βαθμοί</th></tr>
+<tr><td>Ανά εκπρόθεσμη εργασία</td><td>6, επιπλέον 50 για Safety και 30 για Quality. Ο συνδυασμός παίρνει και τα δύο.</td></tr>
+<tr><td>Σήμερα έως και την 7η ημέρα</td><td>4 ανά εργασία, επιπλέον 25 για Safety και 15 για Quality.</td></tr>
+<tr><td>Καθυστέρηση</td><td>Ακέραιο μέρος του 0,35 × άθροισμα ημερών και 2 × μέγιστη καθυστέρηση. Σωρευτικά +10 στις 7, +20 στις 14, +40 στις 30 ημέρες.</td></tr>
+<tr><td>Αποκαταστάσεις</td><td>+10 για στρογγυλοποιημένο μέσο χρόνο εκτέλεσης άνω των 60 λεπτών. +8 για τελευταία σχετική εκτέλεση έως 7 ημέρες πριν.</td></tr>
+<tr><td>Ανοιχτές χειροκίνητες Planned</td><td>Στο διάστημα ±30 ημερών, +4 από 5 εργασίες και επιπλέον +8 από 10.</td></tr>
+</table>
+<p><b>Stable</b> 0–14 · <b>Watch</b> 15–34 · <b>At Risk</b> 35–69 · <strong>Critical</strong> από 70 ή με οποιαδήποτε εκπρόθεσμη Safety. Το μηδενικό score εξαιρείται από τη λίστα.</p>
+<h2>Τι διατηρούμε και τι πρέπει να αποφασίσουμε</h2>
+<h3>01 · Πηγές και δικαιώματα</h3>
+<p>Το Dashboard ανανεώνει assets, tasks και executions ανά 90 δευτερόλεπτα όταν είναι ενεργό και επιτρέπεται η ανανέωση. Η βαθμολογία ξεκινά από tasks με κλειδί γραμμή, μοντέλο και SN. Το Utilities workspace επιστρέφει διαφορετικό εύρος ανά ρόλο. Για τον Technician διατηρούμε μόνο τις δικές του αναθέσεις και σαφή σήμανση του πεδίου κάλυψης.</p>
+<h3>02 · Μεταφορά και ιστορικό</h3>
+<p>Ένα ενεργό αντικείμενο ανά αντιστοίχιση. Για το DSDX 243 συνδέουμε το ιστορικό του #3 με το U-M-001 χωρίς δεύτερη κάρτα. Το System PP Φυσικού Αερίου μετρά μία φορά στο σύστημα, με δυνατότητα προβολής των περιοχών του. Η ομαδοποιημένη λίστα Tasks δεν παρέχει όλα τα στοιχεία impact ανά βήμα. Απαιτείται χωριστή συγκέντρωση αυτών των στοιχείων.</p>
+<h3>03 · Έλεγχος πριν την ενεργοποίηση</h3>
+<p>Σύγκριση παλιού και νέου υπολογισμού στα ίδια δεδομένα, με ανάλυση διαφορών ανά ID. Έλεγχος ότι Daily Brief, Daily Report και Foreman διατηρούν τα σημερινά αποτελέσματα. Αν λείπουν δεδομένα Utilities, εμφανίζουμε μερική κάλυψη. Δεν χαρακτηρίζουμε τα άγνωστα Stable.</p>
+<footer>02 / 02 · backend/index.js 16632, 21058 · backend/infrastructure/workspace.js · equipmentHistory.js 71–85 · frontend/js/workspaceRefresh.js · assetDashboard.js 586–806 · dailyBrief.js 1722 · dailyReport.js 5003 · maintenanceReports.js 1552</footer>
+</article>
+</main>
+</html>

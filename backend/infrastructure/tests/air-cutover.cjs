@@ -84,6 +84,13 @@ module.exports=async({db,exec,rows,scalar,admin,asRole,inventory,system,links})=
  const {workspaceSQL}=await import("../workspace.js");
  const mine=async id=>rows(workspaceSQL(false,false,true).replaceAll('$1',String(id)));
  const code=links.find(l=>Number(l.pid)===2).code;
+ const {dashboardSQL}=await import("../dashboard.js");
+ const dashboard=await rows(dashboardSQL);
+ const target=dashboard.find(t=>t.code===code);
+ assert.equal(Number(target.production_id),2);
+ assert.equal(target.jobs.filter(j=>j.kind==="PP").length,1);
+ assert.equal(target.jobs.find(j=>j.kind==="PP").pending,6);
+ assert.ok(dashboard.some(t=>t.jobs?.some(j=>j.quality)));
  const [plan]=await rows(`SELECT * FROM infrastructure.utility_preventive WHERE code='${code}' AND kind='PP'`);
  assert.equal(plan.steps.length,6);
  assert.equal(plan.steps[0].unit,null);
@@ -124,6 +131,7 @@ async function testAssigned(db,asRole,system,code){
  const service=mountUtilities(app,{async query(q){
    return q.text.includes("id::int AS id")?{rows:[{id:7,name:"Local crew"}]}:{rowCount:1};
  }},{UTILITIES_DATABASE_URL:url,UTILITIES_WRITER_DATABASE_URL:url.replace("_reader","_writer"),
+   UTILITIES_DASHBOARD_PREVIEW:"true",UTILITIES_EQUIPMENT_HISTORY:"true",UTILITIES_SYSTEM_PP:"true",
    ...Object.fromEntries(["ENABLED","SYSTEM_WRITES","MAPPING_ENABLED","INVENTORY_ENABLED","PROFILES_ENABLED",
      "PLANNED_ENABLED","PREVENTIVE_ENABLED","BREAKDOWNS_ENABLED","UNIFIED_TASKS","TEAM_READ","PLANNER_TASK_WRITES","TECHNICIAN_DONE"]
      .map(k=>["UTILITIES_"+k,"true"]))},async c=>({on(){},async query(q,params){await asRole(c.user);return db.query(q,params)}}));
@@ -139,6 +147,11 @@ async function testAssigned(db,asRole,system,code){
    const get=(route,key,data)=>fetch(base+route,{method:data?"POST":"GET",headers:{Authorization:"Bearer "+key,
      "Content-Type":"application/json"},body:JSON.stringify(data)});
    const data=await (await get(path,planner)).json();
+   const route="/api/utilities/dashboard";
+   for(const user of [tech,planner])assert.equal((await get(route,user)).status,403);
+   const owner=service.issue(42,"admin");
+   assert.equal(owner.dashboardPreview,true);
+   assert.ok((await (await get(route,owner.utilitiesToken)).json()).targets.some(t=>t.code===code));
    assert.equal(data.canAssign,true);
    browser=await require("puppeteer-core").launch({executablePath:process.env.CHROME_PATH||"C:/Program Files/Google/Chrome/Application/chrome.exe",
      headless:true,args:["--disable-background-networking","--disable-sync","--no-first-run"]});

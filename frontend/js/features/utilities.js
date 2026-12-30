@@ -497,7 +497,7 @@ function createUtilitiesPanel(load, loadAssets, saveSystem, saveMapping, profile
   if (!menu) return;
   const key = "astir.utilities.session";
   const savedKey = "astir.utilities.browser";
-  let entry, panel, auth, workspace;
+  let entry, panel, auth, workspace, dashboard;
   function clear(forget=false) {
     // A delayed response from another tab must not discard a newer login.
     if(forget)try{
@@ -505,6 +505,8 @@ function createUtilitiesPanel(load, loadAssets, saveSystem, saveMapping, profile
     }catch{}
     document.getElementById("utilities-session-notice")?.remove();
     workspace?.dispose();
+    dashboard?.dispose();
+    dashboard=null;
     workspace=null;
     entry?.remove();
     panel?.close();
@@ -586,6 +588,9 @@ function createUtilitiesPanel(load, loadAssets, saveSystem, saveMapping, profile
           if(orders&&active())workspace?.clearHistoryCache();
           return response.json();
     };
+    if(!team && session.dashboardPreview){
+      dashboard=window.mountUnifiedDashboard?.(active,signal=>read(signal,"","/dashboard"));
+    }
     if(team){
       if(session.unified&&(session.readOnly||session.plannerTasks||session.technicianDone)){
         workspace=window.mountUnifiedTasks?.({active,role:session.role,load:readWorkspace,unifiedDefault:session.unifiedDefault,
@@ -623,7 +628,8 @@ function createUtilitiesPanel(load, loadAssets, saveSystem, saveMapping, profile
       const technicianDone=data.role==="technician"&&data.utilitiesTechnicianDone===true;
       if (!data.utilitiesToken || (data.role!=="admin"&&!plannerTasks&&!technicianDone&&data.utilitiesReadOnly!==true)) return;
       const session = {role:data.role, plannerTasks, technicianDone, readOnly:data.utilitiesReadOnly===true, token:data.utilitiesToken,
-        id:String(data.technician_id), unified:data.unifiedTasks===true, unifiedDefault:data.unifiedDefault===true};
+        id:String(data.technician_id), unified:data.unifiedTasks===true, unifiedDefault:data.unifiedDefault===true,
+        dashboardPreview:data.dashboardPreview===true};
       // Durable mode stores the public selector only. Never persist a bearer
       // credential from the legacy server outside sessionStorage.
       if(data.utilitiesPersistent===true){
