@@ -21,7 +21,10 @@ module.exports=async({db,asRole,system,child,zone,revision,areaRevision})=>{
    UTILITIES_SYSTEM_WRITES:"true",UTILITIES_MAPPING_ENABLED:"true",UTILITIES_INVENTORY_ENABLED:"true",
    UTILITIES_PROFILES_ENABLED:"true",UTILITIES_PLANNED_ENABLED:"true",UTILITIES_PREVENTIVE_ENABLED:"true",UTILITIES_BREAKDOWNS_ENABLED:"true",
    UTILITIES_TECHNICIAN_DONE:"true",UTILITIES_EQUIPMENT_HISTORY:"true"},
-   async config=>({on(){},async query(sql,args){
+   async config=>({on(){},async connect(){
+     await asRole(config.user);
+     return {query:(sql,args)=>db.query(sql,args),release(){}};
+   },async query(sql,args){
      if(sql===linkSQL)return {rows:linked?[{production_id:3,serial_number:"1697",production_model:"DSDX 243",revision}]:[]};
      if(sql===utilityHistorySQL)return {rows:[{work:[{title:"Local check",at:"2026-12-01",kind:"Planned"}]}]};
      await asRole(config.user);return db.query(sql,args);
@@ -129,7 +132,14 @@ module.exports=async({db,asRole,system,child,zone,revision,areaRevision})=>{
    assert.match(await page.$eval(".pm-card",e=>e.textContent),/Κάθε έτος/);
    assert.equal(await page.$eval(".pm-close",e=>e.disabled),true);
    await finish();await click(".pm-undo");await submit();
-   for(let i=0;i<3;i++)await finish();
+   await finish();
+   await click(".pm-bulk");
+   assert.equal((await page.$$(".pp-bulk-list input[type=checkbox]")).length,2);
+   await click(".pp-bulk form > button");
+   await page.select(".pp-bulk select","7");
+   page.once("dialog",dialog=>dialog.accept());
+   await click(".pp-bulk button[type=submit]");
+   await page.waitForSelector(".pp-bulk",{hidden:true,timeout:5000});
    await click(".pm-close:not([disabled])");await submit();
    assert.equal(await page.$eval(".pm-title",e=>e.textContent),"Annual <air>");
    await page.evaluate(()=>{

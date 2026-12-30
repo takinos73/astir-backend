@@ -198,8 +198,7 @@
       put(d,"small","Stable 0–14 · Watch 15–34 · At Risk 35–69 · Critical ≥70 ή Safety overdue");
       put(d,"p",join("Εκτελέσεις αποκατάστασης "+r.metrics.breakdowns,
         r.lastBreakdownDays!=null&&"Τελευταία πριν από "+r.lastBreakdownDays+" ημέρες"));
-      put(d,"h3","Εκκρεμότητες · Τα PP μετρούν ανά επίσκεψη");
-      jobs(r);
+      put(d,"small","Τα PP μετρούν ανά επίσκεψη.");
       const foot=put(d,"div","","ud-bar");
       button(foot,"Print / PDF",()=>window.print());button(foot,"Close",()=>d.close());
       d.showModal();d.scrollTop=0;

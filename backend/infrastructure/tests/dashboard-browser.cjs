@@ -54,7 +54,9 @@ const read=file=>fs.readFileSync(path.join(__dirname,"../../../frontend",file),"
    await page.click(".ud-levels .watch");
    assert.deepEqual(await titles(),["Score 29"]);
    await page.click(".ud-why");
-   assert.match(await page.$eval(".ud-detail",n=>n.textContent),/6 βήματα/);
+   const explanation=await page.$eval(".ud-detail",n=>n.textContent);
+   assert.match(explanation,/Score 29/);
+   assert.doesNotMatch(explanation,/6 βήματα|Εκκρεμότητες|Task #/);
    const pdf=Buffer.from(await page.pdf({format:"A4"}));
    assert.equal(pdf.toString("latin1").match(/\/Type \/Page\b/g)?.length,1);
    await page.keyboard.press("Escape");

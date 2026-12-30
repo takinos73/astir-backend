@@ -323,6 +323,21 @@ window.mountUnifiedTasks=function({active,request,load,role,plannerTasks=false,t
      put(box,"p",bd?"Το Done απαιτεί ανάθεση σε εσένα και βλάβη σε εξέλιξη.":"Το Done είναι διαθέσιμο μόνο σε εργασίες που σου έχουν ανατεθεί.");
      return;
    }
+   if(j.kind==="PP"){
+     const {id,revision,version}=j.execution;
+     const steps=utilityRows.map(r=>r.job).filter(x=>x.kind==="PP"&&x.code===j.code&&x.system_code===j.system_code&&
+       x.cycle===j.cycle&&x.execution?.id===id&&x.execution.version===version&&x.execution.revision===revision)
+       .map(x=>({index:x.execution.index,title:x.title,minutes:x.minutes,detail:x.instructions})).sort((a,b)=>a.index-b.index);
+     if(steps.length>1)button(actions,"✓ Bulk Done · Οι αναθέσεις μου",()=>window.openPackageBulk({
+       parent:info,title:t.ref,steps,
+       save:payload=>{
+         if(!valid())throw Error("Session changed");
+         return request(j.system_code,j.code,{...payload,op:"BULK_DONE",id,revision,version,note:""},
+           AbortSignal.timeout(30000),{preventive:true});
+       },
+       after:()=>{if(valid()){info.close();refreshAfterWrite()}}
+     }));
+   }
    const form=put(box,"form","","ux-execution");
    const input=(title,kind)=>{
      const label=put(form,"label",title),field=put(label,"input");

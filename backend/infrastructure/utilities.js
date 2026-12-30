@@ -5,7 +5,7 @@ import {breakdownSQL,saveBreakdownSQL,validBreakdown,impactTotals} from "./break
 import { randomBytes } from "node:crypto";
 import {utilitySessions} from "./utilitySessions.js";
 import {linkSQL,productionHistorySQL,utilityHistorySQL,reliability} from "./equipmentHistory.js";
-import {preventiveSQL,linkedPreventiveSQL,gasLinkSQL,gasVisitsSQL,savePreventiveSQL,validPreventive} from "./preventive.js";
+import {preventiveSQL,linkedPreventiveSQL,gasLinkSQL,gasVisitsSQL,savePreventiveSQL,validPreventive,completePackage} from "./preventive.js";
 import {plannedSQL,savePlannedSQL,validOrder,roster} from "./planned.js";
 import {profileSQL,saveProfileSQL,validProfile} from "./profiles.js";
 import {mappingSQL,applyMappingSQL,mappingValues,mappingConflict,manageSQL,inventorySQL,iconsSQL,revision} from "./mapping.js";
@@ -187,6 +187,7 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
     const orders=planned && req.route.path===plannedRoute;
     const maintenance=preventive && req.route.path===preventiveRoute;
     const systemTarget=systemPP&&maintenance&&asset===code;
+    const bulk=maintenance&&req.body?.op==="BULK_DONE";
     if(asset!==undefined && !systemTarget && !/^U-[MZ]-[0-9]{3,19}$/.test(asset))return res.sendStatus(400);
     if (code !== undefined && !/^U-SYS-[0-9]{3,19}$/.test(code)) {
       return res.status(400).json({ error: "Invalid system code" });
@@ -223,9 +224,9 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
         const workspaceRead=teamRead&&req.method==="GET"&&(req.route.path===workspaceRoute||(dashboard&&req.route.path===dashboardRoute));
         const taskRead=planner&&req.method==="GET"&&(orders||maintenance||incident&&req.query.history!=="2");
         const ops=orders?["EDIT","DONE","UNDO"]:maintenance?["DONE","UNDO","ASSIGN"]:incident?["DONE"]:[];
-        const taskWrite=planner&&req.method==="POST"&&(ops.includes(req.body?.op)||
+        const taskWrite=planner&&req.method==="POST"&&(bulk||ops.includes(req.body?.op)||
           (maintenance&&req.body?.op==="REOPEN"&&req.body.kind==="PM"));
-        const ownDone=technician&&req.method==="POST"&&(orders||incident||maintenance)&&req.body?.op==="DONE";
+        const ownDone=technician&&req.method==="POST"&&(orders||incident||maintenance)&&(bulk||req.body?.op==="DONE");
         if(!workspaceRead&&!taskRead&&!taskWrite&&!ownDone)return res.sendStatus(403);
       }
       if (req.method === "POST" || req.method === "PATCH") {
@@ -235,7 +236,24 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
         let values;
         if(orders||maintenance||incident){
           if(technician&&Object.hasOwn(req.body,"person"))return res.sendStatus(403);
-          const p=technician&&(orders||maintenance)?{...req.body,person:Number(session.id)}:req.body;
+          let p=technician&&(orders||maintenance)?{...req.body,person:Number(session.id)}:req.body;
+          if(bulk){
+            const {steps,...common}=p;
+            if(!Array.isArray(steps)||!steps.length||steps.length>100||
+               new Set(steps.map(s=>s?.index)).size!==steps.length||
+               Object.keys(common).some(k=>!["op","id","revision","version","person","executedAt","note"].includes(k))||
+               steps.some(s=>!s||Object.keys(s).length!==2||!Object.hasOwn(s,"index")||!Object.hasOwn(s,"actual")||
+                 !validPreventive({...common,op:"DONE",...s},systemTarget)))return res.sendStatus(400);
+            p={...common,op:"DONE",...steps[0]};
+            const check=await (await getReader()).query(
+              `SELECT 1 FROM infrastructure.utility_preventive
+               WHERE system_code=$1 AND code=$2 AND kind='PP' AND id=$3 AND revision=$4 AND version=$5
+               AND NOT EXISTS (SELECT FROM unnest($6::int[]) AS selected(idx)
+                 WHERE steps->idx IS NULL OR (steps->idx) ? 'log'
+                   OR ($7::text IS NOT NULL AND steps->idx->>'assignee' IS DISTINCT FROM $7::text))`,
+              [code,asset,p.id,p.revision,p.version,steps.map(s=>s.index),technician?String(session.id):null]);
+            if(!check.rows.length)return res.status(409).json({error:"stale"});
+          }
           if(!req.is("application/json")||!(incident?validBreakdown(p):maintenance?validPreventive(p,systemTarget):validOrder(p)))return res.status(400).json({error:"Invalid order"});
           if(technician){
             const finished=incident?p.workEnd:p.executedAt;
@@ -290,6 +308,7 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
           stage="preventive_save";
           const save=async()=>{
             if(!(await current()))throw Object.assign(Error("Expired"),{code:"42501"});
+            if(bulk)return completePackage(pool,values,req.body.steps,current);
             return pool.query(savePreventiveSQL,values);
           };
           const {rows}=values[2].op==="DOCUMENT"?await uploadVisit(documents,values,save):await save();

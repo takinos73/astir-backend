@@ -20842,6 +20842,11 @@ app.post("/tasks/bulk-done", async (req, res) => {
 
   try {
     const { taskIds, completed_by, completed_at, notes, technician_id } = req.body || {};
+    const {ppVisit, durations} = req.body || {};
+    if (ppVisit !== undefined && (!Array.isArray(taskIds) ||
+        taskIds.some(id=>!Number.isSafeInteger(id)||id<1) || !Number.isSafeInteger(technician_id))) {
+      return res.status(400).json({error:"Invalid package selection"});
+    }
 
     if (!Array.isArray(taskIds) || taskIds.length === 0) {
       return res.status(400).json({ error: "No tasks selected" });
@@ -20872,6 +20877,23 @@ app.post("/tasks/bulk-done", async (req, res) => {
 
     await client.query("BEGIN");
     const preventivePackVisitIds = await lockPreventivePackVisitsForTasks(client, taskIds);
+    if (ppVisit !== undefined) {
+      // The PP dialog can only complete steps from one still-open visit.
+      if (preventivePackVisitIds.length !== 1 || preventivePackVisitIds[0] !== String(ppVisit) ||
+          completedAt > new Date() || !Array.isArray(durations) || durations.length !== taskIds.length ||
+          durations.some(n => !Number.isInteger(n) || n < 1 || n > 9999)) {
+        await client.query("ROLLBACK");
+        return res.status(409).json({error:"Check visit, time and durations"});
+      }
+      const links = await client.query(
+        `SELECT DISTINCT task_id FROM preventive_package_visit_tasks
+         WHERE visit_id=$1 AND task_id=ANY($2::integer[])`, [ppVisit,taskIds]);
+      const person = await client.query("SELECT name FROM technicians WHERE id=$1 AND active IS TRUE",[technician_id]);
+      if (links.rows.length !== taskIds.length || person.rows[0]?.name !== completed_by) {
+        await client.query("ROLLBACK");
+        return res.status(409).json({error:"Visit or technician changed"});
+      }
+    }
 
     /* =====================
        1️⃣ FETCH TASKS (LOCK)
@@ -20901,6 +20923,7 @@ app.post("/tasks/bulk-done", async (req, res) => {
         throw new Error("Tasks must belong to the same asset");
       }
 
+      if (ppVisit !== undefined && t.frequency_hours) throw new Error("Unexpected PP frequency");
       if (!["Planned"].includes(t.status)) {
         throw new Error(`Task ${t.id} is not in Planned state`);
       }
@@ -20940,7 +20963,7 @@ app.post("/tasks/bulk-done", async (req, res) => {
           technician_id || null,
           task.due_date,
           completedAt,
-          Number.isFinite(Number(task.duration_min))
+          ppVisit !== undefined ? durations[taskIds.indexOf(Number(task.id))] : Number.isFinite(Number(task.duration_min))
             ? Math.round(Number(task.duration_min))
             : null,
           notes || task.notes || null

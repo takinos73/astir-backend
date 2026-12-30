@@ -37,3 +37,72 @@ window.utilityExecutionTime=function(form,technician=false){
     return true;
   };
 };
+
+// One confirmation for one visit. A checked row represents one execution.
+window.openPackageBulk=function({parent,title,steps,people,save,after,production=false}){
+  if(!parent.open||parent.querySelector(".pp-bulk"))return;
+  const add=(host,tag,text="")=>{
+    const el=document.createElement(tag);el.textContent=text;host.append(el);return el;
+  };
+  const dialog=add(parent,"dialog");dialog.className="pp-bulk";
+  const form=add(dialog,"form");
+  add(form,"h3","Bulk Done · "+title);
+  add(form,"small",production?"Με την τελευταία εργασία ισχύει η αυτόματη μετάβαση του Production στον επόμενο κύκλο.":
+    "Η επίσκεψη παραμένει ανοιχτή για έλεγχο και κλείσιμο.");
+  const all=add(form,"button","Επιλογή όλων");all.type="button";
+  const list=add(form,"div");list.className="pp-bulk-list";
+  const rows=steps.map(step=>{
+    const line=add(list,"div"),label=add(line,"label");
+    const check=add(label,"input");check.type="checkbox";
+    label.append(step.title);
+    if(step.detail)add(label,"small",step.detail);
+    const minutes=add(line,"input");minutes.type="number";minutes.min=1;minutes.max=9999;
+    minutes.required=true;minutes.value=step.minutes||"";minutes.disabled=true;
+    minutes.setAttribute("aria-label","Πραγματικά λεπτά · "+step.title);
+    add(line,"span","min");
+    return {step,check,minutes};
+  });
+  const sum=add(form,"strong");
+  let person;
+  if(people){
+    person=add(add(form,"label","Εκτέλεση από"),"select");person.required=true;
+    person.add(new Option("Επίλεξε τεχνικό ή συνεργείο",""));
+    for(const t of people)person.add(new Option(t.name+" · #"+t.id,t.id));
+  }else add(form,"small","Μόνο οι δικές μου αναθέσεις");
+  const time=window.utilityExecutionTime(form,!people);
+  const error=add(form,"div");error.setAttribute("role","alert");
+  const foot=add(form,"footer"),cancel=add(foot,"button","Ακύρωση"),submit=add(foot,"button","✓ Bulk Done");
+  cancel.type="button";cancel.onclick=()=>dialog.close();submit.type="submit";
+  const selected=()=>rows.filter(r=>r.check.checked);
+  function update(){
+    for(const r of rows)r.minutes.disabled=!r.check.checked;
+    const picked=selected();
+    all.textContent=picked.length===rows.length?"Αποεπιλογή όλων":"Επιλογή όλων";
+    sum.textContent=picked.length+" / "+rows.length+" εργασίες · Πραγματικός χρόνος "+picked.reduce((n,r)=>n+Number(r.minutes.value),0)+" min";
+    submit.disabled=!picked.length;
+  }
+  all.onclick=()=>{const on=selected().length!==rows.length;for(const r of rows)r.check.checked=on;update()};
+  form.oninput=update;update();
+  let busy=false;
+  dialog.oncancel=e=>{if(busy)e.preventDefault()};
+  const close=()=>dialog.close();
+  parent.addEventListener("close",close,{once:true});
+  dialog.onclose=()=>{parent.removeEventListener("close",close);dialog.remove()};
+  form.onsubmit=async e=>{
+    e.preventDefault();
+    if(busy||!parent.open||!selected().length)return;
+    const payload={steps:selected().map(r=>({index:r.step.index,actual:Number(r.minutes.value)}))};
+    if(person)payload.person=Number(person.value);
+    if(!time(payload,error)||!confirm(sum.textContent+"\nΕπιβεβαιώνεις την εκτέλεση;"))return;
+    busy=true;form.inert=true;error.textContent="Αποθήκευση…";
+    try{await save(payload)}
+    catch(err){
+      form.inert=false;busy=false;
+      error.textContent=err.reason==="executionDate"?"Έλεγξε την ώρα εκτέλεσης και τον προηγούμενο κύκλο.":
+        "Η αποθήκευση δεν επιβεβαιώθηκε. Κλείσε το παράθυρο και ανανέωσε την επίσκεψη πριν ξαναδοκιμάσεις.";
+      return;
+    }
+    dialog.close();if(parent.open)after();
+  };
+  dialog.showModal();
+};

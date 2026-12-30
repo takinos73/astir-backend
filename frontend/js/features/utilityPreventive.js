@@ -314,6 +314,18 @@ window.utilityPreventive=function({d,body,row,item,put,button,request,readOnly,p
       node(line,"up-label",(done?"Διάρκεια "+t.log.minutes:"Εκτίμηση "+t.minutes)+" min");
       if(!closed&&(!readOnly||plannerTasks))button(line,done?"↶ Undo":"✓ Done",()=>editor(data,done?"UNDO":"DONE",p,i),done?"pm-undo":"pm-ok pm-done");
     }
+    if(!single&&!closed&&!ready&&(!readOnly||plannerTasks)){
+      button(info,"✓ Bulk Done",()=>{
+        const visible=lines.querySelectorAll(".pm-line");
+        const steps=p.steps.flatMap((t,index)=>t.log||visible[index].hidden?[]:
+          [{index,title:t.title,minutes:t.minutes,detail:[impact(t),detail(t)].filter(Boolean).join(" · ")}]);
+        if(!steps.length)return alert("Δεν υπάρχουν εκκρεμείς εργασίες στην επιλογή.");
+        window.openPackageBulk({parent:d,title:code(p)+" · "+p.title,steps,people:data.people,
+          save:payload=>request(row.code,item.code,{...payload,op:"BULK_DONE",id:p.id,revision:data.revision,
+            version:p.version,note:""},AbortSignal.timeout(30000),{preventive:true}),
+          after:()=>show("Οι επιλεγμένες εργασίες ολοκληρώθηκαν.")});
+      },"pm-ok pm-bulk");
+    }
     const foot=node(panel,"pm-bottom");
     if(legacy){
       node(foot,"up-label","Κλείσιμο "+stamp(p.closed_at));

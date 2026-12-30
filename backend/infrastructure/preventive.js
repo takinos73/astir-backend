@@ -2,6 +2,28 @@ import {validExecution} from "./planned.js";
 import {revision} from "./mapping.js";
 
 export const savePreventiveSQL="SELECT infrastructure.save_preventive($1,$2,$3::jsonb,$4) AS number";
+
+// Use the same versioned writer and audit entry per step as individual Done.
+export async function completePackage(pool,values,steps,current){
+ const [system,asset,base,actor]=values;
+ const client=await pool.connect();
+ let discard=false;
+ try{
+   await client.query("BEGIN");
+   let result;
+   for(const [offset,step] of steps.entries()){
+     const payload={...base,...step,version:base.version+offset};
+     result=await client.query(savePreventiveSQL,[system,asset,payload,actor]);
+     if(!result.rows[0]?.number)throw Error("Missing package receipt");
+   }
+   if(!await current())throw Object.assign(Error("Expired"),{code:"42501"});
+   await client.query("COMMIT");
+   return result;
+ }catch(error){
+   try{await client.query("ROLLBACK")}catch{discard=true}
+   throw error;
+ }finally{client.release(discard)}
+}
 // GAS-110 copied source task IDs into the system plan. Only the server can
 // supply legacy visits. Recheck the marker in the same snapshot as the page.
 const gasMarker=`system_code='U-SYS-004' AND code=system_code AND kind='PP'

@@ -134,7 +134,12 @@ async function testAssigned(db,asRole,system,code){
    UTILITIES_DASHBOARD_PREVIEW:"true",UTILITIES_EQUIPMENT_HISTORY:"true",UTILITIES_SYSTEM_PP:"true",
    ...Object.fromEntries(["ENABLED","SYSTEM_WRITES","MAPPING_ENABLED","INVENTORY_ENABLED","PROFILES_ENABLED",
      "PLANNED_ENABLED","PREVENTIVE_ENABLED","BREAKDOWNS_ENABLED","UNIFIED_TASKS","TEAM_READ","PLANNER_TASK_WRITES","TECHNICIAN_DONE"]
-     .map(k=>["UTILITIES_"+k,"true"]))},async c=>({on(){},async query(q,params){await asRole(c.user);return db.query(q,params)}}));
+     .map(k=>["UTILITIES_"+k,"true"]))},async c=>({on(){},async connect(){
+       await asRole(c.user);
+       // The AIR fixture already runs inside an outer transaction.
+       const tx={BEGIN:"SAVEPOINT pp_bulk",COMMIT:"RELEASE SAVEPOINT pp_bulk",ROLLBACK:"ROLLBACK TO pp_bulk"};
+       return {query:(q,args)=>db.query(tx[q]||q,args),release(){}};
+     },async query(q,params){await asRole(c.user);return db.query(q,params)}}));
  app.get("/",(_,res)=>res.send('<div id="utility-panel"></div>'));
  const server=app.listen(0,"127.0.0.1");
  let browser;
@@ -187,5 +192,21 @@ async function testAssigned(db,asRole,system,code){
    assert.equal((await get(path,tech,done)).status,200);
    assert.equal((await get(path,tech,done)).status,409);
    console.log("PASS Chrome Planner assignment, QUALITY, technician ownership and stale replay");
+   const ppId=require("node:crypto").randomUUID();
+   const postPackage=async(role,action)=>(await get(path,role==="admin"?owner.utilitiesToken:tech,
+     {id:ppId,revision:data.revision,...action})).status;
+   assert.equal(await postPackage("admin",{op:"CREATE",kind:"PP",title:"Batch",months:2,due:"2029-01-01",
+     steps:[{title:"First",minutes:5},{title:"Second",minutes:6}]}),200);
+   const assign={op:"ASSIGN",index:0,version:1,person:7};
+   assert.equal(await postPackage("admin",assign),200);
+   const batch={op:"BULK_DONE",version:2,note:"",steps:[{index:0,actual:7},{index:1,actual:8}]};
+   assert.equal(await postPackage("technician",batch),409);
+   assert.equal(await postPackage("admin",{...assign,index:1,version:2}),200);
+   batch.version=3;
+   assert.equal(await postPackage("technician",{...batch,person:7}),403);
+   assert.equal(await postPackage("technician",{...batch,steps:[batch.steps[0],batch.steps[0]]}),400);
+   assert.equal(await postPackage("technician",batch),200);
+   assert.equal(await postPackage("technician",batch),409);
+   console.log("PASS own PP batch, mixed assignments, duplicate selection and replay");
  }finally{await browser?.close();server.close()}
 }

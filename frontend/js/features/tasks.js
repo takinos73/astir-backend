@@ -2768,6 +2768,38 @@ async function openPreventivePackDetail(visitId, code) {
     }
     meter.hidden = false;
     dialog.querySelector(".pp-detail-task-count").textContent = visit.tasks.length + " εργασίες";
+    const pending=visit.tasks.filter(t=>t.status==="Planned"&&!t.execution_id);
+    if(!visit.closed_at&&pending.length&&hasRole("admin","planner","technician")){
+      const bulk=document.createElement("button");
+      bulk.type="button";bulk.className="btn-secondary";bulk.textContent="✓ Bulk Done";
+      bulk.onclick=async()=>{
+        if(dialog.dataset.uploading==="true")return;
+        if(!state.techniciansData?.length)await loadTechnicians();
+        const people=state.techniciansData.filter(t=>t.active!==false);
+        window.openPackageBulk({parent:dialog,title:code+" · "+visit.title,production:true,people,
+          steps:pending.map(t=>({index:Number(t.id),title:t.task,minutes:t.duration_min,
+            detail:[t.impact!=="normal"&&t.impact,t.section,t.unit].filter(Boolean).join(" · ")})),
+          async save({steps,person,executedAt}){
+            const response=await fetch(API+"/tasks/bulk-done",{method:"POST",
+              headers:{"Content-Type":"application/json"},
+              body:JSON.stringify({ppVisit:visit.id,taskIds:steps.map(s=>s.index),durations:steps.map(s=>s.actual),
+                technician_id:person,completed_by:people.find(t=>Number(t.id)===person).name,completed_at:executedAt})});
+            if(!response.ok||!(await response.json()).success)throw Error("Bulk failed");
+          },
+          async after(){
+            dialog.close();
+            await Promise.allSettled([loadTasks(),loadHistory(),loadCompletedKpi()]);
+            if(state.currentAssetSerial&&typeof buildAssetViewData==="function"){
+              buildAssetViewData(state.currentAssetSerial);
+              if(document.getElementById("assetViewOverlay")?.style.display==="flex")renderAssetTasksTable(state.assetActiveTasks);
+            }
+            if(!document.querySelector("dialog.preventive-pack-detail[open]")&&hasRole("admin","planner","technician"))
+              openPreventivePackDetail(visit.id,code);
+          }
+        });
+      };
+      dialog.querySelector(".pp-detail-footer").prepend(bulk);
+    }
     if (visit.closed_at) lifecycle.title = "Κλείσιμο: " + format(visit.closed_at);
     if(visit.closed_at&&hasRole('admin','planner')){
       const undoVisit=document.createElement('button');undoVisit.type='button';undoVisit.className='btn-secondary pp-closed-undo-open';undoVisit.textContent='↶ Undo Visit';undoVisit.onclick=()=>showClosedPreventiveVisitUndo(dialog,String(visit.id),code);dialog.querySelector('.pp-detail-footer').prepend(undoVisit);

@@ -1,0 +1,360 @@
+<!doctype html><html lang="el"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>ASTIR CMMS · 7.9 Architecture Audit</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#ebf1f8;color:#112c49;font:15px/1.53 "Segoe UI",sans-serif}main,nav{max-width:1220px;margin:auto;padding:0 22px}header{color:white;background:linear-gradient(112deg,#0d213c,#16486c);padding:30px 0 52px}header small,h4{font-size:12px;letter-spacing:1.5px;text-transform:uppercase;font-weight:700;color:#62e1e6}header b{float:right}h1{font-size:clamp(25px,4vw,39px);letter-spacing:-1px;margin:12px 0 4px;line-height:1.18}header p{margin:0;color:#d4e6f9}section,.kpi{background:white;border:1px solid #d5e0ed;border-radius:15px;padding:24px;margin:16px 0}section{scroll-margin:70px}h2{font-size:23px;margin:0 0 8px;line-height:1.25}h3{font-size:17px;margin:22px 0 8px}h4{margin:0 0 7px;color:#1568bd}p{margin:6px 0 12px}.muted,small{color:#516981;font-size:13px}.grid,.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:12px}.stats{margin-top:-32px}.kpi{margin:0;padding:14px 18px;font-size:13px;color:#516981}.kpi b{display:block;color:#1153ba;font-size:29px;font-weight:750}.kpi:last-child b{color:#007060}nav{display:flex;align-items:center;gap:6px;overflow:auto;position:sticky;top:0;background:#ebf1f8;z-index:4;padding-block:10px}nav a,button,select,input{font:600 13px "Segoe UI",sans-serif;padding:10px 13px;background:white;border:1px solid #cbd9ed;border-radius:8px;color:#144477}nav a{white-space:nowrap;text-decoration:none}a{color:#1555ad}button{cursor:pointer}nav a:hover,button:hover,.primary{background:#145aca;color:white}.box,details{background:#f4f8fd;border:1px solid #d9e5f3;border-radius:10px;padding:15px;overflow-wrap:anywhere}.box strong{display:block;margin-bottom:5px}.box{border-top:3px solid #2877e7}details{margin-top:12px}summary{cursor:pointer;font-weight:650}li{margin:7px 0}.notice{background:#e2f6f1;color:#075448;padding:13px 15px;border-radius:8px;border-left:4px solid #17ac93;margin:14px 0}.warn{background:#fff5da;color:#7e4904;border-color:#f1ac18}.bad{background:#ffedef;color:#9e243c;border-color:#e44d63}.rail{background:#102e4c;color:white;border-radius:10px;text-align:center;padding:15px;font-weight:650}.arrow{color:#3971a9;text-align:center;font-size:13px;padding:6px}.wrap{overflow:auto;margin:10px 0}table{width:100%;border-collapse:collapse;font-size:13px;text-align:left}th,td{border-bottom:1px solid #dce5ef;padding:10px;vertical-align:top;overflow-wrap:anywhere}th{font-size:12px;background:#eaf1fa;color:#345372}tr:hover td{background:#f4f9ff}code,pre{font:12.5px/1.5 Consolas,monospace;overflow-wrap:anywhere}code{color:#174c89}pre{white-space:pre-wrap;background:#102842;color:#d8f4ff;padding:14px;border-radius:8px}.pill{display:inline-block;font-size:12px;font-weight:650;border-radius:6px;padding:3px 7px;background:#e3efff;color:#1559aa;white-space:nowrap}.green{background:#dff5ee;color:#066550}.amber{background:#fff2cf;color:#90520c}.bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:15px 0}.bar input{flex:1;min-width:170px}input[type=checkbox]{accent-color:#165dc6;width:17px;height:17px;vertical-align:middle}.env td:first-child{width:32%}.env label{cursor:pointer}.off td{background:#fff7e6}.env td:last-child{width:125px}#summary{font-weight:600}footer{padding:10px 0 42px;color:#526784}#api td:nth-child(2){width:48%}
+@media(max-width:700px){main,nav{padding-inline:10px}section{padding:14px}.stats{grid-template-columns:1fr 1fr}.kpi{padding:10px}header b{float:none;display:block}.wrap table{min-width:640px}.wrap .env{min-width:0}.env tr,.env td{display:block;width:100%!important}.env th{display:none}.env tr{border-bottom:2px solid #bfd4ea}.env td{border:0;padding:5px}}
+@media print{@page{size:A4;margin:13mm}body{background:white;font-size:10pt}main{padding:0}header{padding:10px 0;color:#122747;background:white}header p,header small{color:#124775}.stats{margin:5px 0;grid-template-columns:repeat(4,1fr)}section{padding:8px 0;border:0}nav,button,.bar,input{display:none!important}.wrap{overflow:visible}td,th,code{font-size:8pt;padding:4px}tr,.box,.notice,.kpi{break-inside:avoid}h2,h3,h4{break-after:avoid}.rail{background:white;color:#142c49;border:1px solid}#env,#data,#api{break-before:page}*{print-color-adjust:exact}pre{font-size:8pt}}
+</style>
+<header><main><small>ASTIR CMMS &nbsp; / &nbsp; ENGINEERING &nbsp; · &nbsp; PHASE 7.9</small><b>30.12.2026 &nbsp; / &nbsp; 3177c33</b><h1>Αρχιτεκτονική & λειτουργία του CMMS</h1><p>Production · Utilities · Mobile Pilot &nbsp; / &nbsp; Αποτύπωση κώδικα και σχέδιο απλοποίησης Render</p></main></header>
+<main><div class="stats"><div class="kpi"><b>28.498</b>γραμμές στο index.js</div><div class="kpi"><b>168</b>συνδυασμοί μεθόδου και διαδρομής</div><div class="kpi"><b>19 + 9</b>Utilities και λοιπές ENV</div><div class="kpi"><b>19 → 9</b>πρόταση για τις Utilities ENV</div></div></main>
+<nav><a href="#overview">Σύνοψη</a><a href="#env">Render ENV</a><a href="#plan">Μετάβαση</a><a href="#find">Ευρήματα</a><a href="#data">Βάση</a><a href="#api">API</a><a href="#files">Αρχεία</a><a href="#tests">Έλεγχοι</a><button class="primary" onclick="window.print()">Print / PDF</button></nav>
+<main>
+<section id="overview"><h4>01 · Απόφαση</h4><h2>Πρώτα επιβεβαίωση ρυθμίσεων, μετά ενοποίηση</h2>
+<p>Δέκα διακόπτες ενεργοποιούν λειτουργίες που σήμερα χρησιμοποιούνται μαζί. Η αφαίρεση ενός μόνο διακόπτη μπορεί να κλείσει και την κοινή οθόνη Tasks. Προτείνω να μεταφέρουμε τις δέκα αποφάσεις σε μία ελεγμένη έκδοση του κώδικα και να διατηρήσουμε στο Render τις διακριτές επιλογές σύνδεσης, πρόσβασης και λειτουργίας.</p>
+<div class="notice warn"><b>Σήμερα διατηρούμε και τις 19 μεταβλητές.</b> Η ανάλυση βασίζεται στο τοπικό commit. Δεν διαβάστηκαν τιμές Render, στοιχεία σύνδεσης ή ζωντανά δεδομένα. Δεν έχουν επιβεβαιωθεί οι πραγματικές ρυθμίσεις, το schema ή η δυνατότητα επαναφοράς της βάσης.</div>
+<div class="rail">Browser &nbsp;·&nbsp; index_v2.html &nbsp; / &nbsp; mobile-pilot.html</div><div class="arrow">↓ &nbsp; HTTP · ίδιο Express app &nbsp; ↓</div>
+<div class="grid"><div class="box"><strong>Production & Mobile Pilot</strong>index.js · db.js<br>151 δηλώσεις μαζί με τις σελίδες και το fallback. Το login-v2 ζητά και Utilities session.</div><div class="box"><strong>Utilities</strong>mountUtilities(app, pool) · 11 modules<br>16 δηλώσεις Express, 17 συνδυασμοί. Το GET του μητρώου δέχεται δύο διαδρομές.</div><div class="box"><strong>Κοινή εμπειρία</strong>unifiedTasks.js και unifiedDashboard.js συνδυάζουν τα δεδομένα. Το scoring καλεί το calculateAssetDashboardScore του assetDashboard.js.</div></div>
+<div class="arrow">↓ &nbsp; κύριο pool · reader · writer &nbsp; ↓</div><div class="grid"><div class="box"><strong>PostgreSQL · astircmms</strong>public για Production και ταυτότητες, infrastructure για Utilities, cmms_auth για μόνιμες συνεδρίες.</div><div class="box"><strong>Αρχεία</strong>Cloudflare R2 για συνημμένα και δελτία. Το masterplan.pdf του Documentation ακολουθεί χωριστή διαδρομή στον τοπικό φάκελο uploads.</div></div>
+<h3>Τι σημαίνει αυτό για το εργοστάσιο</h3><p>Ένα deploy μπορεί να επηρεάσει και τους δύο τομείς. Η απομόνωση των πινάκων περιορίζει τις εγγραφές, αλλά παραμένουν κοινά η υπηρεσία, η βάση, η ταυτότητα και οι ενοποιημένες οθόνες. Δεν χρειάζεται μεταφορά δεδομένων για την απλοποίηση ENV.</p></section>
+<section id="env"><h4>02 · Προσομοίωση εξαρτήσεων</h4><h2>Τι θα συμβεί αν κλείσει μια ρύθμιση;</h2>
+<p>Αρχική υπόθεση με όλες τις λειτουργίες ενεργές, έγκυρα URL και όλους τους ρόλους στην κοινή οθόνη. Αποεπίλεξε μια ρύθμιση για να δεις ποιες εξαρτώνται από αυτή. Οι αλλαγές μένουν μόνο στη σελίδα. Το «ενεργό» περιγράφει τις συνθήκες του κώδικα και δεν εγγυάται επιτυχή σύνδεση.</p>
+<div class="bar"><button onclick="simulate(5)">Χωρίς Mapping</button><button onclick="simulate(14)">Χωρίς Team Read</button><button onclick="simulate(18)">Χωρίς Preview</button><button class="primary" onclick="simulate(-1)">Επαναφορά σεναρίου</button></div>
+<div class="notice" id="summary" aria-live="polite"></div>
+<div class="wrap"><table class="env"><thead><tr><th>Μεταβλητή</th><th>Χρήση σήμερα</th><th>Σχέδιο 8.0</th><th>Σενάριο</th></tr></thead><tbody><tr><td><label><input type="checkbox" checked class="flag" data-index="0"> <code>UTILITIES_ENABLED</code></label><br><small>utilities.js · 77</small></td><td>Γενική ενεργοποίηση του module. Χωρίς έγκυρο reader δεν προσαρτώνται routes.<br><small>Αρχική προϋπόθεση</small></td><td><span class="pill green">Παραμένει</span></td><td><b class="result"></b></td></tr>
+<tr><td><label><input type="checkbox" checked class="flag" data-index="1"> <code>UTILITIES_DATABASE_URL</code></label><br><small>utilities.js · 77</small></td><td>Σύνδεση ανάγνωσης ως astir_utilities_reader. Υποχρεωτική για τα Utilities.<br><small>Απαιτεί ENABLED</small></td><td><span class="pill green">Παραμένει</span></td><td><b class="result"></b></td></tr>
+<tr><td><label><input type="checkbox" checked class="flag" data-index="2"> <code>UTILITIES_PERSISTENT_SESSIONS</code></label><br><small>utilities.js · 104</small></td><td>Συνεδρίες στη βάση και cookie. Αν κλείσει, νέες συνεδρίες μνήμης 60 λεπτών.<br><small>Απαιτεί DATABASE_URL</small></td><td><span class="pill green">Παραμένει</span></td><td><b class="result"></b></td></tr>
+<tr><td><label><input type="checkbox" checked class="flag" data-index="3"> <code>UTILITIES_SYSTEM_WRITES</code></label><br><small>utilities.js · 106</small></td><td>Ενεργοποιεί writer και διαχείριση συστημάτων. Η απενεργοποίηση συμπαρασύρει και οθόνες ανάγνωσης.<br><small>Απαιτεί DATABASE_URL + WRITER_DATABASE_URL</small></td><td><span class="pill green">Παραμένει</span></td><td><b class="result"></b></td></tr>
+<tr><td><label><input type="checkbox" checked class="flag" data-index="4"> <code>UTILITIES_WRITER_DATABASE_URL</code></label><br><small>utilities.js · 106</small></td><td>Σύνδεση ως astir_utilities_writer, ίδια βάση, host και port με τον reader.<br><small>Απαιτεί DATABASE_URL</small></td><td><span class="pill green">Παραμένει</span></td><td><b class="result"></b></td></tr>
+<tr><td><label><input type="checkbox" checked class="flag" data-index="5"> <code>UTILITIES_MAPPING_ENABLED</code></label><br><small>utilities.js · 108</small></td><td>Εγκεκριμένες συνδέσεις συστημάτων και τοποθεσιών.<br><small>Απαιτεί SYSTEM_WRITES</small></td><td><span class="pill amber">Σε κώδικα</span></td><td><b class="result"></b></td></tr>
+<tr><td><label><input type="checkbox" checked class="flag" data-index="6"> <code>UTILITIES_INVENTORY_ENABLED</code></label><br><small>utilities.js · 109</small></td><td>Μητρώο εξοπλισμού, περιοχών και αρχείου.<br><small>Απαιτεί MAPPING_ENABLED</small></td><td><span class="pill amber">Σε κώδικα</span></td><td><b class="result"></b></td></tr>
+<tr><td><label><input type="checkbox" checked class="flag" data-index="7"> <code>UTILITIES_PROFILES_ENABLED</code></label><br><small>utilities.js · 110</small></td><td>Προφίλ εξοπλισμού και τεχνικά στοιχεία.<br><small>Απαιτεί INVENTORY_ENABLED</small></td><td><span class="pill amber">Σε κώδικα</span></td><td><b class="result"></b></td></tr>
+<tr><td><label><input type="checkbox" checked class="flag" data-index="8"> <code>UTILITIES_PLANNED_ENABLED</code></label><br><small>utilities.js · 111</small></td><td>Μεμονωμένες προγραμματισμένες εργασίες.<br><small>Απαιτεί PROFILES_ENABLED</small></td><td><span class="pill amber">Σε κώδικα</span></td><td><b class="result"></b></td></tr>
+<tr><td><label><input type="checkbox" checked class="flag" data-index="9"> <code>UTILITIES_BREAKDOWNS_ENABLED</code></label><br><small>utilities.js · 112</small></td><td>Βλάβες και εργασίες αποκατάστασης.<br><small>Απαιτεί PROFILES_ENABLED</small></td><td><span class="pill amber">Σε κώδικα</span></td><td><b class="result"></b></td></tr>
+<tr><td><label><input type="checkbox" checked class="flag" data-index="10"> <code>UTILITIES_PREVENTIVE_ENABLED</code></label><br><small>utilities.js · 113</small></td><td>Επαναλαμβανόμενη συντήρηση PM και πακέτα PP.<br><small>Απαιτεί PLANNED_ENABLED</small></td><td><span class="pill amber">Σε κώδικα</span></td><td><b class="result"></b></td></tr>
+<tr><td><label><input type="checkbox" checked class="flag" data-index="11"> <code>UTILITIES_SYSTEM_PP</code></label><br><small>utilities.js · 114</small></td><td>Μία επίσκεψη για πολλές περιοχές συστήματος, όπως το Φυσικό Αέριο.<br><small>Απαιτεί PREVENTIVE_ENABLED</small></td><td><span class="pill amber">Σε κώδικα</span></td><td><b class="result"></b></td></tr>
+<tr><td><label><input type="checkbox" checked class="flag" data-index="12"> <code>UTILITIES_EQUIPMENT_HISTORY</code></label><br><small>utilities.js · 117</small></td><td>Προβολή παλαιού ιστορικού με αντιστοίχιση του Production asset.<br><small>Απαιτεί PREVENTIVE_ENABLED + BREAKDOWNS_ENABLED</small></td><td><span class="pill amber">Σε κώδικα</span></td><td><b class="result"></b></td></tr>
+<tr><td><label><input type="checkbox" checked class="flag" data-index="13"> <code>UTILITIES_UNIFIED_TASKS</code></label><br><small>utilities.js · 126</small></td><td>Κοινό Tasks και Executed Tasks για Production και Utilities.<br><small>Απαιτεί PLANNED_ENABLED + PREVENTIVE_ENABLED + BREAKDOWNS_ENABLED</small></td><td><span class="pill amber">Σε κώδικα</span></td><td><b class="result"></b></td></tr>
+<tr><td><label><input type="checkbox" checked class="flag" data-index="14"> <code>UTILITIES_TEAM_READ</code></label><br><small>utilities.js · 127</small></td><td>Πρόσβαση Planner και Technician. Αν κλείσει, μένει ο Admin.<br><small>Απαιτεί UNIFIED_TASKS</small></td><td><span class="pill green">Παραμένει</span></td><td><b class="result"></b></td></tr>
+<tr><td><label><input type="checkbox" checked class="flag" data-index="15"> <code>UTILITIES_UNIFIED_DEFAULT_ROLES</code></label><br><small>utilities.js · 130</small></td><td>Λίστα ρόλων με κόμμα για την αρχική προβολή Tasks. Δεν δίνει δικαιώματα.<br><small>Απαιτεί UNIFIED_TASKS</small></td><td><span class="pill green">Παραμένει</span></td><td><b class="result"></b></td></tr>
+<tr><td><label><input type="checkbox" checked class="flag" data-index="16"> <code>UTILITIES_PLANNER_TASK_WRITES</code></label><br><small>utilities.js · 132</small></td><td>Ενέργειες Planner ανά τύπο εργασίας. Δεν παρέχει διαχείριση μητρώου.<br><small>Απαιτεί TEAM_READ</small></td><td><span class="pill green">Παραμένει</span></td><td><b class="result"></b></td></tr>
+<tr><td><label><input type="checkbox" checked class="flag" data-index="17"> <code>UTILITIES_TECHNICIAN_DONE</code></label><br><small>utilities.js · 133</small></td><td>Done μόνο σε ρητή ανάθεση στον ίδιο. Ο έλεγχος γίνεται στον server.<br><small>Απαιτεί TEAM_READ</small></td><td><span class="pill green">Παραμένει</span></td><td><b class="result"></b></td></tr>
+<tr><td><label><input type="checkbox" checked class="flag" data-index="18"> <code>UTILITIES_DASHBOARD_PREVIEW</code></label><br><small>utilities.js · 136</small></td><td>Απαραίτητο για την κοινή οθόνη Dashboard, παρότι η λέξη Preview έχει αφαιρεθεί.<br><small>Απαιτεί UNIFIED_TASKS + EQUIPMENT_HISTORY + SYSTEM_PP</small></td><td><span class="pill amber">Σε κώδικα</span></td><td><b class="result"></b></td></tr></tbody></table></div>
+<p class="muted">Κάθε boolean συγκρίνεται με το ακριβές κείμενο <code>true</code>. Για τα URL, το checkbox σημαίνει έγκυρη ρύθμιση κατά τον έλεγχο του κώδικα. Για τη λίστα ρόλων δείχνει αν εφαρμόζεται κοινή προεπιλογή σε όλη την ομάδα. Ο reader και ο writer απαιτούν διαφορετικά ονόματα ρόλων, βάση astircmms και URL χωρίς query ή fragment. Ο writer ελέγχεται έναντι του reader για ίδιο host και port.</p>
+<h3>Οι υπόλοιπες 9 μεταβλητές μένουν ανεξάρτητες</h3><div class="wrap"><table class=""><thead><tr><th>Μεταβλητή</th><th>Λειτουργία</th><th>Αναφορά</th></tr></thead><tbody><tr><td>DATABASE_URL</td><td>Κύρια βάση Production, ταυτότητες και cmms_auth. Απαραίτητη για το συγκεκριμένο deployment.</td><td>db.js 8</td></tr>
+<tr><td>PORT</td><td>Θύρα HTTP, εφεδρική τιμή 10000. Διατηρούμε τη ρύθμιση της υπηρεσίας.</td><td>index.js 28033</td></tr>
+<tr><td>R2_REGION</td><td>Περιοχή R2, εφεδρική τιμή auto.</td><td>index.js 91</td></tr>
+<tr><td>R2_ACCOUNT_ID</td><td>Λογαριασμός για το endpoint των αρχείων.</td><td>index.js 94</td></tr>
+<tr><td>R2_ACCESS_KEY_ID</td><td>Αναγνωριστικό πρόσβασης στον χώρο αρχείων.</td><td>index.js 98</td></tr>
+<tr><td>R2_SECRET_ACCESS_KEY</td><td>Μυστικό πρόσβασης στον χώρο αρχείων.</td><td>index.js 101</td></tr>
+<tr><td>R2_BUCKET</td><td>Αποθηκευτικός χώρος συνημμένων και δελτίων PP.</td><td>systemPP.js 6</td></tr>
+<tr><td>MOBILE_PILOT_ENABLED</td><td>Έλεγχος ενεργοποίησης Mobile Pilot. Κρατάμε εκτός αλλαγής.</td><td>index.js 28046</td></tr>
+<tr><td>MOBILE_PILOT_ACCESS_KEY</td><td>Κλειδί Mobile Pilot. Ο κώδικας απαιτεί τουλάχιστον 24 χαρακτήρες για την ενεργοποίηση.</td><td>index.js 28046</td></tr></tbody></table></div>
+<p>Καταμετρώνται οι ονομαστικές αναφορές του backend. Η πλατφόρμα, η βιβλιοθήκη pg και τα εργαλεία δοκιμών μπορούν να χρησιμοποιούν πρόσθετες μεταβλητές.</p></section>
+<section id="plan"><h4>03 · Phase 8.0 / πρόταση προς έγκριση</h4><h2>Από 19 σε 9 με δυνατότητα επιστροφής</h2>
+<div class="grid"><div class="box"><strong>2 συνδέσεις</strong>Reader και writer χωριστά. Καμία αντικατάσταση από DATABASE_URL.</div><div class="box"><strong>3 λειτουργικές επιλογές</strong>Γενική ενεργοποίηση, δυνατότητα εγγραφών και μόνιμες συνεδρίες.</div><div class="box"><strong>4 επιλογές ομάδας</strong>Team Read, προεπιλογές Tasks, ενέργειες Planner και Done τεχνικού.</div></div>
+<p>Ο αρχικός στόχος 5–7 θα απαιτούσε να χαθούν ανεξάρτητοι έλεγχοι ή να μεταφερθούν περισσότερες πολιτικές στον κώδικα. Με 9 παραμένει δυνατή η ανεξάρτητη ανάκληση των εγγραφών Planner και του Done Technician. Μετά τη μετάβαση, η ανεξάρτητη απενεργοποίηση π.χ. του System PP θα απαιτεί έκδοση κώδικα. Αυτό είναι το κόστος της απλοποίησης.</p>
+<h3>Έλεγχος πριν από οποιαδήποτε μεταβολή</h3>
+<p>Στο Web Shell της ίδιας υπηρεσίας Render η παρακάτω εντολή εμφανίζει μόνο κατάσταση και αναγνωρισμένους ρόλους. Δεν γράφει δεδομένα, δεν συνδέεται στη βάση και δεν εκτυπώνει URL ή κωδικούς. Το SET δηλώνει παρουσία τιμής, όχι εγκυρότητα.</p>
+<details><summary>Εμφάνιση εντολής ελέγχου Render</summary><pre>node -e "const keys=['ENABLED','DATABASE_URL','PERSISTENT_SESSIONS','SYSTEM_WRITES','WRITER_DATABASE_URL','MAPPING_ENABLED','INVENTORY_ENABLED','PROFILES_ENABLED','PLANNED_ENABLED','BREAKDOWNS_ENABLED','PREVENTIVE_ENABLED','SYSTEM_PP','EQUIPMENT_HISTORY','UNIFIED_TASKS','TEAM_READ','UNIFIED_DEFAULT_ROLES','PLANNER_TASK_WRITES','TECHNICIAN_DONE','DASHBOARD_PREVIEW'];for(const k of keys){const v=process.env['UTILITIES_'+k];console.log(k, k.endsWith('URL')?(v?'SET':'MISSING'):k.endsWith('ROLES')?['admin','planner','technician'].filter(r=>(v||'').toLowerCase().split(',').map(s=>s.trim()).includes(r)).join(',')||'NONE':v==='true'?'ON':v===undefined?'MISSING':'OFF')}"</pre></details>
+<ol><li><b>Καταγραφή.</b> Επιβεβαίωση του ενεργού commit, της κατάστασης των 19 ENV, των ρόλων και των εκδόσεων SQL. Αν κάποια από τις 10 υπό απόσυρση δεν είναι ON, σταματάμε ώστε να μην ενεργοποιηθεί λειτουργία κατά λάθος.</li>
+<li><b>Έκδοση Α.</b> Συγκέντρωση ανάγνωσης ENV σε ένα module με ακριβώς τις σημερινές συνθήκες. Σύγκριση του παλιού και νέου αποτελέσματος για ενεργό, κενό και μερικό configuration. Καμία αφαίρεση.</li>
+<li><b>Έκδοση Β.</b> Μόνο μετά από έγκριση του αποτυπώματος και έλεγχο ότι όλα τα περιβάλλοντα διαθέτουν τις απαιτούμενες SQL λειτουργίες, ενσωμάτωση της πλήρους έκδοσης Utilities. Το ENABLED και τα δικαιώματα παραμένουν ρητά. Προσοχή σε δοκιμαστικές εγκαταστάσεις με παλαιότερη βάση. Διατηρούμε τις 19 τιμές κατά την πρώτη ανάπτυξη.</li>
+<li><b>Δοκιμή.</b> Admin, Planner, Technician σε Dark και Modern. Σύνδεση, προβολή Production, Tasks, History, Dashboard, System PP και έλεγχος ότι δεν εμφανίζονται νέες ενέργειες. Έλεγχοι εγγραφών μόνο σε αντίγραφο με δοκιμαστικά δεδομένα.</li>
+<li><b>Καθαρισμός.</b> Μετά τον έλεγχο κρατάμε ασφαλές αντίγραφο ρυθμίσεων εκτός Git. Αφαιρούμε μόνο τις 10 άχρηστες πλέον τιμές σε προγραμματισμένο παράθυρο. Η επιλογή Save only τις εφαρμόζει στο επόμενο deploy. <a href="https://render.com/docs/configure-environment-variables">Render · ENV</a></li></ol>
+<div class="notice warn"><b>Επιστροφή.</b> Αν χαθεί κάποια οθόνη, αλλάξουν μετρητές ή δικαιώματα, παύση της μετάβασης. Μετά τον καθαρισμό επαναφέρουμε πρώτα τις 10 παλιές τιμές και έπειτα εκκινούμε την τελευταία συμβατή έκδοση με το πλήρες ENV. Επαναλαμβάνουμε σύνδεση και ελέγχους. Πριν από τον καθαρισμό αρκεί επαναφορά συμβατού κώδικα εφόσον το ENV δεν άλλαξε. Δεν επαναφέρουμε δεδομένα από backup για αλλαγή ρυθμίσεων.</div></section>
+<section id="find"><h4>04 · Ευρήματα και προτεραιότητες</h4><h2>Τι χρειάζεται προσοχή πριν από επόμενη επέκταση</h2>
+<p class="muted">Στατική αξιολόγηση της εφαρμογής. Δεν έγινε έλεγχος διείσδυσης, δοκιμή σε παραγωγική υπηρεσία ή ανάγνωση των κωδικών της βάσης.</p>
+<div class="notice bad"><b>Υψηλή προτεραιότητα · Κωδικοί ρόλων.</b> Το index.js στις γραμμές 2573 και 2824–2853 συγκρίνει απευθείας την τιμή του κωδικού με την τιμή του roles_config. Στη 2926 υπάρχει ενημέρωση των πεδίων κωδικών. Χρειάζεται ξεχωριστή μετάβαση σε επαλήθευση με σύγχρονο password hashing, έλεγχος παλαιών ροών και ασφαλής αλλαγή ανά χρήστη. Δεν επιβεβαιώθηκε το περιεχόμενο της βάσης. <a href="https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html">OWASP · Password Storage</a></div>
+<div class="wrap"><table class=""><thead><tr><th>Σειρά</th><th>Θέμα</th><th>Απόδειξη</th><th>Ενέργεια</th></tr></thead><tbody><tr><td>Υψηλή</td><td>Εξουσιοδότηση Production</td><td>index.js 55–65, utilities.js 169–229</td><td>Δεν διακρίνεται ενιαίο middleware ταυτότητας στο σύνολο του Production. Καταγραφή ελέγχων ανά ενέργεια και αρνητικές δοκιμές ανά ρόλο σε αντίγραφο. Το CORS δεν αντικαθιστά τα δικαιώματα.</td></tr>
+<tr><td>Υψηλή</td><td>Σύνδεση PostgreSQL</td><td>db.js 9, utilities.js 80–93</td><td>Το κύριο pool ορίζει rejectUnauthorized false, τα Utilities true. Επιβεβαίωση CA και τυχόν επιλογών SSL του URL σε απομονωμένο έλεγχο πριν από μετάβαση. Αποφυγή άμεσης αλλαγής στο live.</td></tr>
+<tr><td>Υψηλή</td><td>Ανάκτηση αρχείων και βάσης</td><td>index.js 74–81, 27714–27726 · init.sql</td><td>Το masterplan.pdf γράφεται σε τοπικό uploads. Επιβεβαίωση μόνιμου δίσκου ή διατήρηση σε R2. Το init.sql δημιουργεί μόνο lines, assets, maintenance_tasks. Δοκιμή restore σε άλλη βάση μαζί με ρόλους, grants, audit και δείγμα PDF. Η προηγούμενη αποτυχία pgAdmin παραμένει ανεπιβεβαίωτη.</td></tr>
+<tr><td>Μεσαία</td><td>Διαφορετική διάρκεια συνεδριών</td><td>utilitySessions.js · utilities.js 27, 515</td><td>Σε durable mode υπάρχει όριο 365 ημερών από refreshed_at με ανανέωση κατά τη χρήση, το πολύ καθημερινά. Στη μνήμη ισχύει 60λεπτο. Κρατάμε το flag μέχρι να αποφασιστεί κοινή πολιτική.</td></tr>
+<tr><td>Μεσαία</td><td>Όγκος ανανέωσης</td><td>workspaceRefresh.js 3–6, 63, 137 · index.js 21058</td><td>Dashboard και Assets ζητούν assets, tasks και executions παράλληλα. Η συγκεκριμένη κλήση δεν περιορίζει την περίοδο. Μέτρηση πλήθους εγγραφών, bytes και p95 για κάθε απόκριση σε αντίγραφο. Δοκιμή μικρότερης σύνοψης μόνο με ισοδύναμο scoring και KPI.</td></tr>
+<tr><td>Μεσαία</td><td>Ιστορικό και PP</td><td>workspace.js · dashboard.js · unifiedDashboard.js</td><td>Τα βήματα PP μετρούν ξεχωριστά στο History. Στο scoring η μονάδα είναι η επίσκεψη. Στα Utilities οι αναθέσεις Technician εμφανίζονται ανά βήμα. Δεν συγκρίνουμε πλήθος γραμμών διαφορετικών οθονών ως ίδιο KPI.</td></tr>
+<tr><td>Μεσαία</td><td>Συντήρηση backend</td><td>index.js 13968 · utilities.js 97</td><td>Το index.js συγκεντρώνει 151 δηλώσεις. Το utilities.js επίσης συντονίζει ταυτότητα, ενεργοποίηση και αιτήματα. Πρώτα συμβόλαια απόκρισης, μετά μεταφορά ενός μικρού read-only module με διατήρηση των URL.</td></tr>
+<tr><td>Έλεγχος</td><td>Διπλές δηλώσεις frontend</td><td>utils.js 548, 564 · preventiveLibrary.js 1554, 1570, 1624, 4288</td><td>Διπλές ονομασίες setPreventiveError, clearPreventiveErrors και populateContextDropdown. Σύγκριση υλοποιήσεων και δοκιμή Library πριν από ενοποίηση.</td></tr>
+<tr><td>Έλεγχος</td><td>Πιθανός ανενεργός κώδικας</td><td>index.js 27673–27693 · workspace.js 101–103</td><td>cleanNumber, cleanDate, findAssetId εμφανίζονται μία φορά στο index.js. Το assignedCountSQL χρησιμοποιείται στις δοκιμές. Snapshot.js και importExcel.js δεν βρέθηκαν στις άμεσες τοπικές αναφορές script των δύο HTML. Έλεγχος έμμεσων κλήσεων πριν από διαγραφή.</td></tr>
+<tr><td>Έλεγχος</td><td>SQL και generators</td><td>infrastructure/pgadmin/build.cjs</td><td>100 SQL, 27 CJS, 10 MD και ένα JSON. Μερικά SQL παράγονται με ενσωματωμένους ελέγχους. Ο όγκος δεν είναι κόστος ανά HTTP request. Διατηρούμε τα αρχεία που τεκμηριώνουν τις αλλαγές, χωρίς μαζική επανεκτέλεση.</td></tr></tbody></table></div>
+<p class="muted">Τεχνικές αναφορές για τους ελέγχους πρόσβασης και TLS. <a href="https://expressjs.com/en/resources/middleware/cors/">Express CORS</a> · <a href="https://node-postgres.com/features/ssl">node-postgres SSL</a></p>
+<h3>Utilities · αναμενόμενα δικαιώματα</h3><div class="wrap"><table class=""><thead><tr><th>Ρόλος</th><th>Μητρώο</th><th>Εργασίες</th><th>Με ενεργά flags και έγκυρη συνεδρία</th></tr></thead><tbody><tr><td>Admin</td><td>Όλο το μητρώο</td><td>Όλες</td><td>Διαχείριση όταν είναι διαθέσιμος ο writer και οι αντίστοιχες λειτουργίες.</td></tr>
+<tr><td>Planner</td><td>Ενεργή απογραφή για ανάγνωση</td><td>Όλες</td><td>Planned Edit, Done, Undo. Για Preventive ανάθεση, Done, Undo και REOPEN μόνο PM. Για BD μόνο Done από τις επιτρεπόμενες ενέργειες ομάδας.</td></tr>
+<tr><td>Technician</td><td>Σύνοψη Dashboard, χωρίς πλήρη πρόσβαση διαχείρισης</td><td>Όλες, μαζί με History</td><td>Done μόνο για δική του ανάθεση με έλεγχο έκδοσης. Χωρίς Edit ή Undo.</td></tr>
+<tr><td>Manager / Foreman</td><td>Εκτός του συγκεκριμένου module</td><td>Δεν εκδίδεται Utilities session</td><td>Οι άλλες οθόνες τους παραμένουν ξεχωριστές.</td></tr></tbody></table></div>
+<p class="muted">Η παραπάνω περιγραφή αφορά τις διαδρομές Utilities. Δεν επεκτείνεται αυτόματα στα Production endpoints. Ο ρόλος supervisor αντιστοιχίζεται σε Planner στη συγκεκριμένη ροή.</p></section>
+<section id="data"><h4>05 · PostgreSQL</h4><h2>Πού βρίσκεται κάθε πληροφορία</h2>
+<p>Στο Production καταγράφονται ονόματα σχέσεων από τα SQL του index.js, με αναμενόμενο schema public για τα μη προσδιορισμένα ονόματα. Το πραγματικό search_path, ο τύπος και οι επιπλέον πίνακες χρειάζονται επιβεβαίωση στον server. Τα Utilities προκύπτουν από τα αρχεία εγκατάστασης.</p>
+<div class="wrap"><table class=""><thead><tr><th>Περιοχή</th><th>Σχέσεις</th><th>Ρόλος</th></tr></thead><tbody><tr><td>Production</td><td><code>lines</code><br><code>assets</code></td><td>Γραμμές και μηχανές. Η ταυτότητα asset συνδέει εργασίες και βλάβες.</td></tr>
+<tr><td>Production</td><td><code>maintenance_tasks</code><br><code>task_executions</code></td><td>Εργασία → εκτελέσεις. Έλεγχος ιστορικού με task_id, ημερομηνία και τεχνικό.</td></tr>
+<tr><td>Production</td><td><code>breakdowns</code><br><code>breakdown_state_history</code><br><code>breakdown_restore_edit_audit</code></td><td>Συμβάντα, αλλαγές κατάστασης και διορθώσεις αποκατάστασης.</td></tr>
+<tr><td>Production</td><td><code>scheduled_maintenance</code><br><code>scheduled_maintenance_edit_audit</code></td><td>Συντηρήσεις SM και μεταβολές.</td></tr>
+<tr><td>Production</td><td><code>preventive_packages</code><br><code>preventive_package_assignments</code><br><code>preventive_package_visits</code><br><code>preventive_package_visit_tasks</code><br><code>preventive_visit_undo_audit</code></td><td>Πακέτο → ανάθεση → επίσκεψη → σύνδεση με εργασίες. Χωριστή καταγραφή Undo.</td></tr>
+<tr><td>Production</td><td><code>preventive_rule_attachments</code><br><code>preventive_rule_attachment_links</code><br><code>attachments</code></td><td>Αρχεία κανόνων και συνημμένα. Χρειάζεται και αντίγραφο των αντικειμένων R2.</td></tr>
+<tr><td>Production</td><td><code>maintenance_reports</code><br><code>technicians</code><br><code>roles_config</code></td><td>Αναφορές παραγωγής, προσωπικό και ρυθμίσεις ρόλων.</td></tr>
+<tr><td>Mobile</td><td><code>mobile_pilot_users</code><br><code>mobile_pilot_activations</code><br><code>mobile_pilot_sessions</code><br><code>mobile_pilot_incidents</code><br><code>mobile_pilot_work</code><br><code>mobile_pilot_existing_work</code></td><td>Mobile Pilot, συσκευές και καταγραφή εργασίας.</td></tr>
+<tr><td>infrastructure</td><td><code>categories</code><br><code>systems</code><br><code>locations</code><br><code>system_locations</code><br><code>assets</code></td><td>020 / 057 · Σύστημα ↔ εγκεκριμένες τοποθεσίες → Equipment ή Area.</td></tr>
+<tr><td>infrastructure</td><td><code>asset_profiles</code><br><code>audit_events</code></td><td>061 / 020 · Τεχνικά στοιχεία και ίχνος μεταβολών.</td></tr>
+<tr><td>infrastructure</td><td><code>planned_tasks</code><br><code>preventive_plans</code><br><code>preventive_visits</code></td><td>063 / 065 / 107 · Planned και κύκλοι PM / PP. Τα System PP καλύπτουν πολλές περιοχές.</td></tr>
+<tr><td>infrastructure</td><td><code>breakdowns</code><br><code>production_asset_links</code></td><td>067 / 076 · Βλάβες και ξεχωριστή αντιστοίχιση με παλιό asset.</td></tr>
+<tr><td>cmms_auth</td><td><code>utilities_sessions</code></td><td>102 · Μόνιμες συνεδρίες μέσω του κύριου pool. Η ταυτότητα επανελέγχεται στο public.technicians.</td></tr></tbody></table></div>
+<div class="notice"><b>Διατήρηση ιστορικού.</b> Ο σύνδεσμος production_asset_links επιτρέπει ανάγνωση του αρχικού ιστορικού. Το equipmentHistory.js αναφέρεται ρητά σε 11 σχέσεις public. Η μετεγκατάσταση προγράμματος δεν σημαίνει αντιγραφή όλων των εκτελέσεων. Για AIR STATION διατηρούμε τις ταυτότητες και για Φυσικό Αέριο την αντιστοίχιση του System PP με τις τρεις περιοχές.</div>
+<details><summary>12 ονόματα views και 14 functions από τα αρχεία εγκατάστασης</summary><p><code>utility_systems · utility_assets · utility_locations · utility_mapping · utility_icons · utility_inventory · utility_profiles · utility_planned · utility_preventive · utility_visits · utility_breakdowns · utility_history_links</code></p><p><code>name_key · prepare_record · log_change · reject_change · save_utility_system · apply_utility_mapping · manage_utility_record · save_utility_profile · guard_planned_archive · save_planned · guard_preventive · save_preventive · guard_breakdown · save_breakdown</code></p><p>Ιστορικές δηλώσεις από τα *.up.sql, χωρίς επιβεβαίωση ενεργών εκδόσεων στη βάση.</p></details>
+<details><summary>Προαιρετική επαλήθευση pgAdmin · μόνο μεταδεδομένα</summary><pre>SELECT n.nspname AS schema_name, c.relname AS object_name,
+       c.relkind AS kind, pg_get_userbyid(c.relowner) AS owner_name
+FROM pg_catalog.pg_class c
+JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+WHERE n.nspname IN ('public','infrastructure','cmms_auth')
+  AND c.relkind IN ('r','p','v','m','S','f')
+ORDER BY 1, 2;</pre><p>r πίνακας, p partitioned table, v view, m materialized view, S sequence, f foreign table. Δεν ζητούνται εγγραφές, δεδομένα σύνδεσης ή νέες άδειες.</p></details></section>
+<section id="api"><h4>06 · Express</h4><h2>Κατάλογος διαδρομών</h2><p>151 δηλώσεις στο index.js και 16 στο utilities.js. Η δήλωση inventoryRoutes αναλύεται σε δύο GET. Περιλαμβάνονται Mobile Pilot, σελίδες και το catch-all. Τα στατικά αρχεία του express.static δεν απαριθμούνται. Δεν εντοπίστηκαν πανομοιότυπα ζεύγη μεθόδου και URL στο index.js.</p>
+<div class="bar"><input id="query" type="search" placeholder="Αναζήτηση π.χ. breakdowns ή utilities" aria-label="Αναζήτηση API"><select id="verb" aria-label="Μέθοδος"><option value="">Όλες οι μέθοδοι</option><option>POST</option><option>GET</option><option>PATCH</option><option>DELETE</option><option>PUT</option></select><select id="group" aria-label="Ενότητα"><option value="">Όλες οι ενότητες</option><option>Mobile</option><option>SPA</option><option>Utilities</option><option>api</option><option>asset-models</option><option>assets</option><option>attachments</option><option>auth</option><option>breakdowns</option><option>documentation</option><option>executions</option><option>kpis</option><option>lines</option><option>maintenance-reports</option><option>management-dashboard</option><option>preventive-attachments</option><option>preventive-package-assignments</option><option>preventive-package-visits</option><option>preventive-packages</option><option>preventives</option><option>r2-test</option><option>scheduled-maintenance</option><option>tasks</option><option>technicians</option></select><button onclick="resetSearch()">Reset</button></div><b id="count"></b>
+<p class="muted">Η τελευταία στήλη δείχνει τη συνθήκη καταχώρισης στο utilities.js χωρίς το πρόθεμα UTILITIES_. Χρειάζονται επίσης το γενικό ENABLED, έγκυρο reader και οι προβλεπόμενες άδειες. Η καταχώριση μιας διαδρομής δεν πιστοποιεί ότι είναι ενεργή στο Render.</p>
+<div class="wrap"><table class="routes"><thead><tr><th>Μέθοδος</th><th>Διαδρομή</th><th>Ομάδα</th><th>Αρχείο · γραμμή</th><th>Συνθήκη</th></tr></thead><tbody><tr><td><span class="pill ">POST</span></td><td><code>/attachments/:entityType/:entityId</code></td><td>attachments</td><td>index.js · 769</td><td>—</td></tr>
+<tr><td><span class="pill green">GET</span></td><td><code>/attachments/:attachmentId/open</code></td><td>attachments</td><td>index.js · 1938</td><td>—</td></tr>
+<tr><td><span class="pill green">GET</span></td><td><code>/preventive-attachments/:attachmentId/open</code></td><td>preventive-attachments</td><td>index.js · 2108</td><td>—</td></tr>
+<tr><td><span class="pill green">GET</span></td><td><code>/attachments/:entityType/:entityId</code></td><td>attachments</td><td>index.js · 2280</td><td>—</td></tr>
+<tr><td><span class="pill green">GET</span></td><td><code>/api</code></td><td>api</td><td>index.js · 2451</td><td>—</td></tr>
+<tr><td><span class="pill green">GET</span></td><td><code>/r2-test</code></td><td>r2-test</td><td>index.js · 2459</td><td>—</td></tr>
+<tr><td><span class="pill ">POST</span></td><td><code>/auth/login</code></td><td>auth</td><td>index.js · 2521</td><td>—</td></tr>
+<tr><td><span class="pill ">POST</span></td><td><code>/auth/login-v2</code></td><td>auth</td><td>index.js · 2640</td><td>—</td></tr>
+<tr><td><span class="pill ">POST</span></td><td><code>/auth/update-credentials</code></td><td>auth</td><td>index.js · 2915</td><td>—</td></tr>
+<tr><td><span class="pill green">GET</span></td><td><code>/technicians</code></td><td>technicians</td><td>index.js · 2949</td><td>—</td></tr>
+<tr><td><span class="pill ">POST</span></td><td><code>/technicians</code></td><td>technicians</td><td>index.js · 3021</td><td>—</td></tr>
+<tr><td><span class="pill ">PATCH</span></td><td><code>/technicians/:id</code></td><td>technicians</td><td>index.js · 3242</td><td>—</td></tr>
+<tr><td><span class="pill ">DELETE</span></td><td><code>/technicians/:id</code></td><td>technicians</td><td>index.js · 3404</td><td>—</td></tr>
+<tr><td><span class="pill green">GET</span></td><td><code>/lines</code></td><td>lines</td><td>index.js · 3447</td><td>—</td></tr>
+<tr><td><span class="pill ">POST</span></td><td><code>/breakdowns</code></td><td>breakdowns</td><td>index.js · 3494</td><td>—</td></tr>
+<tr><td><span class="pill ">POST</span></td><td><code>/breakdowns/historical</code></td><td>breakdowns</td><td>index.js · 4385</td><td>—</td></tr>
+<tr><td><span class="pill green">GET</span></td><td><code>/assets/:id/incidents</code></td><td>assets</td><td>index.js · 5259</td><td>—</td></tr>
+<tr><td><span class="pill green">GET</span></td><td><code>/breakdowns</code></td><td>breakdowns</td><td>index.js · 5325</td><td>—</td></tr>
+<tr><td><span class="pill green">GET</span></td><td><code>/breakdowns/:id</code></td><td>breakdowns</td><td>index.js · 5499</td><td>—</td></tr>
+<tr><td><span class="pill ">PATCH</span></td><td><code>/breakdowns/:id</code></td><td>breakdowns</td><td>index.js · 5714</td><td>—</td></tr>
+<tr><td><span class="pill ">PATCH</span></td><td><code>/breakdowns/:id/start</code></td><td>breakdowns</td><td>index.js · 6144</td><td>—</td></tr>
+<tr><td><span class="pill ">PATCH</span></td><td><code>/breakdowns/:id/reopen</code></td><td>breakdowns</td><td>index.js · 6275</td><td>—</td></tr>
+<tr><td><span class="pill ">PATCH</span></td><td><code>/breakdowns/:id/verified-downtime</code></td><td>breakdowns</td><td>index.js · 6477</td><td>—</td></tr>
+<tr><td><span class="pill ">PATCH</span></td><td><code>/breakdowns/:breakdownId/tasks/:taskId</code></td><td>breakdowns</td><td>index.js · 6688</td><td>—</td></tr>
+<tr><td><span class="pill ">DELETE</span></td><td><code>/breakdowns/:breakdownId/tasks/:taskId</code></td><td>breakdowns</td><td>index.js · 6990</td><td>—</td></tr>
+<tr><td><span class="pill ">PATCH</span></td><td><code>/breakdowns/:id/machine-state</code></td><td>breakdowns</td><td>index.js · 7205</td><td>—</td></tr>
+<tr><td><span class="pill green">GET</span></td><td><code>/breakdowns/:id/machine-state</code></td><td>breakdowns</td><td>index.js · 7560</td><td>—</td></tr>
+<tr><td><span class="pill ">PATCH</span></td><td><code>/breakdowns/:id/close</code></td><td>breakdowns</td><td>index.js · 7789</td><td>—</td></tr>
+<tr><td><span class="pill ">POST</span></td><td><code>/breakdowns/:id/tasks</code></td><td>breakdowns</td><td>index.js · 8174</td><td>—</td></tr>
+<tr><td><span class="pill ">POST</span></td><td><code>/breakdowns/:id/completed-task</code></td><td>breakdowns</td><td>index.js · 8414</td><td>—</td></tr>
+<tr><td><span class="pill green">GET</span></td><td><code>/breakdowns/:id/tasks</code></td><td>breakdowns</td><td>index.js · 8895</td><td>—</td></tr>
+<tr><td><span class="pill ">POST</span></td><td><code>/breakdowns/:id/link-existing-task</code></td><td>breakdowns</td><td>index.js · 9097</td><td>—</td></tr>
+<tr><td><span class="pill green">GET</span></td><td><code>/breakdowns/:id/assignable-tasks</code></td><td>breakdowns</td><td>index.js · 9474</td><td>—</td></tr>
+<tr><td><span class="pill ">POST</span></td><td><code>/breakdowns/:id/historical-restoration</code></td><td>breakdowns</td><td>index.js · 9719</td><td>—</td></tr>
+<tr><td><span class="pill ">DELETE</span></td><td><code>/breakdowns/:id</code></td><td>breakdowns</td><td>index.js · 10133</td><td>—</td></tr>
+<tr><td><span class="pill green">GET</span></td><td><code>/scheduled-maintenance</code></td><td>scheduled-maintenance</td><td>index.js · 10374</td><td>—</td></tr>
+<tr><td><span class="pill green">GET</span></td><td><code>/scheduled-maintenance/:id</code></td><td>scheduled-maintenance</td><td>index.js · 10456</td><td>—</td></tr>
+<tr><td><span class="pill ">POST</span></td><td><code>/scheduled-maintenance</code></td><td>scheduled-maintenance</td><td>index.js · 10576</td><td>—</td></tr>
+<tr><td><span class="pill ">POST</span></td><td><code>/scheduled-maintenance/from-set</code></td><td>scheduled-maintenance</td><td>index.js · 10809</td><td>—</td></tr>
+<tr><td><span class="pill green">GET</span></td><td><code>/scheduled-maintenance/:id/linkable-tasks</code></td><td>scheduled-maintenance</td><td>index.js · 11718</td><td>—</td></tr>
+<tr><td><span class="pill ">POST</span></td><td><code>/scheduled-maintenance/:id/link-existing-task</code></td><td>scheduled-maintenance</td><td>index.js · 11734</td><td>—</td></tr>
+<tr><td><span class="pill green">GET</span></td><td><code>/scheduled-maintenance/:id/edit-context</code></td><td>scheduled-maintenance</td><td>index.js · 11842</td><td>—</td></tr>
+<tr><td><span class="pill ">POST</span></td><td><code>/scheduled-maintenance/:id/edit-preview</code></td><td>scheduled-maintenance</td><td>index.js · 11881</td><td>—</td></tr>
+<tr><td><span class="pill ">PATCH</span></td><td><code>/scheduled-maintenance/:id/details</code></td><td>scheduled-maintenance</td><td>index.js · 11882</td><td>—</td></tr>
+<tr><td><span class="pill green">GET</span></td><td><code>/scheduled-maintenance/:id/tasks</code></td><td>scheduled-maintenance</td><td>index.js · 11884</td><td>—</td></tr>
+<tr><td><span class="pill ">POST</span></td><td><code>/scheduled-maintenance/:id/tasks</code></td><td>scheduled-maintenance</td><td>index.js · 12099</td><td>—</td></tr>
+<tr><td><span class="pill ">PATCH</span></td><td><code>/scheduled-maintenance/:id/start</code></td><td>scheduled-maintenance</td><td>index.js · 12361</td><td>—</td></tr>
+<tr><td><span class="pill ">PATCH</span></td><td><code>/scheduled-maintenance/:id/close</code></td><td>scheduled-maintenance</td><td>index.js · 12494</td><td>—</td></tr>
+<tr><td><span class="pill ">DELETE</span></td><td><code>/scheduled-maintenance/:id</code></td><td>scheduled-maintenance</td><td>index.js · 12800</td><td>—</td></tr>
+<tr><td><span class="pill ">POST</span></td><td><code>/scheduled-maintenance/:id/completed-task</code></td><td>scheduled-maintenance</td><td>index.js · 13060</td><td>—</td></tr>
+<tr><td><span class="pill ">DELETE</span></td><td><code>/scheduled-maintenance/:smId/tasks/:taskId</code></td><td>scheduled-maintenance</td><td>index.js · 13681</td><td>—</td></tr>
+<tr><td><span class="pill green">GET</span></td><td><code>/management-dashboard</code></td><td>management-dashboard</td><td>index.js · 13968</td><td>—</td></tr>
+<tr><td><span class="pill green">GET</span></td><td><code>/tasks</code></td><td>tasks</td><td>index.js · 16632</td><td>—</td></tr>
+<tr><td><span class="pill ">POST</span></td><td><code>/tasks</code></td><td>tasks</td><td>index.js · 16777</td><td>—</td></tr>
+<tr><td><span class="pill green">GET</span></td><td><code>/preventive-packages</code></td><td>preventive-packages</td><td>index.js · 17232</td><td>—</td></tr>
+<tr><td><span class="pill ">POST</span></td><td><code>/preventive-packages/:id/archive</code></td><td>preventive-packages</td><td>index.js · 17263</td><td>—</td></tr>
+<tr><td><span class="pill ">PATCH</span></td><td><code>/preventive-packages/:id</code></td><td>preventive-packages</td><td>index.js · 17290</td><td>—</td></tr>
+<tr><td><span class="pill ">POST</span></td><td><code>/preventive-packages</code></td><td>preventive-packages</td><td>index.js · 17506</td><td>—</td></tr>
+<tr><td><span class="pill ">POST</span></td><td><code>/preventive-packages/with-assignment</code></td><td>preventive-packages</td><td>index.js · 17510</td><td>—</td></tr>
+<tr><td><span class="pill ">POST</span></td><td><code>/preventive-package-assignments</code></td><td>preventive-package-assignments</td><td>index.js · 17517</td><td>—</td></tr>
+<tr><td><span class="pill green">GET</span></td><td><code>/preventive-package-assignments</code></td><td>preventive-package-assignments</td><td>index.js · 17604</td><td>—</td></tr>
+<tr><td><span class="pill ">POST</span></td><td><code>/preventive-packages/schedule</code></td><td>preventive-packages</td><td>index.js · 17643</td><td>—</td></tr>
+<tr><td><span class="pill green">GET</span></td><td><code>/preventive-package-visits/ready-to-close</code></td><td>preventive-package-visits</td><td>index.js · 17867</td><td>—</td></tr>
+<tr><td><span class="pill green">GET</span></td><td><code>/preventive-package-visits/:id/undo-preview</code></td><td>preventive-package-visits</td><td>index.js · 17980</td><td>—</td></tr>
+<tr><td><span class="pill ">POST</span></td><td><code>/preventive-package-visits/:id/undo-visit</code></td><td>preventive-package-visits</td><td>index.js · 17985</td><td>—</td></tr>
+<tr><td><span class="pill green">GET</span></td><td><code>/preventive-package-visits/:id</code></td><td>preventive-package-visits</td><td>index.js · 18012</td><td>—</td></tr>
+<tr><td><span class="pill ">POST</span></td><td><code>/preventives</code></td><td>preventives</td><td>index.js · 18090</td><td>—</td></tr>
+<tr><td><span class="pill ">PATCH</span></td><td><code>/preventives/apply-rule</code></td><td>preventives</td><td>index.js · 18431</td><td>—</td></tr>
+<tr><td><span class="pill ">POST</span></td><td><code>/preventives/delete-rule/preview</code></td><td>preventives</td><td>index.js · 18896</td><td>—</td></tr>
+<tr><td><span class="pill ">PATCH</span></td><td><code>/preventives/delete-rule</code></td><td>preventives</td><td>index.js · 19022</td><td>—</td></tr>
+<tr><td><span class="pill ">DELETE</span></td><td><code>/preventive-attachments/:attachmentId</code></td><td>preventive-attachments</td><td>index.js · 19179</td><td>—</td></tr>
+<tr><td><span class="pill ">POST</span></td><td><code>/preventive-attachments</code></td><td>preventive-attachments</td><td>index.js · 19422</td><td>—</td></tr>
+<tr><td><span class="pill green">GET</span></td><td><code>/preventive-attachments/task/:taskId</code></td><td>preventive-attachments</td><td>index.js · 20065</td><td>—</td></tr>
+<tr><td><span class="pill ">PATCH</span></td><td><code>/tasks/:id</code></td><td>tasks</td><td>index.js · 20365</td><td>—</td></tr>
+<tr><td><span class="pill ">POST</span></td><td><code>/tasks/bulk-done</code></td><td>tasks</td><td>index.js · 20840</td><td>—</td></tr>
+<tr><td><span class="pill ">DELETE</span></td><td><code>/tasks/:id</code></td><td>tasks</td><td>index.js · 21020</td><td>—</td></tr>
+<tr><td><span class="pill green">GET</span></td><td><code>/executions</code></td><td>executions</td><td>index.js · 21058</td><td>—</td></tr>
+<tr><td><span class="pill ">POST</span></td><td><code>/preventive-package-visits/:visitId/tasks/:taskId/undo</code></td><td>preventive-package-visits</td><td>index.js · 21284</td><td>—</td></tr>
+<tr><td><span class="pill ">POST</span></td><td><code>/executions/:id/undo</code></td><td>executions</td><td>index.js · 21355</td><td>—</td></tr>
+<tr><td><span class="pill ">PATCH</span></td><td><code>/tasks/:id/undo</code></td><td>tasks</td><td>index.js · 21567</td><td>—</td></tr>
+<tr><td><span class="pill ">PATCH</span></td><td><code>/executions/:id</code></td><td>executions</td><td>index.js · 21599</td><td>—</td></tr>
+<tr><td><span class="pill green">GET</span></td><td><code>/executions/count</code></td><td>executions</td><td>index.js · 21689</td><td>—</td></tr>
+<tr><td><span class="pill green">GET</span></td><td><code>/kpis/workload/next-7-days</code></td><td>kpis</td><td>index.js · 21706</td><td>—</td></tr>
+<tr><td><span class="pill green">GET</span></td><td><code>/kpis/workload/overdue</code></td><td>kpis</td><td>index.js · 21729</td><td>—</td></tr>
+<tr><td><span class="pill green">GET</span></td><td><code>/kpis/planning-mix</code></td><td>kpis</td><td>index.js · 21751</td><td>—</td></tr>
+<tr><td><span class="pill green">GET</span></td><td><code>/kpis/overdue/top-assets</code></td><td>kpis</td><td>index.js · 21774</td><td>—</td></tr>
+<tr><td><span class="pill green">GET</span></td><td><code>/kpis/workload-mix</code></td><td>kpis</td><td>index.js · 21818</td><td>—</td></tr>
+<tr><td><span class="pill green">GET</span></td><td><code>/kpis/breakdowns/summary</code></td><td>kpis</td><td>index.js · 21963</td><td>—</td></tr>
+<tr><td><span class="pill green">GET</span></td><td><code>/kpis/execution-mix</code></td><td>kpis</td><td>index.js · 22180</td><td>—</td></tr>
+<tr><td><span class="pill green">GET</span></td><td><code>/kpis/breakdowns/report-summary</code></td><td>kpis</td><td>index.js · 22315</td><td>—</td></tr>
+<tr><td><span class="pill green">GET</span></td><td><code>/kpis/breakdowns/report-by-line</code></td><td>kpis</td><td>index.js · 22713</td><td>—</td></tr>
+<tr><td><span class="pill ">PUT</span></td><td><code>/tasks/:id</code></td><td>tasks</td><td>index.js · 22984</td><td>—</td></tr>
+<tr><td><span class="pill green">GET</span></td><td><code>/assets</code></td><td>assets</td><td>index.js · 23046</td><td>—</td></tr>
+<tr><td><span class="pill ">POST</span></td><td><code>/assets</code></td><td>assets</td><td>index.js · 23077</td><td>—</td></tr>
+<tr><td><span class="pill green">GET</span></td><td><code>/assets/:id/photo</code></td><td>assets</td><td>index.js · 23227</td><td>—</td></tr>
+<tr><td><span class="pill ">DELETE</span></td><td><code>/assets/:id</code></td><td>assets</td><td>index.js · 23494</td><td>—</td></tr>
+<tr><td><span class="pill ">PATCH</span></td><td><code>/assets/:id/deactivate</code></td><td>assets</td><td>index.js · 23508</td><td>—</td></tr>
+<tr><td><span class="pill ">PATCH</span></td><td><code>/assets/:id</code></td><td>assets</td><td>index.js · 23535</td><td>—</td></tr>
+<tr><td><span class="pill green">GET</span></td><td><code>/asset-models</code></td><td>asset-models</td><td>index.js · 23581</td><td>—</td></tr>
+<tr><td><span class="pill ">POST</span></td><td><code>/assets/:id/idle</code></td><td>assets</td><td>index.js · 23604</td><td>—</td></tr>
+<tr><td><span class="pill ">POST</span></td><td><code>/assets/:id/resume</code></td><td>assets</td><td>index.js · 23624</td><td>—</td></tr>
+<tr><td><span class="pill ">POST</span></td><td><code>/assets/idle-all</code></td><td>assets</td><td>index.js · 23814</td><td>—</td></tr>
+<tr><td><span class="pill ">POST</span></td><td><code>/assets/resume-all</code></td><td>assets</td><td>index.js · 23882</td><td>—</td></tr>
+<tr><td><span class="pill green">GET</span></td><td><code>/assets/:id/locations</code></td><td>assets</td><td>index.js · 24191</td><td>—</td></tr>
+<tr><td><span class="pill ">POST</span></td><td><code>/maintenance-reports</code></td><td>maintenance-reports</td><td>index.js · 24309</td><td>—</td></tr>
+<tr><td><span class="pill green">GET</span></td><td><code>/maintenance-reports</code></td><td>maintenance-reports</td><td>index.js · 24692</td><td>—</td></tr>
+<tr><td><span class="pill green">GET</span></td><td><code>/maintenance-reports/assets</code></td><td>maintenance-reports</td><td>index.js · 24823</td><td>—</td></tr>
+<tr><td><span class="pill green">GET</span></td><td><code>/maintenance-reports/my</code></td><td>maintenance-reports</td><td>index.js · 24929</td><td>—</td></tr>
+<tr><td><span class="pill ">PATCH</span></td><td><code>/maintenance-reports/:id/foreman-fields</code></td><td>maintenance-reports</td><td>index.js · 25075</td><td>—</td></tr>
+<tr><td><span class="pill green">GET</span></td><td><code>/maintenance-reports/new-count</code></td><td>maintenance-reports</td><td>index.js · 25146</td><td>—</td></tr>
+<tr><td><span class="pill green">GET</span></td><td><code>/maintenance-reports/:id</code></td><td>maintenance-reports</td><td>index.js · 25218</td><td>—</td></tr>
+<tr><td><span class="pill ">PATCH</span></td><td><code>/maintenance-reports/:id/start-review</code></td><td>maintenance-reports</td><td>index.js · 25537</td><td>—</td></tr>
+<tr><td><span class="pill ">PATCH</span></td><td><code>/maintenance-reports/:id/comment</code></td><td>maintenance-reports</td><td>index.js · 25908</td><td>—</td></tr>
+<tr><td><span class="pill ">PATCH</span></td><td><code>/maintenance-reports/:id/close-no-action</code></td><td>maintenance-reports</td><td>index.js · 26195</td><td>—</td></tr>
+<tr><td><span class="pill ">PATCH</span></td><td><code>/maintenance-reports/:id/convert-to-breakdown</code></td><td>maintenance-reports</td><td>index.js · 26482</td><td>—</td></tr>
+<tr><td><span class="pill green">GET</span></td><td><code>/maintenance-reports/:id/linkable-tasks</code></td><td>maintenance-reports</td><td>index.js · 26968</td><td>—</td></tr>
+<tr><td><span class="pill green">GET</span></td><td><code>/maintenance-reports/:id/linkable-incidents</code></td><td>maintenance-reports</td><td>index.js · 27005</td><td>—</td></tr>
+<tr><td><span class="pill ">PATCH</span></td><td><code>/maintenance-reports/:id/link-existing-incident</code></td><td>maintenance-reports</td><td>index.js · 27029</td><td>—</td></tr>
+<tr><td><span class="pill green">GET</span></td><td><code>/maintenance-reports/:id/linked-task</code></td><td>maintenance-reports</td><td>index.js · 27075</td><td>—</td></tr>
+<tr><td><span class="pill ">PATCH</span></td><td><code>/maintenance-reports/:id/link-existing-task</code></td><td>maintenance-reports</td><td>index.js · 27104</td><td>—</td></tr>
+<tr><td><span class="pill ">PATCH</span></td><td><code>/maintenance-reports/:id/convert-to-planned-task</code></td><td>maintenance-reports</td><td>index.js · 27165</td><td>—</td></tr>
+<tr><td><span class="pill ">POST</span></td><td><code>/documentation/upload</code></td><td>documentation</td><td>index.js · 27714</td><td>—</td></tr>
+<tr><td><span class="pill green">GET</span></td><td><code>/documentation/masterplan</code></td><td>documentation</td><td>index.js · 27724</td><td>—</td></tr>
+<tr><td><span class="pill green">GET</span></td><td><code>/api/tasks/:id/print</code></td><td>api</td><td>index.js · 27742</td><td>—</td></tr>
+<tr><td><span class="pill green">GET</span></td><td><code>/api/executions/:id/print</code></td><td>api</td><td>index.js · 27873</td><td>—</td></tr>
+<tr><td><span class="pill green">GET</span></td><td><code>/kpis/mttr</code></td><td>kpis</td><td>index.js · 28002</td><td>—</td></tr>
+<tr><td><span class="pill ">POST</span></td><td><code>/mobile-pilot-api/login</code></td><td>Mobile</td><td>index.js · 28102</td><td>—</td></tr>
+<tr><td><span class="pill ">POST</span></td><td><code>/mobile-pilot-api/activate</code></td><td>Mobile</td><td>index.js · 28116</td><td>—</td></tr>
+<tr><td><span class="pill ">POST</span></td><td><code>/mobile-pilot-api/logout</code></td><td>Mobile</td><td>index.js · 28135</td><td>—</td></tr>
+<tr><td><span class="pill green">GET</span></td><td><code>/mobile-pilot-api/access</code></td><td>Mobile</td><td>index.js · 28145</td><td>—</td></tr>
+<tr><td><span class="pill ">POST</span></td><td><code>/mobile-pilot-api/access/invitations</code></td><td>Mobile</td><td>index.js · 28154</td><td>—</td></tr>
+<tr><td><span class="pill ">DELETE</span></td><td><code>/mobile-pilot-api/access/devices/:id</code></td><td>Mobile</td><td>index.js · 28168</td><td>—</td></tr>
+<tr><td><span class="pill green">GET</span></td><td><code>/mobile-pilot-api/bootstrap</code></td><td>Mobile</td><td>index.js · 28175</td><td>—</td></tr>
+<tr><td><span class="pill green">GET</span></td><td><code>/mobile-pilot-api/incidents</code></td><td>Mobile</td><td>index.js · 28196</td><td>—</td></tr>
+<tr><td><span class="pill ">POST</span></td><td><code>/mobile-pilot-api/incidents</code></td><td>Mobile</td><td>index.js · 28238</td><td>—</td></tr>
+<tr><td><span class="pill ">POST</span></td><td><code>/mobile-pilot-api/incidents/:id/start-work</code></td><td>Mobile</td><td>index.js · 28283</td><td>—</td></tr>
+<tr><td><span class="pill ">PATCH</span></td><td><code>/mobile-pilot-api/work/:id/notes</code></td><td>Mobile</td><td>index.js · 28291</td><td>—</td></tr>
+<tr><td><span class="pill ">POST</span></td><td><code>/mobile-pilot-api/work/:id/complete</code></td><td>Mobile</td><td>index.js · 28296</td><td>—</td></tr>
+<tr><td><span class="pill ">POST</span></td><td><code>/mobile-pilot-api/incidents/:id/restore</code></td><td>Mobile</td><td>index.js · 28326</td><td>—</td></tr>
+<tr><td><span class="pill green">GET</span></td><td><code>/mobile-pilot-api/existing-tasks</code></td><td>Mobile</td><td>index.js · 28362</td><td>—</td></tr>
+<tr><td><span class="pill green">GET</span></td><td><code>/mobile-pilot-api/existing-tasks/:id</code></td><td>Mobile</td><td>index.js · 28385</td><td>—</td></tr>
+<tr><td><span class="pill ">POST</span></td><td><code>/mobile-pilot-api/existing-tasks/:id/complete</code></td><td>Mobile</td><td>index.js · 28392</td><td>—</td></tr>
+<tr><td><span class="pill ">POST</span></td><td><code>/mobile-pilot-api/existing-tasks/:id/start</code></td><td>Mobile</td><td>index.js · 28404</td><td>—</td></tr>
+<tr><td><span class="pill ">PATCH</span></td><td><code>/mobile-pilot-api/existing-work/:id/notes</code></td><td>Mobile</td><td>index.js · 28424</td><td>—</td></tr>
+<tr><td><span class="pill ">POST</span></td><td><code>/mobile-pilot-api/existing-work/:id/complete</code></td><td>Mobile</td><td>index.js · 28430</td><td>—</td></tr>
+<tr><td><span class="pill ">POST</span></td><td><code>/mobile-pilot-api/existing-work/:id/dismiss</code></td><td>Mobile</td><td>index.js · 28445</td><td>—</td></tr>
+<tr><td><span class="pill ">POST</span></td><td><code>/mobile-pilot-api/existing-tasks/:id/photos</code></td><td>Mobile</td><td>index.js · 28458</td><td>—</td></tr>
+<tr><td><span class="pill green">GET</span></td><td><code>/mobile-pilot-api/incidents/:id/photos</code></td><td>Mobile</td><td>index.js · 28470</td><td>—</td></tr>
+<tr><td><span class="pill ">POST</span></td><td><code>/mobile-pilot-api/incidents/:id/photos</code></td><td>Mobile</td><td>index.js · 28474</td><td>—</td></tr>
+<tr><td><span class="pill green">GET</span></td><td><code>/mobile-pilot.html</code></td><td>Mobile</td><td>index.js · 28483</td><td>—</td></tr>
+<tr><td><span class="pill green">GET</span></td><td><code>*</code></td><td>SPA</td><td>index.js · 28493</td><td>—</td></tr>
+<tr><td><span class="pill green">GET</span></td><td><code>/api/utilities/dashboard</code></td><td>Utilities</td><td>utilities.js · 137</td><td>DASHBOARD_PREVIEW</td></tr>
+<tr><td><span class="pill green">GET</span></td><td><code>/api/utilities/workspace</code></td><td>Utilities</td><td>utilities.js · 138</td><td>UNIFIED_TASKS</td></tr>
+<tr><td><span class="pill green">GET</span></td><td><code>/api/utilities/systems/:code/assets/:asset/equipment-history</code></td><td>Utilities</td><td>utilities.js · 143</td><td>EQUIPMENT_HISTORY</td></tr>
+<tr><td><span class="pill green">GET</span></td><td><code>/api/utilities/systems/:code/assets/:asset/breakdowns</code></td><td>Utilities</td><td>utilities.js · 145</td><td>BREAKDOWNS_ENABLED</td></tr>
+<tr><td><span class="pill ">POST</span></td><td><code>/api/utilities/systems/:code/assets/:asset/breakdowns</code></td><td>Utilities</td><td>utilities.js · 146</td><td>BREAKDOWNS_ENABLED</td></tr>
+<tr><td><span class="pill green">GET</span></td><td><code>/api/utilities/systems/:code/assets/:asset/preventive</code></td><td>Utilities</td><td>utilities.js · 149</td><td>PREVENTIVE_ENABLED</td></tr>
+<tr><td><span class="pill ">POST</span></td><td><code>/api/utilities/systems/:code/assets/:asset/preventive</code></td><td>Utilities</td><td>utilities.js · 150</td><td>PREVENTIVE_ENABLED</td></tr>
+<tr><td><span class="pill green">GET</span></td><td><code>/api/utilities/systems/:code/assets/:asset/planned</code></td><td>Utilities</td><td>utilities.js · 153</td><td>PLANNED_ENABLED</td></tr>
+<tr><td><span class="pill ">POST</span></td><td><code>/api/utilities/systems/:code/assets/:asset/planned</code></td><td>Utilities</td><td>utilities.js · 154</td><td>PLANNED_ENABLED</td></tr>
+<tr><td><span class="pill green">GET</span></td><td><code>/api/utilities/systems</code></td><td>Utilities</td><td>utilities.js · 157</td><td>DATABASE_URL</td></tr>
+<tr><td><span class="pill green">GET</span></td><td><code>/api/utilities/systems/:code/assets</code></td><td>Utilities</td><td>utilities.js · 157</td><td>DATABASE_URL</td></tr>
+<tr><td><span class="pill green">GET</span></td><td><code>/api/utilities/systems/:code/assets/:asset/profile</code></td><td>Utilities</td><td>utilities.js · 160</td><td>PROFILES_ENABLED</td></tr>
+<tr><td><span class="pill ">PATCH</span></td><td><code>/api/utilities/systems/:code/assets/:asset/profile</code></td><td>Utilities</td><td>utilities.js · 161</td><td>PROFILES_ENABLED</td></tr>
+<tr><td><span class="pill ">POST</span></td><td><code>/api/utilities/systems</code></td><td>Utilities</td><td>utilities.js · 164</td><td>SYSTEM_WRITES</td></tr>
+<tr><td><span class="pill ">PATCH</span></td><td><code>/api/utilities/systems/:code</code></td><td>Utilities</td><td>utilities.js · 165</td><td>SYSTEM_WRITES</td></tr>
+<tr><td><span class="pill ">POST</span></td><td><code>/api/utilities/systems/:code/mapping</code></td><td>Utilities</td><td>utilities.js · 166</td><td>MAPPING_ENABLED</td></tr>
+<tr><td><span class="pill ">DELETE</span></td><td><code>/api/utilities/session</code></td><td>Utilities</td><td>utilities.js · 483</td><td>DATABASE_URL</td></tr></tbody></table></div></section>
+<section id="files"><h4>07 · Εξαρτήσεις</h4><h2>Αρχεία που συνθέτουν την εφαρμογή</h2>
+<p>Στο backend καταγράφονται οι άμεσες εισαγωγές των modules. Στο frontend η σειρά ακολουθεί την πρώτη αναφορά στα HTML. Τα κλασικά scripts μοιράζονται συναρτήσεις μέσω του window και του state. Η σειρά φόρτωσης έχει σημασία.</p>
+<div class="grid"><div class="box"><strong>Dashboard</strong>workspaceRefresh → renderAssetDashboard → refreshUnifiedDashboard → dashboard.js. Ο μηχανισμός προτεραιότητας παραμένει στο assetDashboard.js.</div><div class="box"><strong>Tasks / History</strong>utilities.js του browser → unifiedTasks → workspace.js. Η εγγραφή Done περνά από το αντίστοιχο endpoint και από έλεγχο ανάθεσης.</div><div class="box"><strong>Ανανέωση</strong>Ορατή οθόνη σε πρώτο πλάνο. Management, Dashboard, Tasks, Incidents 90s. Assets και Asset View 120s. Reports 60s.</div></div>
+<div class="wrap"><table class=""><thead><tr><th>Αρχείο</th><th>Γραμμές</th><th>Imports ή σελίδα φόρτωσης</th></tr></thead><tbody><tr><td>backend/index.js</td><td>28498</td><td>express, cors, dotenv, ./db.js, ./infrastructure/workspace.js, ./infrastructure/utilities.js, path, multer, fs, crypto, node:async_hooks, @aws-sdk/client-s3, @aws-sdk/s3-request-presigner</td></tr>
+<tr><td>backend/db.js</td><td>12</td><td>pg, dotenv</td></tr>
+<tr><td>backend/infrastructure/breakdowns.js</td><td>91</td><td>./mapping.js</td></tr>
+<tr><td>backend/infrastructure/dashboard.js</td><td>39</td><td>Δεν βρέθηκε import</td></tr>
+<tr><td>backend/infrastructure/equipmentHistory.js</td><td>86</td><td>Δεν βρέθηκε import</td></tr>
+<tr><td>backend/infrastructure/mapping.js</td><td>56</td><td>Δεν βρέθηκε import</td></tr>
+<tr><td>backend/infrastructure/planned.js</td><td>66</td><td>./mapping.js</td></tr>
+<tr><td>backend/infrastructure/preventive.js</td><td>116</td><td>./planned.js, ./mapping.js</td></tr>
+<tr><td>backend/infrastructure/profiles.js</td><td>27</td><td>./mapping.js</td></tr>
+<tr><td>backend/infrastructure/systemPP.js</td><td>44</td><td>node:crypto, @aws-sdk/client-s3</td></tr>
+<tr><td>backend/infrastructure/utilities.js</td><td>519</td><td>./systemPP.js, ./dashboard.js, ./workspace.js, ./breakdowns.js, node:crypto, ./utilitySessions.js, ./equipmentHistory.js, ./preventive.js, ./planned.js, ./profiles.js, ./mapping.js, pg</td></tr>
+<tr><td>backend/infrastructure/utilitySessions.js</td><td>71</td><td>node:crypto</td></tr>
+<tr><td>backend/infrastructure/workspace.js</td><td>112</td><td>Δεν βρέθηκε import</td></tr>
+<tr><td>frontend/js/core/state.js</td><td>62</td><td>index_v2.html</td></tr>
+<tr><td>frontend/js/core/dataRefresh.js</td><td>55</td><td>Και τα δύο HTML</td></tr>
+<tr><td>frontend/js/core/utils.js</td><td>882</td><td>index_v2.html</td></tr>
+<tr><td>frontend/js/formatters.js</td><td>34</td><td>index_v2.html</td></tr>
+<tr><td>frontend/js/features/utilityExecution.js</td><td>39</td><td>index_v2.html</td></tr>
+<tr><td>frontend/js/features/utilityPlanned.js</td><td>170</td><td>index_v2.html</td></tr>
+<tr><td>frontend/js/features/utilityPreventive.js</td><td>367</td><td>index_v2.html</td></tr>
+<tr><td>frontend/js/features/utilityBreakdowns.js</td><td>314</td><td>index_v2.html</td></tr>
+<tr><td>frontend/js/features/utilityProfile.js</td><td>372</td><td>index_v2.html</td></tr>
+<tr><td>frontend/js/features/utilityLocations.js</td><td>175</td><td>index_v2.html</td></tr>
+<tr><td>frontend/js/features/utilityMapping.js</td><td>322</td><td>index_v2.html</td></tr>
+<tr><td>frontend/js/features/unifiedTasks.js</td><td>783</td><td>index_v2.html</td></tr>
+<tr><td>frontend/js/features/unifiedDashboard.js</td><td>293</td><td>index_v2.html</td></tr>
+<tr><td>frontend/js/features/utilities.js</td><td>674</td><td>index_v2.html</td></tr>
+<tr><td>frontend/js/features/auth.js</td><td>1241</td><td>index_v2.html</td></tr>
+<tr><td>frontend/js/uiTheme.js</td><td>336</td><td>index_v2.html</td></tr>
+<tr><td>frontend/js/features/analytics.js</td><td>278</td><td>index_v2.html</td></tr>
+<tr><td>frontend/js/features/printPreventiveLibrary.js</td><td>440</td><td>index_v2.html</td></tr>
+<tr><td>frontend/js/features/technicians.js</td><td>705</td><td>index_v2.html</td></tr>
+<tr><td>frontend/js/features/reports.js</td><td>7845</td><td>index_v2.html</td></tr>
+<tr><td>frontend/js/features/printWorkOrder.js</td><td>567</td><td>index_v2.html</td></tr>
+<tr><td>frontend/js/features/assets.js</td><td>2454</td><td>index_v2.html</td></tr>
+<tr><td>frontend/js/features/assetView.js</td><td>5010</td><td>index_v2.html</td></tr>
+<tr><td>frontend/js/features/assetDashboard.js</td><td>1149</td><td>index_v2.html</td></tr>
+<tr><td>frontend/js/features/dailyBrief.js</td><td>1994</td><td>index_v2.html</td></tr>
+<tr><td>frontend/js/features/preventiveLibrary.js</td><td>4543</td><td>index_v2.html</td></tr>
+<tr><td>frontend/js/features/preventivePackages.js</td><td>728</td><td>index_v2.html</td></tr>
+<tr><td>frontend/js/features/breakdowns.js</td><td>17491</td><td>index_v2.html</td></tr>
+<tr><td>frontend/js/features/maintSchedule.js</td><td>15024</td><td>index_v2.html</td></tr>
+<tr><td>frontend/js/features/tasks.js</td><td>4429</td><td>index_v2.html</td></tr>
+<tr><td>frontend/js/features/dailyReport.js</td><td>5486</td><td>index_v2.html</td></tr>
+<tr><td>frontend/app.js</td><td>6197</td><td>index_v2.html</td></tr>
+<tr><td>frontend/js/features/auditReportView.js</td><td>158</td><td>index_v2.html</td></tr>
+<tr><td>frontend/js/features/printHistory.js</td><td>137</td><td>index_v2.html</td></tr>
+<tr><td>frontend/js/features/printPreventivePackageVisit.js</td><td>193</td><td>index_v2.html</td></tr>
+<tr><td>frontend/js/features/managementDash.js</td><td>3943</td><td>index_v2.html</td></tr>
+<tr><td>frontend/js/features/maintenanceReports.js</td><td>9991</td><td>index_v2.html</td></tr>
+<tr><td>frontend/js/workspaceRefresh.js</td><td>180</td><td>index_v2.html</td></tr>
+<tr><td>frontend/js/workspaceNavigation.js</td><td>232</td><td>index_v2.html</td></tr>
+<tr><td>frontend/js/vendor/qrcode.js</td><td>609</td><td>mobile-pilot.html</td></tr>
+<tr><td>frontend/js/features/mobilePilot.js</td><td>1393</td><td>mobile-pilot.html</td></tr></tbody></table></div>
+<p class="muted">Μέτρηση με αφαίρεση κενών γραμμών μόνο στο τέλος. Η καταμέτρηση περιλαμβάνει σχόλια και εσωτερικές κενές γραμμές. Δεν αποτελεί μέτρηση επιβάρυνσης του server.</p></section>
+<section id="tests"><h4>08 · Έλεγχοι</h4><h2>Τι επαληθεύτηκε τοπικά</h2><div class="wrap"><table class=""><thead><tr><th>Αποτέλεσμα</th><th>Δοκιμή</th><th>Πεδίο</th></tr></thead><tbody><tr><td>PASS</td><td>tests/dataRefresh.test.cjs</td><td>3 έλεγχοι για ανανέωση, απομόνωση και επαναφορά.</td></tr>
+<tr><td>PASS</td><td>tests/navigation.test.cjs</td><td>Chrome, ρόλοι, θέματα, μενού και mobile.</td></tr>
+<tr><td>PASS</td><td>dashboard-browser.cjs</td><td>Ενιαίο Dashboard, φίλτρα, PP, ετικέτες, σύνδεσμοι, αστοχία Utilities.</td></tr>
+<tr><td>PASS</td><td>api.cjs</td><td>Έλεγχοι API με δοκιμαστικές συνδέσεις, ρόλους και δικαιώματα.</td></tr>
+<tr><td>PASS</td><td>pgadmin.cjs</td><td>Τοπική δοκιμαστική βάση και Chrome. Migrations, επαναφορά, αναθέσεις, προστασία Done, History, AIR και System PP.</td></tr>
+<tr><td>Εκκρεμεί</td><td>Render / pgAdmin</td><td>Έλεγχος ενεργών ρυθμίσεων και καταλόγου βάσης, επαναφορά σε αντίγραφο, πραγματικοί χρόνοι και πλήρης δοκιμή ανά ρόλο.</td></tr></tbody></table></div>
+<h3>Σειρά εργασιών</h3><ol><li>Αποτύπωση ENV χωρίς μυστικά και επιβεβαίωση ανάκτησης βάσης και αρχείων. Παράλληλα αξιολόγηση της διαχείρισης κωδικών.</li><li>8.0 · Απλοποίηση σε δύο εκδόσεις, με το παλιό ENV διαθέσιμο για επαναφορά.</li><li>8.1 · Εξαγωγή μικρών read-only routes αφού συμφωνηθούν έλεγχοι εξουσιοδότησης. Μετράμε πρώτα τις καθυστερήσεις και αποφεύγουμε αλλαγή συμβολαίων.</li><li>Πριν από Facilities επανέλεγχος δικαιωμάτων, χρόνων απόκρισης, κοινού scoring και κάλυψης του προγράμματος συντήρησης.</li></ol></section>
+<footer>ASTIR CMMS · 7.9 &nbsp; / &nbsp; Εσωτερική τεχνική αναφορά · 3177c33 · Η σελίδα λειτουργεί offline. Στην εκτύπωση αποτυπώνονται τα επιλεγμένα φίλτρα και το σενάριο.</footer></main>
+<script>
+const flags=[...document.querySelectorAll('.flag')],results=document.querySelectorAll('.result'),parents=[[],[0],[1],[1,4],[1],[3],[5],[6],[7],[7],[8],[10],[10,9],[8,10,9],[13],[13],[14],[14],[13,12,11]];
+function update(){
+ const on=[];
+ function enabled(i){return on[i]??(on[i]=flags[i].checked&&parents[i].every(enabled))}
+ flags.forEach((f,i)=>{const ok=enabled(i);results[i].textContent=ok?'Ενεργό':!f.checked?'Εκτός':'Εξάρτηση';f.closest('tr').classList.toggle('off',!ok)});
+ const s=document.getElementById('summary');
+ s.textContent=['Tasks '+(on[13]?'✓':'—'),'Dashboard '+(on[18]?'✓':'—'),'Planner / Tech '+(on[14]?'✓':'—'),'Planner writes '+(on[16]?'✓':'—'),'Tech Done '+(on[17]?'✓':'—'),'Επηρεάζονται '+on.filter(x=>!x).length+' από 19'].join('   ·   ');
+ s.classList.toggle('warn',on.some(x=>!x))
+}
+function simulate(i){flags.forEach((f,j)=>f.checked=i!==j);update()}
+flags.forEach(f=>f.onchange=update);update();
+const rows=[...document.querySelectorAll('.routes tbody tr')],fields=['query','verb','group'].map(id=>document.getElementById(id));
+function search(){const [q,v,g]=fields.map(e=>e.value.trim());let count=0;rows.forEach(r=>{r.hidden=!!((g&&r.cells[2].textContent!==g)||(v&&r.cells[0].textContent!==v)||!r.textContent.toLowerCase().includes(q.toLowerCase()));if(!r.hidden)count++});document.getElementById('count').textContent=count+' / '+rows.length+' διαδρομές'}
+function resetSearch(){fields.forEach(e=>e.value='');search()}
+fields.forEach(e=>e.oninput=search);search()
+</script></html>

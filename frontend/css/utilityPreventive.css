@@ -65,3 +65,20 @@ body[data-workspace-theme="modern"] #utility-panel .pm-work .pm-late{background:
  #utility-panel .pm-switch button{padding:7px}
  #utility-panel .pm-tools{gap:6px}
 }
+
+dialog.pp-bulk{width:min(640px,94vw);max-height:90dvh;padding:0;border:1px solid #587698;border-radius:16px;background:#17283b;color:#eff6ff;overflow:auto}
+body[data-workspace-theme="modern"] dialog.pp-bulk{background:white;color:#112c49;border-color:#c3d7ef}
+dialog.pp-bulk::backdrop{background:#07192e99}
+.pp-bulk form{display:grid;gap:14px;padding:22px;text-align:left;font:14px/1.45 "Segoe UI",sans-serif}
+.pp-bulk h3,.pp-bulk label,.pp-bulk small{display:block;color:inherit;margin:0;text-transform:none;letter-spacing:normal}
+.pp-bulk small{opacity:.83;font-size:13px}
+.pp-bulk button,.pp-bulk input,.pp-bulk select{margin:0;padding:9px;border:1px solid #a7bfdb;border-radius:8px;min-width:0;height:auto;color:#123963;background:#f5f9ff}
+.pp-bulk select{display:block;width:100%;margin-top:5px}
+.pp-bulk button{cursor:pointer;width:fit-content;font-weight:600}
+.pp-bulk button[type=submit]{background:#08775e;color:white}
+.pp-bulk button:disabled,.pp-bulk input:disabled{opacity:.55}
+.pp-bulk-list>div{display:grid;grid-template-columns:1fr 78px auto;gap:6px;align-items:center;padding:11px 0;border-bottom:1px solid #89a6c34d}
+.pp-bulk-list label{cursor:pointer;overflow-wrap:anywhere}
+.pp-bulk-list input[type=checkbox]{width:17px;height:17px;vertical-align:middle;margin-right:8px;accent-color:#1662db}
+.pp-bulk footer{display:flex;justify-content:flex-end;gap:12px}
+.pp-bulk [role=alert]:empty{display:none}
