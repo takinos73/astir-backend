@@ -206,6 +206,22 @@
       button(foot,"Print / PDF",()=>window.print());button(foot,"Close",()=>d.close());
       d.showModal();d.scrollTop=0;
     }
+    function indicators(card,r){
+      const info=put(card,"div","","ud-indicators");
+      function line(icon,label,value,cls){
+        const row=put(info,"div","",cls);
+        put(row,"span",icon).setAttribute("aria-hidden","true");
+        row.append(label+": ");
+        put(row,"b",value);
+      }
+      for(const [key,icon,label] of [["safety","🛡","Safety"],["quality","◆","Quality"]]){
+        const overdue=r[key+"Overdue"],soon=r[key+"DueSoon"];
+        if(overdue||soon)line(icon,label,join(overdue&&overdue+" overdue",soon&&soon+" due soon"),"ud-"+key);
+      }
+      line("🧩","Manual load (30d)",r.manualPlanned30d);
+      const days=r.lastBreakdownDays;
+      line("⚡","Last breakdown",days==null?"—":days===0?"Today":days===1?"1 day ago":days+" days ago");
+    }
     function render(p=0){
       const query=q.value.trim().toLowerCase();
       const all=scoped().filter(r=>(!group.value||group.value===r.group)&&(place.hidden||!place.value||r.place===place.value)&&
@@ -232,9 +248,10 @@
         put(card,"small",join(r.group,r.id,r.sn));
         put(card,"div",r.jobs[0]?.title||"—");
         const stats=put(card,"div","","ud-stats");
-        for(const [label,n] of [["Overdue",r.overdue],["Due ≤ 7d",r.dueSoon],["MTTR",r.avgMTTR==null?"—":r.avgMTTR+" min"]])
+        for(const [label,n] of [["Overdue",r.overdue],["Due ≤ 7d",r.dueSoon],["⏱ MTTR",r.avgMTTR==null?"—":r.avgMTTR+" min"]])
           put(put(stats,"div",label),"b",n);
-        if(!compact.checked)put(card,"small",join(r.place,"Αποκατάσταση · "+(r.lastBreakdownDays==null?"—":r.lastBreakdownDays+"d")));
+        indicators(card,r);
+        if(!compact.checked)put(card,"small",join(r.place,r.jobs[0]?.ref));
         const foot=put(card,"div","","ud-bar");
         put(foot,"strong","Score "+r.score);
         button(foot,"ⓘ Why this score?",()=>explain(r),"ud-why").setAttribute("aria-label","Why this score? "+r.name);

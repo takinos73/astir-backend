@@ -70,6 +70,10 @@ body[data-workspace-theme="modern"] #tab-dashboard :is(.ud,.ud-detail){
 #tab-dashboard .ud article .Utilities{color:var(--ok)}
 #tab-dashboard .ud-stats{margin-top:auto;display:grid;grid-template-columns:repeat(3,1fr);background:var(--base);border-radius:8px;padding:9px;color:var(--dim);font-size:12px}
 #tab-dashboard .ud-stats b{display:block;color:var(--ink);font-size:17px}
+#tab-dashboard .ud-indicators{display:grid;gap:4px;color:var(--dim);font-size:13px}
+#tab-dashboard .ud-indicators span{display:inline-block;width:20px;text-align:center;margin-right:4px}
+#tab-dashboard .ud-indicators .ud-safety{color:var(--bad)}
+#tab-dashboard .ud-indicators .ud-quality{color:var(--brand)}
 #tab-dashboard .ud article button.ud-why{background:transparent;border:0;box-shadow:none;padding:5px 3px;color:var(--dim);font-size:12px;min-height:32px}
 #tab-dashboard .ud article button.ud-why:is(:hover,:focus-visible){color:var(--brand);text-decoration:underline;text-underline-offset:3px}
 #tab-dashboard .ud-detail{width:min(560px,94vw);max-height:88dvh;overflow:auto}

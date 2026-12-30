@@ -40,6 +40,9 @@ const read=file=>fs.readFileSync(path.join(__dirname,"../../../frontend",file),"
    await page.waitForSelector(".ud-why",{visible:true});
    const titles=()=>page.$$eval(".ud-cards strong",nodes=>nodes.map(n=>n.textContent));
    assert.deepEqual((await titles()).slice(0,2),["Score 58","Score 29"]);
+   assert.match(await page.$eval(".critical .ud-safety",n=>n.textContent),/Safety: 1 overdue/);
+   assert.match(await page.$eval(".watch .ud-indicators",n=>n.textContent),/Safety: 1 due soon.*Manual load \(30d\): 0.*Last breakdown: —/);
+   assert.equal(await page.$(".stable .ud-quality"),null);
    assert.equal((await titles()).length,12);
    await page.click(".ud-cards .critical .ud-target");
    assert.deepEqual(await page.evaluate(()=>opened),["1","overview"]);
@@ -73,7 +76,9 @@ const read=file=>fs.readFileSync(path.join(__dirname,"../../../frontend",file),"
        document.body.dataset.role=role;
        const row={code:"U-SYS-001",name:"Air",equipment_count:1,area_count:0,location_count:1};
        const item={code:"U-M-001",kind:"EQUIPMENT",name:"Compressor",system_code:row.code,system:row.name,location_name:"Station",
-         jobs:[{title:"Check",kind:"Planned",pending:1,due:"2026-01-01"}]};
+         repairs:1,minutes:58,latest:new Date(Date.now()-50*86400000),
+         jobs:[{title:"Check",kind:"Planned",pending:1,due:new Date()},
+           {title:"Inspect",kind:"PP",quality:true,pending:3,due:new Date(Date.now()-86400000)}]};
        const registry={inventory:true,systems:{[row.code]:{links:{}}},locations:[]};
        window.preview=mountUnifiedDashboard(()=>true,async()=>({targets:[item]}),{role,openUtility:target=>{
          if(role==="technician")throw Error("unexpected inventory access");
@@ -82,8 +87,10 @@ const read=file=>fs.readFileSync(path.join(__dirname,"../../../frontend",file),"
        }});
      },role);
      await page.click(toggle);
-     await page.waitForSelector(".ud-cards .ud-target");
-     await page.click(".ud-cards .ud-target");
+     const equipment=".ud-cards article:has(.Utilities)";
+     await page.waitForSelector(equipment);
+     assert.match(await page.$eval(equipment,n=>n.textContent),/58 min.*Quality: 1 overdue.*Manual load \(30d\): 1.*Last breakdown: 50 days ago/);
+     await page.click(equipment+" .ud-target");
      if(role==="technician"){
        assert.match(await page.$eval(".ud-detail[open]",n=>n.textContent),/Check/);
      }else{
