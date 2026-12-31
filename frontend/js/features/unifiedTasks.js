@@ -1,5 +1,5 @@
 // Opt-in unified view. Leave the existing Tasks DOM, filters and Production data intact.
-window.mountUnifiedTasks=function({active,request,load,role,plannerTasks=false,technicianDone=false,unifiedDefault=false}){
+window.mountUnifiedTasks=function({active,request,load,assign,role,plannerTasks=false,technicianDone=false,unifiedDefault=false}){
  const planner=role==="planner"&&plannerTasks;
  const team=role!=="admin";
  const tab=document.getElementById("tab-tasks");
@@ -21,6 +21,7 @@ window.mountUnifiedTasks=function({active,request,load,role,plannerTasks=false,t
  <div id="ux-status" role="status"></div>
  <div class="ux-stats" id="ux-stats"></div>
  <div class="ux-panel ux-tools">
+ <div id="ux-assignments" class="ux-bar" hidden></div>
  <div class="ux-bar"><div id="ux-sources" class="ux-group"></div><div class="ux-flex">
  <button id="ux-history">◷ History</button><button id="ux-analytics">▥ KPI / Analytics</button></div></div>
  <div class="ux-bar"><div class="ux-tags" id="ux-types"></div><div class="ux-group" id="ux-quick"></div></div>
@@ -93,7 +94,8 @@ window.mountUnifiedTasks=function({active,request,load,role,plannerTasks=false,t
        search:join(t.task,t.task_id||t.id,t.notes,t.preventive_package_title,t.breakdown_title),record:t};
      if(pack&&!h){
        const prior=packs.get(t.preventive_package_visit_id);
-       if(prior){prior.minutes+=item.minutes;prior.search+=" "+item.search;continue}
+       if(prior){prior.members.push(t);prior.minutes+=item.minutes;prior.search+=" "+item.search;continue}
+       item.members=[t];
        packs.set(t.preventive_package_visit_id,item);
        if(!t.packReadyToClose)item.status=(t.preventive_package_done_count||0)+" / "+t.preventive_package_task_count;
      }
@@ -105,6 +107,8 @@ window.mountUnifiedTasks=function({active,request,load,role,plannerTasks=false,t
  let source="All",type="",quick="All",hSource="All",range=null,hRange=null;
  let current=[],executed=[],page=0,hPage=0,controller,hController;
  const valid=()=>!disposed&&enabled&&active();
+ const assignments=window.taskAssignments?.({root,put,button,assign,valid,refresh,
+   host:$("assignments"),person:$("assignee"),redraw:()=>{page=0;render()}});
  function choices(id,labels,value,fn){
    const host=$(id);host.replaceChildren();
    for(const label of labels){
@@ -131,7 +135,8 @@ window.mountUnifiedTasks=function({active,request,load,role,plannerTasks=false,t
  }
  function render(){
    if(!valid())return;
-   const pool=productionRows.concat(utilityRows).filter(t=>bySource(t,source));
+   const base=productionRows.concat(utilityRows).filter(t=>bySource(t,source));
+   const pool=assignments?.decorate(base)??base;
    const groups=new Map(pool.filter(t=>t.group).map(t=>[t.groupKey,join(t.group,t.source)]));
    const sorted=m=>new Map([...m].sort((a,b)=>a[1].localeCompare(b[1],"el",{numeric:true})));
    select("group",sorted(groups),"All Systems / Lines");
@@ -140,14 +145,14 @@ window.mountUnifiedTasks=function({active,request,load,role,plannerTasks=false,t
    const targets=scoped.filter(t=>!$("target").value||t.key===$("target").value);
    const names=targets.flatMap(t=>t.people.map(n=>["name:"+n,n]));
    const options=sorted(new Map(names));
-   if(targets.some(t=>!t.people.length))options.set("unknown","Χωρίς στοιχεία ανάθεσης");
+   if(targets.some(t=>!t.people.length||t.parts?.some(s=>!s.person)))options.set("unknown","Χωρίς στοιχεία ανάθεσης");
    select("assignee",options,"All technicians");
    const person=$("assignee").value,q=norm($("search").value);
    const today=day(0),limit=day(7);
    const overdue=t=>!!t.date&&t.date<today;
    const soon=t=>t.date>=today&&t.date<=limit;
    current=targets.filter(t=>(!type||t.kind===type)&&matches(t,q)&&within(t,range)&&
-     (!person||(person==="unknown"?!t.people.length:t.people.some(n=>"name:"+n===person)))&&
+     (assignments?.matches(t,person)??(!person||(person==="unknown"?!t.people.length:t.people.some(n=>"name:"+n===person))))&&
      (quick==="This Week"?soon(t):quick==="Today"?t.date===today:quick==="Overdue"?overdue(t):true))
      .sort((a,b)=>Number(b.kind==="Breakdown")-Number(a.kind==="Breakdown")||(a.date||"9999").localeCompare(b.date||"9999"));
    const doneP=Number(document.getElementById("kpiDone")?.textContent);
@@ -164,6 +169,7 @@ window.mountUnifiedTasks=function({active,request,load,role,plannerTasks=false,t
    choices("sources",sources,source,v=>{source=v;$("group").value=$("target").value=$("assignee").value="";page=0;render()});
    choices("types",types,type,v=>{type=v===type?"":v;page=0;render()});
    choices("quick",["All","Today","This Week","Overdue"],quick,v=>{clearDates(false);quick=v;page=0;render()});
+   if(assignments)current=assignments.project(current,person);
    list(false);
  }
  let historyPending=new Set(),historyFailed=new Set();
@@ -198,7 +204,9 @@ window.mountUnifiedTasks=function({active,request,load,role,plannerTasks=false,t
    const head=put(cards,"div","","ux-row ux-head");
    for(const s of ["Machine / Area","Task · Section / Unit","Type",h?"Executed":"Due date",h?"Executed by":"Technician","Actions"])put(head,"span",s);
    if(!rows.length)put(cards,"div",h&&$("hStatus").textContent?"Αναμονή δεδομένων ή ελλιπές ιστορικό.":"Δεν υπάρχουν εγγραφές για την επιλογή σου.","ux-pad");
-   for(const t of rows.slice(p*20,p*20+20)){
+   const slice=rows.slice(p*20,p*20+20);
+   if(!h)assignments?.toolbar(bar,slice,rows);
+   for(const t of slice){
      const row=put(cards,"div","","ux-row");paint(row,t.kind);
      if(h&&t.kind==="Planned")row.classList.add("ux-planned-history");
      function cell(key,main,sub){
@@ -213,10 +221,11 @@ window.mountUnifiedTasks=function({active,request,load,role,plannerTasks=false,t
      cell("kind",t.kind,t.ref).firstChild.className="ux-badge";
      const due=cell("due",fmt(t.date),t.status);
      if(!h&&(late(t)||t.kind==="Breakdown"))due.classList.add("ux-late");
-     cell("person",t.people.join(", ")||"—");
+     const personCell=cell("person",t.people.join(", ")||"—");
      const actions=put(row,"div","","ux-actions");
      if(h&&historyPending.has(t.source))actions.inert=true;
      button(actions,"View",()=>view(t,h));
+     if(!h)assignments?.controls(t,asset,personCell,actions);
      if(h&&t.job?.kind==="PM"){
        if((!team||planner)&&t.job.reopen_version){
          const undo=button(actions,"↶",()=>undoUtilityPM(t));
@@ -465,10 +474,12 @@ window.mountUnifiedTasks=function({active,request,load,role,plannerTasks=false,t
      const result=await load(AbortSignal.any([next.signal,AbortSignal.timeout(15000)]),false);
      if(!valid()||next!==controller)return;
      utilityRows=result.rows.map(j=>utility(j,false));completed=result.completed;
-     $("status").textContent="";
+     assignments?.load(result.assignments);
+     $("status").textContent=result.assignments===null?"Οι αναθέσεις δεν φορτώθηκαν. Πάτησε Ανανέωση.":"";
    }catch(e){
      if(!valid()||next!==controller)return;
      utilityRows=[];completed=null;
+     assignments?.load(null);
      $("status").textContent="Τα Utilities δεν φορτώθηκαν. Η λίστα είναι ελλιπής. Δοκίμασε Ανανέωση.";
    }finally{
      if(controller===next)controller=null;
@@ -553,6 +564,7 @@ window.mountUnifiedTasks=function({active,request,load,role,plannerTasks=false,t
    if(h)hRange=null;else range=null;
  }
  function reset(all=true){
+   assignments?.reset();
    if(all)source="All";
    $("search").value=$("group").value=$("target").value=$("assignee").value=type="";page=0;quick="All";clearDates(false);render();
  }
@@ -596,7 +608,7 @@ window.mountUnifiedTasks=function({active,request,load,role,plannerTasks=false,t
    const body=doc.body,today=day(0);
    const period=range?range.map(fmt).join(" – "):quick==="This Week"?fmt(today)+" – "+fmt(day(7)):
      quick==="Today"?"Σήμερα":quick==="Overdue"?"Εκπρόθεσμες":"Όλες οι ημερομηνίες";
-   const filters=[source==="All"?"Production & Utilities":source,"Περίοδος: "+period,type];
+   const filters=[source==="All"?"Production & Utilities":source,"Περίοδος: "+period,type,assignments?.filterName()];
    if(!$("target").value)filters.push("All machines / areas");
    for(const id of ["group","target","assignee"])if($(id).value)filters.push($(id).selectedOptions[0].textContent);
    if($("search").value.trim())filters.push("Αναζήτηση «"+$("search").value.trim()+"»");
@@ -784,7 +796,7 @@ window.mountUnifiedTasks=function({active,request,load,role,plannerTasks=false,t
    }else{
      recent.clear();updates.disconnect();kpi.disconnect();utilityRows=[];completed=null;
      controller?.abort();hController?.abort();pick?.close();hPick?.close();
-     past.close();info.close();utilityDialog?.close();
+     past.close();info.close();utilityDialog?.close();assignments?.close();
    }
  }
  if(unifiedDefault){

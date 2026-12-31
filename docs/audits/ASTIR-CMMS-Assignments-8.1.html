@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="el"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ASTIR CMMS · 8.1 · Αναθέσεις</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#e6edf6;color:#142c49;font:14px/1.45 "Segoe UI",Arial,sans-serif;--line:#d5e2f2;--blue:#135bd7;--muted:#516987;--paper:white;--tint:#f3f7fc;--soft:#eaf2ff;--link:#1156bc}
+body.dark{color-scheme:dark;background:#101721;color:#eff6ff;--paper:#1a293b;--tint:#132033;--line:#354b65;--muted:#b3c9df;--soft:#203b58;--link:#93caff}
+header,.bar,.row,.person,footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.bar,footer{justify-content:space-between}
+header,.cap{background:#102640;color:white;padding:15px 24px}header b{font-size:21px;letter-spacing:.5px}header em{color:#65dfef;font-style:normal}header select,header button{background:#1b3857;color:white;border-color:#48627d}header span{margin-right:auto;font-size:12px;color:#b5d3eb}
+main{max-width:1640px;margin:auto;padding:24px 3%}h1,h2,p{margin:0}h1{font-size:27px;letter-spacing:-.7px}h2{font-size:17px}small,.sub{color:var(--muted);font-size:12px;display:block;margin-top:3px}
+button,input,select{background:var(--paper);color:inherit;border:1px solid var(--line);border-radius:8px;font:inherit;padding:9px 13px;min-width:0}button,select{cursor:pointer}button{font-weight:600;font-size:13px}button:hover:enabled{border-color:#4389fc}button:disabled{opacity:.55;cursor:default}button.primary,button[aria-pressed=true]{background:var(--blue);color:white;border-color:var(--blue)}input[type=checkbox]{width:17px;height:17px;accent-color:var(--blue);cursor:pointer;flex:none}
+.panel,.metric{background:var(--paper);border:1px solid var(--line);border-radius:13px;box-shadow:0 3px 8px #112c5105}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:18px 0 14px}.metric{padding:14px 18px;font-size:13px;color:var(--muted)}.metric b{font-size:24px;color:var(--link)}.tools{padding:16px;display:grid;gap:14px}.row{gap:7px}.filters>*{flex:1}.filters input{flex:2}.filters button{flex:0}.toolbar{margin:20px 0 10px}.toolbar strong{color:var(--link)}
+.grid{overflow:auto}table{border-collapse:collapse;width:100%;text-align:left;font-size:13px}th{font-size:11px;text-transform:uppercase;letter-spacing:.45px;color:var(--muted);background:var(--tint)}td,th{padding:13px 10px;border-bottom:1px solid var(--line)}tr:last-child td{border-bottom:0}td:first-child,th:first-child{padding-left:16px;width:40px}td:first-child{box-shadow:inset 4px 0 var(--stripe)}td:nth-child(3){width:29%}td:nth-child(2){width:20%}tbody tr:hover{background:var(--tint)}tr.selected{background:var(--soft)}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:3px 8px;border-radius:6px;color:#1455b4;background:#e5efff}.Utilities{color:#006955;background:#dcf6ef}.Planned{color:#8e4901;background:#ffedbf}.Breakdown{color:#b31634;background:#ffe4e9}.asset{display:block;font-size:14px;margin-top:4px}.avatar{display:grid;place-items:center;background:var(--soft);color:var(--link);width:32px;height:32px;font-size:12px;border-radius:50%;font-weight:700}.person{flex-wrap:nowrap}.empty{color:var(--muted);border:1px dashed var(--line);padding:5px 8px;border-radius:6px}.link{color:var(--link)}.late{color:#d82c47}.dark .late{color:#ff879b}
+dialog{background:var(--paper);color:inherit;width:min(600px,95vw);padding:0;border:1px solid var(--line);border-radius:16px;box-shadow:0 25px 80px #04132755;max-height:92dvh}dialog::backdrop{background:#07192fb3}.cap{background:linear-gradient(110deg,#102640,#1b486c)}.cap small{color:#afdeff}.cap button{background:transparent;color:white;border-color:#61809a}.pad{padding:20px;display:grid;gap:14px}.items{max-height:33vh;overflow:auto}.item{display:flex;align-items:center;gap:10px;padding:12px;border-bottom:1px solid var(--line)}.item:last-child{border:0}.item span{flex:1}.pad select{width:100%;margin-top:7px}.note{background:var(--soft);border-radius:8px;padding:12px;font-size:13px}footer{border-top:1px solid var(--line);padding:14px 20px}.bottom{margin-top:15px;color:var(--muted);font-size:12px}.total{font-weight:600;color:var(--link)}[hidden]{display:none!important}
+@media(max-width:980px){table{min-width:900px}.stats{grid-template-columns:1fr 1fr}.filters>*{flex-basis:40%}.metric{padding:10px}.metric b{font-size:19px}header{padding:12px}main{padding:16px 10px}.row{gap:5px}button{padding:9px}.tools{padding:10px}}
+@media(max-width:480px){.tools{padding:8px}.tools button{padding:8px 6px;font-size:12px}.filters select,.filters input{flex:1 1 100%}}
+</style>
+<header><svg width="35" height="32" viewBox="0 0 35 32" aria-hidden="true"><path fill="#59dfeb" d="M0 30 16 2h7L7 30Z"/><path fill="white" d="m13 30 10-18 11 18h-7l-4-7-4 7Z"/></svg><b>ASTIR <em>CMMS</em></b><span>PHASE 8.1　/　Διαδραστικό δείγμα · εκτός σύνδεσης</span>
+<label>Προβολή ως <select id="role"><option>Admin</option><option>Planner</option><option>Technician</option></select></label><button id="theme">Dark</button><button id="restart">Επαναφορά δείγματος</button></header>
+<main>
+<div class="bar"><div><h1>Maintenance Tasks</h1><p class="sub" id="identity"></p></div><div class="row"><button id="undo" hidden>↶ Αναίρεση ανάθεσης</button><strong id="feedback" role="status" class="link"></strong></div></div>
+<div class="stats" id="stats"></div>
+<section class="panel tools">
+<div class="bar"><div id="sources" class="row"></div><div id="scopes" class="row"></div></div>
+<div class="row filters"><select id="kind" aria-label="Τύπος"></select><select id="person" aria-label="Ανάθεση"></select><input id="query" type="search" placeholder="Αναζήτηση εργασίας, μηχανήματος ή κωδικού…" aria-label="Αναζήτηση"><button id="reset">Reset</button></div>
+</section>
+<div class="bar toolbar"><h2 id="count"></h2><div class="row" id="batch"><strong id="summary"></strong><button id="clear" hidden>Αποεπιλογή</button><button class="primary" id="bulk">Bulk Assign</button></div></div>
+<section class="grid panel"><table><thead><tr><th><input type="checkbox" id="all" aria-label="Επιλογή όλων των ορατών εργασιών"></th><th>Machine / Area</th><th>Task · Section / Unit</th><th>Type</th><th>Due Date</th><th>Technician</th><th>Actions</th></tr></thead><tbody id="rows"></tbody></table></section>
+<p class="bottom">Δείγμα 31/12/2026 · Κάθε PP εμφανίζεται μία φορά. Το πλήθος και η διάρκεια αφορούν τα εκκρεμή βήματα. Οι αλλαγές χάνονται με ανανέωση.</p>
+</main>
+<dialog id="modal" aria-labelledby="heading"><div class="cap bar"><div><small id="context"></small><h2 id="heading"></h2></div><button id="close" aria-label="Κλείσιμο">✕</button></div>
+<div class="pad"><div class="bar"><b id="intro"></b><button id="toggle">Επιλογή όλων</button></div><div id="items" class="items panel"></div>
+<div class="total" id="total"></div><label id="assignLabel">Ανάθεση σε<select id="who"></select></label><div class="note" id="warning"></div></div>
+<footer><button id="cancel">Ακύρωση</button><button id="save" class="primary">Αποθήκευση</button></footer></dialog>
+<script>
+const $=id=>document.getElementById(id);
+const names=['','Παναγιώτης Π.','Γιάννης Λ.','Σάκης Μ.','Astir Team','Τεχνικό τμήμα Λάμπρου'];
+const roleId=()=>1+$('role').selectedIndex, canAssign=()=>roleId()!==3;
+const data=[
+['Production','PMC500','L2 · 10152050','Planned','Task #2681','Αλλαγή ιμάντα μεταφοράς','Μεταφορική ταινία','30/12/2026',[[35,0]]],
+['Utilities','CSDX 137','Αεροστάσιο · 3015','Preventive','U-PM-013','Καταγραφή ωρών λειτουργίας','Πεπιεσμένος αέρας','30/12/2026',[[5,3]]],
+['Production','PTC027','L4 · 10008439','Breakdown','BD-00461','Αποκατάσταση ανελκυστήρα πωμάτων','Εργασία αποκατάστασης','31/12/2026',[[50,2]]],
+['Production','PMC250','L1 · 437063','PP','PP0023','Συντήρηση μονάδας τροφοδοσίας','Επίσκεψη #26','31/12/2026',[[20,3,'Έλεγχος οδηγών'],[15,0,'Λίπανση ρουλεμάν'],[30,4,'Έλεγχος ιμάντων']]],
+['Production','PMC300','L7 · 10290908','Preventive','Task #627','Λίπανση γραναζιών','Κεντρική μονάδα κίνησης','02/01/2027',[[20,0]]],
+['Utilities','DSDX 243','Αεροστάσιο · 1697','Planned','U-WO-0031','Έλεγχος ψυγείου λαδιού','Πεπιεσμένος αέρας','04/01/2027',[[30,4]]],
+['Utilities','Διανομή Φυσικού Αερίου','U-SYS-004 · 3 περιοχές','PP','U-PP-028','Μηνιαίος έλεγχος δικτύου Φ.Α.','System PP','16/01/2027',[[10,5,'Έλεγχος διαφυγής'],[15,5,'Εξοπλισμός πίεσης και ασφάλειας'],[15,5,'Φρεάτια βανών'],[10,5,'Πορεία αγωγών'],[30,5,'Καυστήρες'],[15,5,'Λέβητες και φούρνοι']]]
+].map(([source,asset,line,type,id,title,unit,date,steps])=>({source,asset,line,type,id,title,unit,date,steps:steps.map(([min,to,label])=>({min,to,label:label||title}))}));
+let source='All',scope='All Tasks',visible=[],chosen=new Set(),pending=[],last=[];
+const options=(ids,first)=>'<option value="">'+first+'</option>'+ids.map(i=>'<option value="'+i+'">'+names[i]+(i===2?' · Planner':'')+'</option>').join('');
+$('kind').innerHTML=['All types','Planned','Breakdown','Preventive','PP'].map(t=>'<option>'+t+'</option>').join('');
+$('person').innerHTML=options([2,3,4,5],'All technicians');
+const sum=a=>a.reduce((n,x)=>n+x.min,0);
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const late=t=>t.date==='30/12/2026';
+function group(id,list,current,fn){
+ $(id).replaceChildren();
+ for(const x of list){
+ const b=document.createElement('button');b.textContent=x;b.setAttribute('aria-pressed',x===current);
+ b.onclick=()=>{fn(x);filter()};$(id).append(b)}
+}
+function matching(t){return t.steps.filter(s=>(scope==='All Tasks'||s.to===(scope==='My Tasks'?roleId():0))&&(!$('person').value||s.to===+$('person').value))}
+function person(t){
+ const ids=[...new Set(t.steps.map(s=>s.to))];
+ if(ids.length>1)return '<b>Μικτή ανάθεση</b><small>'+t.steps.filter(s=>s.to).length+' / '+t.steps.length+' βήματα</small>';
+ const n=names[ids[0]];
+ return n?'<div class="person"><span class="avatar">'+n.split(' ').slice(0,2).map(p=>p[0]).join('')+'</span>'+n+'</div>':'<span class="empty">Χωρίς ανάθεση</span>';
+}
+function render(){
+ group('sources',['All','Production','Utilities'],source,x=>source=x);
+ group('scopes',['All Tasks','My Tasks','Unassigned'],scope,x=>{scope=x;$('person').value=''});
+ $('identity').textContent='Production & Utilities · '+names[roleId()]+' · '+(canAssign()?'Διαχείριση αναθέσεων':'Όλες οι εργασίες · Προβολή αναθέσεων');
+ $('batch').hidden=$('all').hidden=!canAssign();
+ $('undo').hidden=!last.length||!canAssign();
+ visible=data.filter(t=>(source==='All'||t.source===source)&&(!$('kind').selectedIndex||t.type===$('kind').value)&&matching(t).length&&norm([t.asset,t.line,t.id,t.title,t.unit,...t.steps.map(s=>s.label)].join(' ')).includes(norm($('query').value.trim())));
+ const steps=visible.flatMap(matching);
+ $('stats').innerHTML=[['Εργασίες / βήματα',steps.length],['Εκπρόθεσμα',visible.filter(late).flatMap(matching).length],['Χωρίς ανάθεση',steps.filter(s=>!s.to).length],['Εκτίμηση',sum(steps)+' min']].map(([k,v],i)=>'<div class="metric bar">'+k+'<b '+(i===1?'class="late"':'')+'>'+v+'</b></div>').join('');
+ $('count').textContent='Active Tasks · '+visible.length;
+ $('rows').innerHTML=visible.map((t,i)=>`<tr style="--stripe:${t.type==='Breakdown'?'#ed4054':t.type==='Planned'?'#f4a416':'#4389fc'}" class="${chosen.has(t)?'selected':''}">
+ <td>${canAssign()?'<input type="checkbox" aria-label="'+t.id+'" '+(chosen.has(t)?'checked':'')+'>':''}</td>
+ <td><span class="tag ${t.source}">${t.source}</span><b class="asset">${t.asset}</b><small>${t.line}</small></td>
+ <td><b>${t.title}</b><small>${t.unit} · ${t.type==='PP'?matching(t).length+'/'+t.steps.length+' βήματα · ':''}${sum(matching(t))} min</small></td>
+ <td><span class="tag ${t.type}">${t.type}</span><small>${t.id}</small></td>
+ <td><b class="${late(t)?'late':''}">${t.date}</b><small>${late(t)?'Overdue':'Scheduled'}</small></td>
+ <td>${person(t)}</td><td><button class="link">${canAssign()?(t.type==='PP'?'Assign PP':t.steps[0].to?'Reassign':'Assign'):'View'}</button></td></tr>`).join('')||'<tr><td colspan="7">Καμία εργασία με αυτά τα φίλτρα.</td></tr>';
+ visible.forEach((t,i)=>{const tr=$('rows').rows[i];
+ if(canAssign())tr.querySelector('input').onchange=e=>{if(e.target.checked)chosen.add(t);else chosen.delete(t);render()};
+ tr.querySelector('button').onclick=()=>openTasks([t],false)});
+ $('all').checked=!!visible.length&&chosen.size===visible.length;
+ $('all').indeterminate=chosen.size>0&&chosen.size<visible.length;
+ $('bulk').disabled=!chosen.size;$('clear').hidden=!chosen.size;
+ $('summary').textContent=chosen.size?chosen.size+' επιλεγμένες · '+sum([...chosen].flatMap(matching))+' min':'';
+}
+function filter(){chosen.clear();$('feedback').textContent='';render()}
+function reset(){scope='All Tasks';source='All';$('query').value=$('person').value='';$('kind').selectedIndex=0;filter()}
+$('role').onchange=()=>{last=[];reset()};$('reset').onclick=reset;$('clear').onclick=filter;
+$('kind').onchange=$('query').oninput=filter;$('person').onchange=()=>{scope='All Tasks';filter()};
+$('all').onchange=e=>{chosen=new Set(e.target.checked?visible:[]);render()};
+$('bulk').onclick=()=>openTasks([...chosen],true);
+$('restart').onclick=()=>location.reload();
+$('theme').onclick=()=>{$('theme').textContent=document.body.classList.toggle('dark')?'Modern':'Dark'};
+function openTasks(tasks,batch){
+ const t=tasks[0],edit=canAssign();
+ $('context').textContent=batch?'Production & Utilities':t.source+' · '+t.id;
+ $('heading').textContent=batch?'Μαζική ανάθεση':t.asset;
+ $('intro').textContent=batch?tasks.length+' επιλεγμένες εγγραφές':t.title;
+ $('who').innerHTML=options(roleId()===1?[2,3,4,5]:[3,4,5,2],'Επιλογή τεχνικού ή συνεργείου')+'<option value="0">Αφαίρεση ανάθεσης</option>';
+ $('save').hidden=$('assignLabel').hidden=!edit;
+ $('cancel').textContent=edit?'Ακύρωση':'Κλείσιμο';
+ pending=tasks.flatMap(task=>(batch?matching(task):task.steps).map(s=>({task,s,checked:matching(task).includes(s)})));
+ $('toggle').hidden=!edit||pending.length<2;
+ $('items').innerHTML=pending.map(({task,s,checked})=>`<label class="item">${edit?'<input type="checkbox" '+(checked?'checked':'')+'>':''}<span><b>${s.label}</b><small>${task.id} · ${names[s.to]||'Χωρίς ανάθεση'}</small></span>${s.min} min</label>`).join('');
+ $('items').querySelectorAll('input').forEach((el,i)=>el.onchange=()=>{pending[i].checked=el.checked;update()});
+ update();$('modal').showModal()
+}
+function update(){
+ const selected=pending.filter(p=>p.checked),value=$('who').value;
+ const changes=selected.filter(p=>p.s.to!==+value);
+ const replaced=changes.filter(p=>p.s.to).length;
+ $('total').textContent=selected.length+' / '+pending.length+' επιλεγμένα · '+sum(selected.map(p=>p.s))+' min';
+ $('toggle').textContent=selected.length===pending.length?'Αποεπιλογή όλων':'Επιλογή όλων';
+ $('save').disabled=!value||!changes.length;
+ $('save').textContent=value==='0'?'Αφαίρεση ανάθεσης':'Αποθήκευση';
+ $('warning').textContent=!canAssign()?'Η διαχείριση αναθέσεων γίνεται από Admin ή Planner.':
+ (value&&replaced?'Υφιστάμενες αναθέσεις που θα αλλάξουν — '+replaced+'. ':'')+
+ (selected.some(p=>['PP','Preventive'].includes(p.task.type))?'Για PM και PP προτείνεται διατήρηση της ανάθεσης στους επόμενους κύκλους. ':'')+'Η αλλαγή ισχύει μόνο στο δείγμα.';
+}
+$('who').onchange=update;
+$('toggle').onclick=()=>{const on=pending.some(p=>!p.checked);pending.forEach(p=>p.checked=on);$('items').querySelectorAll('input').forEach(el=>el.checked=on);update()};
+$('cancel').onclick=$('close').onclick=()=>$('modal').close();
+$('save').onclick=()=>{
+ if(!canAssign()||$('save').disabled)return;
+ const to=+$('who').value;
+ last=pending.filter(p=>p.checked&&p.s.to!==to).map(({s})=>[s,s.to]);
+ last.forEach(([s])=>s.to=to);$('modal').close();filter();
+ $('feedback').textContent='✓ '+last.length+' αλλαγές · '+(names[to]||'Αφαίρεση ανάθεσης')
+};
+$('undo').onclick=()=>{last.forEach(([s,to])=>s.to=to);last=[];filter();$('feedback').textContent='Η ανάθεση αναιρέθηκε.'};
+render();
+</script></html>

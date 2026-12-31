@@ -103,6 +103,31 @@ module.exports=async({db,exec,rows,inventory,admin,asRole,system,code,apply,loca
  assert.equal(preview[0].safety,true);
  assert.equal(preview[0].due,"2027-01-16");
  assert.equal((await db.query(workspaceSQL(false,false,true,true),[42])).rows.filter(r=>r.id===id).length,6);
+ // Check the 8.1 service against actual PostgreSQL views and writers within this fixture's transaction.
+ {
+   await exec("SAVEPOINT assign_test");
+   const {assignmentSnapshot,assignBatch}=await import('../../assignments/service.js');
+   const identity={query:async q=>({rows:typeof q==='string'?[]:[{id:7,name:'Tech'},{id:42,name:'External'}]})};
+   const session={id:7,role:'admin'};
+   const snapshot=()=>assignmentSnapshot(identity,db,session,true,true);
+   const {utilities}=await snapshot();
+   const selected=utilities.filter(s=>s.stamp.startsWith(id+":")).slice(0,2);
+   assert.equal(selected.length,2);
+   const client={release(){},query:(q,v)=>db.query(({BEGIN:"SAVEPOINT batch81",COMMIT:"RELEASE SAVEPOINT batch81",
+     ROLLBACK:"ROLLBACK TO batch81"})[q]||q,v)};
+   const applyBatch=async body=>{
+     try{
+       return await assignBatch({identity,session,body,systems:true,current:async()=>true,
+         getReader:async()=>db,getWriter:async()=>{await writer();return {connect:async()=>client}}});
+     }finally{await reader()}
+   };
+   const receipt=await applyBatch({source:'Utilities',items:selected,person:7});
+   assert.equal(receipt.length,2);
+   await applyBatch({source:'Utilities',items:receipt});
+   assert.equal((await snapshot()).utilities.find(s=>s.key===selected[0].key).person,42);
+   await exec("ROLLBACK TO assign_test");
+   console.log('PASS 8.1 registry reader, PP assignment and undo via PostgreSQL writer');
+ }
  await writer();
  for(const [index,s] of steps.entries())await save({...done,executedAt:new Date(Date.now()-60000).toISOString(),version:index+3,index,actual:s.minutes,note:"",own:true});
  await save({op:"DOCUMENT",version:9,document:{key:randomUUID(),filename:"sample.pdf",size:20}});

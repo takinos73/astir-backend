@@ -1,5 +1,6 @@
 import {documentStore,uploadVisit,fileSQL,areasSQL} from "./systemPP.js";
 import {dashboardSQL} from "./dashboard.js";
+import {assignmentSnapshot,assignBatch} from "../assignments/service.js";
 import {workspaceSQL,workspaceCountQuery,assignedDoneQuery,historyBounds} from "./workspace.js";
 import {breakdownSQL,saveBreakdownSQL,validBreakdown,impactTotals} from "./breakdowns.js";
 import { randomBytes } from "node:crypto";
@@ -132,6 +133,19 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
   const plannerWrites=teamRead && env.UTILITIES_PLANNER_TASK_WRITES==="true";
   const technicianDone=teamRead && env.UTILITIES_TECHNICIAN_DONE==="true";
   const workspaceRoute="/api/utilities/workspace";
+  const assignments=unified&&env.CMMS_TASK_ASSIGNMENTS==="true";
+  const assignmentRoute=workspaceRoute+"/assignments";
+  if(assignments){
+    app.get(assignmentRoute,handle);
+    app.post(assignmentRoute,handle);
+  }
+  function getWriter(){
+    writer ??= makePool(candidate).then(pool => {
+      pool.on("error", error => logFailure("writer_idle",error));
+      return pool;
+    }).catch(error => { writer = undefined; throw error; });
+    return writer;
+  }
   const dashboardRoute="/api/utilities/dashboard";
   const dashboard=unified && historyEnabled && systemPP && env.UTILITIES_DASHBOARD_PREVIEW==="true";
   if(dashboard)app.get(dashboardRoute,handle);
@@ -210,6 +224,21 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
       // breakdown lifecycle actions remain Admin-only.
       const planner=session.role==="planner"&&plannerWrites;
       const technician=session.role==="technician"&&technicianDone;
+      if(assignments&&req.route.path===assignmentRoute){
+        const manage=session.role==="admin"||planner;
+        if(req.method==="GET"){
+          stage="assignment_read";
+          const result=await assignmentSnapshot(identityPool,await getReader(),session,manage,systemPP);
+          if(!await current())return res.sendStatus(401);
+          return res.json(result);
+        }
+        if(!manage)return res.sendStatus(403);
+        if(!req.is("application/json"))return res.sendStatus(400);
+        stage="mapping_save";
+        const receipt=await assignBatch({identity:identityPool,getReader,getWriter,session,current,
+          systems:systemPP,body:req.body});
+        return receipt===400?res.sendStatus(400):res.json({receipt});
+      }
       if(session.role!=="admin"){
         // The Planner may browse active inventory independently of task writes.
         // Return only the public fields of the reader views, never the admin registry.
@@ -288,11 +317,7 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
           if (conflict) return res.status(409).json({error:conflict});
         }
         stage = "writer_init";
-        writer ??= makePool(candidate).then(pool => {
-          pool.on("error", error => logFailure("writer_idle",error));
-          return pool;
-        }).catch(error => { writer = undefined; throw error; });
-        const pool = await writer;
+        const pool = await getWriter();
         if (!(await current())) return res.sendStatus(401);
         if((orders||maintenance)&&values[2].executedAt){
           const ready=await pool.query("SELECT 1 FROM pg_proc WHERE pronamespace='infrastructure'::regnamespace AND proname=$1 AND prosrc LIKE '%executedAt%'",
@@ -368,13 +393,14 @@ export function mountUtilities(app, identityPool, env = process.env, makePool = 
             kind,number,title,people,minutes,finished,due,started,cycle,completed,total,
             id,revision,version,task_index,instructions})=>({
             ...(technician?{instructions}:{}),
+            ...(assignments&&history!=="1"?{task_index}:{}),
             ...(technician&&history!=="1"&&version?{execution:{id,revision,version,...(task_index!=null?{index:task_index}:{})}}:{}),
             system_code,system,code,name,location_name,serial_number,area_name,
             kind,number,title,people,minutes,finished,due,started,cycle,completed,total
           }));
-          return res.json({rows:visible,completed});
+          return res.json({rows:visible,completed,...(assignments?{assignments:true}:{})});
         }
-        return res.json({rows,completed});
+        return res.json({rows,completed,...(assignments?{assignments:true}:{})});
       }
       if (code !== undefined) {
         stage = "assets_query";

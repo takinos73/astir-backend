@@ -536,8 +536,24 @@ function createUtilitiesPanel(load, loadAssets, saveSystem, saveMapping, profile
     if (!allowed()) return clear();
     const team=session.role!=="admin";
     const active=()=>auth===session&&allowed();
+    const assign=async body=>{
+      if(!active()||!["admin","planner"].includes(session.role))throw Error();
+      const response=await fetch(API+"/api/utilities/workspace/assignments",{
+        method:"POST",redirect:"error",signal:AbortSignal.timeout(20000),body:JSON.stringify(body),
+        headers:{"Content-Type":"application/json",Authorization:"Bearer "+session.token}
+      });
+      if(!response.ok)throw Object.assign(Error(),{status:response.status});
+      return (await response.json()).receipt;
+    };
     const readWorkspace=async(signal,history,query="")=>{
-      try{return await read(signal,"?history="+Number(history)+(query?"&"+query:""),"/workspace")}
+      try{
+        const result=await read(signal,"?history="+Number(history)+(query?"&"+query:""),"/workspace");
+        if(!history&&result.assignments===true){
+          try{result.assignments=await read(signal,"","/workspace/assignments")}
+          catch{result.assignments=null}
+        }
+        return result;
+      }
       catch(err){
         if((team||session.unifiedDefault)&&auth===session&&[401,403,404].includes(err.status)){
           clear(err.status===401);
@@ -606,7 +622,7 @@ function createUtilitiesPanel(load, loadAssets, saveSystem, saveMapping, profile
     }
     if(team){
       if(session.unified&&(session.readOnly||session.plannerTasks||session.technicianDone)){
-        workspace=window.mountUnifiedTasks?.({active,role:session.role,load:readWorkspace,unifiedDefault:session.unifiedDefault,
+        workspace=window.mountUnifiedTasks?.({active,assign,role:session.role,load:readWorkspace,unifiedDefault:session.unifiedDefault,
           plannerTasks:session.plannerTasks,technicianDone:session.technicianDone,
           request:session.plannerTasks||session.technicianDone?request:undefined});
       }
@@ -622,7 +638,7 @@ function createUtilitiesPanel(load, loadAssets, saveSystem, saveMapping, profile
     entry.onclick=()=>openPanel();
     menu.append(entry);
     if(!team&&session.unified===true&&window.mountUnifiedTasks){
-      workspace=window.mountUnifiedTasks({active,request,unifiedDefault:session.unifiedDefault,
+      workspace=window.mountUnifiedTasks({active,assign,request,unifiedDefault:session.unifiedDefault,
         role:session.role,load:readWorkspace});
     }
   }

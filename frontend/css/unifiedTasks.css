@@ -50,6 +50,23 @@ body[data-workspace-theme="modern"] #unified-tasks .ux-asset[data-source="Utilit
 #unified-tasks .ux-actions{gap:4px}
 #unified-tasks .ux-actions[inert]{opacity:.5}
 #unified-tasks .ux-actions button{height:34px;padding:0 8px;color:var(--ux-blue)}
+#unified-tasks .ux-actions .ua-assign{padding:0 5px;font-size:12px}
+#unified-tasks .ua-load{color:var(--ux-blue);font-size:13px}
+#unified-tasks .ua-notice{flex-basis:100%;font-weight:600;color:var(--ux-blue)}
+#unified-tasks input.ua-check:not(.numInput){padding:0;margin:0;width:17px;height:17px;flex:none;cursor:pointer;accent-color:#155bcc;appearance:auto}
+#unified-tasks .ux-asset input.ua-check:not(.numInput){float:left;margin:1px 9px 5px 0}
+#unified-tasks .ux-asset b{clear:left}
+#unified-tasks .ux-row.ua-selected{background:color-mix(in srgb,var(--ux-blue) 10%,var(--ux-card))}
+#unified-tasks dialog.ua-dialog{width:min(610px,95vw);overflow:auto}
+#unified-tasks .ua-form{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;overflow-wrap:anywhere}
+#unified-tasks .ua-items{overflow:auto;max-height:34vh}
+#unified-tasks .ua-item{display:flex;align-items:center;gap:12px;cursor:pointer;padding:12px;color:inherit;margin:0}
+#unified-tasks .ua-item+.ua-item{border-top:1px solid var(--ux-edge)}
+#unified-tasks .ua-item span:first-of-type{flex:1}
+#unified-tasks .ua-item:has(:checked){background:color-mix(in srgb,var(--ux-blue) 6%,transparent)}
+#unified-tasks .ua-form>label{display:grid;gap:6px;color:inherit}
+#unified-tasks .ua-form select:not(.numInput){width:100%}
+#unified-tasks .ua-note{border-left:3px solid var(--ux-blue);border-radius:6px;background:var(--ux-card);padding:12px;color:var(--ux-muted);font-size:13px}
 #unified-tasks :is(.ux-badge,.ux-tags button){color:var(--ux-tone);background:color-mix(in srgb,var(--ux-tone) 10%,var(--ux-card));border-radius:6px;padding:5px 9px;display:inline-flex;font-size:12px}
 #unified-tasks .ux-tags [aria-pressed=true]{border-color:currentColor;box-shadow:0 0 0 1px}
 #unified-tasks dialog{padding:0;max-width:95vw;width:1450px;max-height:91vh;margin:auto;background:var(--ux-bg);color:var(--ux-text);border:1px solid var(--ux-edge);border-radius:15px}
