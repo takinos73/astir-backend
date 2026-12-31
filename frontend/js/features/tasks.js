@@ -2909,6 +2909,11 @@ function appendPreventivePackTaskRows(tbody, tasks) {
 }
 
 function renderTable() {
+  // Only a mounted default Unified Tasks view can take over this render.
+  const tab = document.getElementById("tab-tasks");
+  if (tab?.classList.contains("ux-unified") &&
+      !tab.dispatchEvent(new Event("cmms:tasks-render", { cancelable: true }))) return;
+
   const tbody = document.querySelector("#tasksTable tbody");
   if (!tbody) return;
 

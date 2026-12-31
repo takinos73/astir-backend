@@ -133,6 +133,12 @@ window.mountUnifiedTasks=function({active,request,load,assign,role,plannerTasks=
    productionRows=production([...(state.tasksData||[]),...(typeof preventivePacksReadyToClose==='undefined'?[]:preventivePacksReadyToClose)],false);
    render();
  }
+ let completedValue;
+ function completedCount(){
+   if(source!=="Production"&&completed===null)return null;
+   const doneP=Number(document.getElementById("kpiDone")?.textContent);
+   return (source==="Utilities"?0:doneP)+(source==="Production"?0:completed);
+ }
  function render(){
    if(!valid())return;
    const base=productionRows.concat(utilityRows).filter(t=>bySource(t,source));
@@ -155,16 +161,15 @@ window.mountUnifiedTasks=function({active,request,load,assign,role,plannerTasks=
      (assignments?.matches(t,person)??(!person||(person==="unknown"?!t.people.length:t.people.some(n=>"name:"+n===person))))&&
      (quick==="This Week"?soon(t):quick==="Today"?t.date===today:quick==="Overdue"?overdue(t):true))
      .sort((a,b)=>Number(b.kind==="Breakdown")-Number(a.kind==="Breakdown")||(a.date||"9999").localeCompare(b.date||"9999"));
-   const doneP=Number(document.getElementById("kpiDone")?.textContent);
-   const count=source!=="Production"&&completed===null?null:(source==="Utilities"?0:doneP)+(source==="Production"?0:completed);
-   const numbers=[current.length,current.filter(overdue).length,current.filter(soon).length,count];
+   const numbers=[current.length,current.filter(overdue).length,current.filter(soon).length,completedCount()];
    const stats=$("stats");stats.replaceChildren();
    ["Filtered tasks","Overdue","Due ≤ 7 days","Completed · "+source].forEach((label,i)=>{
      const b=button(stats,label,()=>{
        if(i===3)return openHistory(true);
        clearDates(false);quick=["All","Overdue","This Week"][i];page=0;render();
      });
-     put(b,"b",numbers[i]??"—");
+     const value=put(b,"b",numbers[i]??"—");
+     if(i===3)completedValue=value;
    });
    choices("sources",sources,source,v=>{source=v;$("group").value=$("target").value=$("assignee").value="";page=0;render()});
    choices("types",types,type,v=>{type=v===type?"":v;page=0;render()});
@@ -753,7 +758,7 @@ window.mountUnifiedTasks=function({active,request,load,assign,role,plannerTasks=
    if(!valid()||manual)return;
    manual=true;$("refresh").disabled=true;
    const utils=refresh();
-   try{await loadTasks({valid});refreshProduction()}
+   try{await loadTasks({valid});syncProduction()}
    catch{await utils;if(valid())$("status").textContent+=" Αποτυχία ανανέωσης Production."}
    finally{manual=false;$("refresh").disabled=false}
  };
@@ -773,12 +778,22 @@ window.mountUnifiedTasks=function({active,request,load,assign,role,plannerTasks=
      refresh();
    }
  });
- const updates=new MutationObserver(()=>{
+ function syncProduction(){
    if(!valid()||lastRows===state.tasksData||(unifiedDefault&&!onScreen()))return;
    lastRows=state.tasksData;recent.clear();refreshProduction();
    if(!manual&&onScreen()&&!controller)refresh();
+ }
+ function takeRender(event){
+   if(!valid()||root.hidden||!root.isConnected)return;
+   event.preventDefault();
+   syncProduction();
+ }
+ // The optional switch still needs a current Production table when switching back.
+ const updates=new MutationObserver(syncProduction);
+ const kpi=new MutationObserver(()=>{
+   if(!valid()||!onScreen())return;
+   if(completedValue)completedValue.textContent=completedCount()??"—";
  });
- const kpi=new MutationObserver(()=>{if(onScreen())render()});
  function switchMode(on){
    enabled=on;
    root.hidden=!on;tab.classList.toggle("ux-unified",on);
@@ -790,10 +805,12 @@ window.mountUnifiedTasks=function({active,request,load,assign,role,plannerTasks=
    if(on){
      lastRows=state.tasksData;
      const table=tab.querySelector("#tasksTable"),done=tab.querySelector("#kpiDone");
-     if(table)updates.observe(table,{childList:true,subtree:true});
+     if(unifiedDefault)tab.addEventListener("cmms:tasks-render",takeRender);
+     else if(table)updates.observe(table,{childList:true,subtree:true});
      if(done)kpi.observe(done,{childList:true,characterData:true,subtree:true});
      refreshProduction();refresh();
    }else{
+     tab.removeEventListener("cmms:tasks-render",takeRender);
      recent.clear();updates.disconnect();kpi.disconnect();utilityRows=[];completed=null;
      controller?.abort();hController?.abort();pick?.close();hPick?.close();
      past.close();info.close();utilityDialog?.close();assignments?.close();
