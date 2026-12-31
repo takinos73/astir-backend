@@ -40,7 +40,7 @@ function fixture() {
 
 const settle = () => new Promise(resolve => setImmediate(resolve));
 
-test("asset refresh ignores a slow previous asset and isolates cached breakdowns by user", async () => {
+function assetFixture() {
   const pending = [];
   const rendered = [];
   const status = {};
@@ -60,7 +60,7 @@ test("asset refresh ignores a slow previous asset and isolates cached breakdowns
     assetIncidentsCurrentId: () => 1,
     renderRefreshedAsset: (serial, rows) => rendered.push([serial, rows[0].title]),
     fetch: url => new Promise(resolve => pending.push({
-      url, finish: title => resolve({ok: true, json: async () => [{title}]})
+      url, finish: title => resolve({ok: true, json: async () => Array.isArray(title) ? title : [{title}]})
     })),
     AbortController, addEventListener() {}, setTimeout() {}, clearTimeout() {}
   };
@@ -69,7 +69,11 @@ test("asset refresh ignores a slow previous asset and isolates cached breakdowns
   for (const file of ["core/dataRefresh.js", "workspaceRefresh.js"]) {
     vm.runInContext(fs.readFileSync(path.join(__dirname, "../frontend/js", file), "utf8"), context);
   }
-  const refresh = browser.workspaceRefresh;
+  return {refresh:browser.workspaceRefresh, browser, pending, state, rendered, status, user};
+}
+
+test("asset refresh ignores a slow previous asset and isolates cached breakdowns by user", async () => {
+  const {refresh, pending, state, rendered, status, user} = assetFixture();
   refresh.openAsset();
   assert.deepEqual(pending.map(call => call.url), ["/tasks", "/executions", "/breakdowns"]);
   const old = pending.splice(0);
@@ -84,6 +88,44 @@ test("asset refresh ignores a slow previous asset and isolates cached breakdowns
   assert.equal(status.textContent, "");
   user.cmmsTechnicianId = "2";
   assert.equal(refresh.cachedBreakdowns(), null);
+});
+
+test("Asset View merges only the selected history into a recent full snapshot", async () => {
+  const {refresh, pending, state, browser, user} = assetFixture();
+  let now = 100;
+  browser.Date = class extends Date { static now() { return now; } };
+  const row = (id, serial_number, day) => ({id, serial_number, executed_at:"2026-01-0"+day+"T10:00:00Z"});
+  const original = [row(3,"B",5), row(2,"A",4), row(1,"B",1)];
+  state.assetsData = [{id:15,serial_number:" A "}, {id:16,serial_number:"B"}];
+  const full = refresh.snapshot(["executions"], undefined, () => true);
+  pending.shift().finish(original);
+  await full;
+  async function open(path, rows) {
+    refresh.openAsset();
+    assert.deepEqual(pending.map(r=>r.url), ["/tasks",path,"/breakdowns"]);
+    pending.splice(0).forEach(call=>call.finish(call.url===path ? rows : "new"));
+    await settle();
+  }
+  now += 90000;
+  await open("/executions?assetId=15", [row(5,"A",6),row(4,"A",2)]);
+  assert.deepEqual(Array.from(state.executionsData, r=>r.id), [5,3,4,1]);
+  assert.equal(original.length,3);
+  assert.equal(state.executionsData[1], original[0]);
+  await open("/executions?assetId=15", []);
+  assert.deepEqual(Array.from(state.executionsData, r=>r.id), [3,1]);
+  now += 30001;
+  await open("/executions", original);
+  state.assetsData.push({id:17,serial_number:"A"});
+  await open("/executions", original);
+  state.assetsData.pop();
+  user.cmmsTechnicianId = "2";
+  await open("/executions", original);
+  refresh.openAsset();
+  const newer = state.executionsData = [row(6,"B",7)];
+  pending.splice(0).forEach(call=>call.finish([]));
+  await settle();
+  assert.equal(state.executionsData, newer);
+  await open("/executions", original);
 });
 
 test("no overlapping reads, stale tab responses or timers after logout", async () => {

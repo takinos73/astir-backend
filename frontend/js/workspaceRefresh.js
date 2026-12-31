@@ -56,13 +56,57 @@ window.workspaceRefresh = (() => {
       });
   }
 
+  // Only patch an intact, recent, full snapshot from this session. A scoped
+  // refresh must never extend the freshness of the other assets.
+  let historySnapshot;
+  const serialOf = row => String(row.serial_number || "").trim();
+  function historyScope(serial) {
+    if (!openingAsset || !serial || !historySnapshot ||
+        historySnapshot.rows !== state.executionsData || historySnapshot.owner !== session() ||
+        Date.now() - historySnapshot.at >= seconds.get("assetView") * 1000) return null;
+    const matches = (state.assetsData || []).filter(row => serialOf(row) === serial);
+    const id = Number(matches[0]?.id);
+    return matches.length === 1 && Number.isSafeInteger(id) && id > 0
+      ? {id, serial, snapshot:historySnapshot} : null;
+  }
+
+  async function assetHistory(scope, before, signal) {
+    const rows = await readArray(API + "/executions?assetId=" + scope.id, signal);
+    // A changed serial or a server still on the old API requires a full read.
+    if (rows.some(row => serialOf(row) !== scope.serial)) {
+      return readArray(API + "/executions", signal);
+    }
+    const ids = new Set(rows.map(row => String(row.id)));
+    // Both streams are newest first. Merge without sorting the plant history
+    // or mutating the old snapshot while other requests are still in flight.
+    const merged = [];
+    let i = 0;
+    const times = rows.map(row => Date.parse(row.executed_at));
+    for (const row of before) {
+      if (serialOf(row) === scope.serial || ids.has(String(row.id))) continue;
+      if (i < rows.length) {
+        const time = Date.parse(row.executed_at);
+        while (i < rows.length && times[i] > time) merged.push(rows[i++]);
+      }
+      merged.push(row);
+    }
+    return merged.concat(rows.slice(i));
+  }
+
   // Stage all reads before replacing any cached arrays. Late responses must
   // not overwrite newer local updates, another asset, or another session.
-  async function snapshot(keys, signal, valid) {
+  async function snapshot(keys, signal, valid, scope = null) {
     const before = keys.map(key => state[key + "Data"]);
-    const values = await Promise.all(keys.map(key => readArray(API + "/" + key, signal)));
+    const assets = state.assetsData;
+    const values = await Promise.all(keys.map((key,i) => scope && key === "executions"
+      ? assetHistory(scope, before[i], signal)
+      : readArray(API + "/" + key, signal)));
+    if (scope && (assets !== state.assetsData || historySnapshot !== scope.snapshot)) return false;
     if (!valid() || keys.some((key, i) => before[i] !== state[key + "Data"])) return false;
     keys.forEach((key, i) => { state[key + "Data"] = values[i]; });
+    if (keys.includes("executions")) {
+      historySnapshot = {rows:state.executionsData, owner:session(), at:scope ? historySnapshot.at : Date.now()};
+    }
     return true;
   }
 
@@ -118,7 +162,7 @@ window.workspaceRefresh = (() => {
       const keys = ["tasks", "executions", "breakdowns"];
       if (!openingAsset || !assetIncidentsCurrentId()) keys.push("assets");
       try {
-        if (!await snapshot(keys, signal, valid)) {
+        if (!await snapshot(keys, signal, valid, historyScope(serial))) {
           if (!signal.aborted) status.textContent = "Refresh pending";
           return;
         }
@@ -160,6 +204,7 @@ window.workspaceRefresh = (() => {
     read: (_, signal, valid) => loadMaintenanceReportsBadge({signal, valid})
   });
   function syncSession() {
+    if (historySnapshot?.owner !== session()) historySnapshot = null;
     if (breakdownOwner !== session()) {
       state.breakdownsData = null;
       breakdownOwner = null;

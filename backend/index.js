@@ -21085,6 +21085,17 @@ app.get("/executions", async (req, res) => {
 
     const bounds = historyBounds(req.query);
     if (!bounds) return res.status(400).json({error:"Invalid execution period"});
+    // Keep the full history projection (including PP and attachments) for Asset View.
+    const { assetId } = req.query;
+    const params = [...bounds];
+    let assetFilter = "";
+    if (assetId !== undefined) {
+      if (typeof assetId !== "string" || !/^[1-9]\d*$/.test(assetId) || !Number.isSafeInteger(Number(assetId))) {
+        return res.status(400).json({error:"Invalid asset ID"});
+      }
+      params.push(assetId);
+      assetFilter = `AND e.asset_id = $${params.length}::bigint`;
+    }
     const result = await pool.query(`
       SELECT
         e.id,
@@ -21266,8 +21277,9 @@ app.get("/executions", async (req, res) => {
       )
 
       ${bounds.length ? "AND e.executed_at >= $1::timestamptz AND e.executed_at < $2::timestamptz" : ""}
+      ${assetFilter}
       ORDER BY e.executed_at DESC
-    `, bounds);
+    `, params);
 
 
     res.json(
