@@ -1210,52 +1210,11 @@ tbody tr:hover { background: #131520; }
   vertical-align: middle;
 }
 
-/* =========================
-   IMPORT EXCEL PREVIEW MODAL
-   WORKING SCROLL (RESTORED)
-========================= */
-
-/* το modal συνολικά */
-.import-modal {
-  max-height: 85vh;
-  display: flex;
-  flex-direction: column;
-}
-
-/* 🔑 ΕΔΩ ΓΙΝΕΤΑΙ ΤΟ SCROLL (όπως στο backup) */
-.import-modal-body {
-  overflow-y: auto;
-  max-height: 60vh;
-  padding-right: 6px;
-  margin-top: 10px;
-}
-
-/* table να γεμίζει σωστά */
-.import-modal-body .table-card {
-  margin: 0;
-}
-
-/* footer / actions πάντα κάτω */
-.import-modal-footer,
 .modal-actions {
   flex-shrink: 0;
   margin-top: 12px;
   display: flex;
   justify-content: space-between;
-}
-
-/* sticky header (προαιρετικό, αλλά δεν σπάει τίποτα) */
-#importPreviewTable thead th {
-  position: sticky;
-  top: 0;
-  z-index: 2;
-}
-.import-status {
-  font-size: 12px;
-  color: #9aa4b2;
-  opacity: 0.9;
-  margin-left: auto;
-  white-space: nowrap;
 }
 
 /* =========================

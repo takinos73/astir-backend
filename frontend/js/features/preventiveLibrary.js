@@ -1619,59 +1619,6 @@ function populatePreventiveAssets() {
 }
 
 // =====================
-// POPULATE SECTION / UNIT FROM TASKS (BY MODEL)
-// =====================
-function populateContextDropdown({
-  model,
-  field,
-  selectId,
-  allLabel,
-  newLabel
-}) {
-  const select = document.getElementById(selectId);
-  if (!select) return;
-
-  select.innerHTML = "";
-
-  const optAll = document.createElement("option");
-  optAll.value = "";
-  optAll.textContent = allLabel || "All";
-  select.appendChild(optAll);
-
-  if (!model || !Array.isArray(state.tasksData)) return;
-
-  const values = Array.from(
-    new Set(
-      state.tasksData
-        .filter(t => t.machine_name === model)
-        .map(t => (t[field] || "").toString().trim())
-        .filter(v => v !== "")
-    )
-  ).sort((a, b) => a.localeCompare(b, "el"));
-
-  values.forEach(val => {
-    const opt = document.createElement("option");
-    opt.value = val;
-    opt.textContent = val;
-    select.appendChild(opt);
-  });
-
-  if (values.length > 0) {
-    const sep = document.createElement("option");
-    sep.disabled = true;
-    sep.textContent = "──────────";
-    select.appendChild(sep);
-  }
-
-  const optNew = document.createElement("option");
-  optNew.value = "__new__";
-  optNew.textContent = newLabel || "➕ New";
-  select.appendChild(optNew);
-
-  console.log(`[populateContextDropdown] ${field}:`, values);
-}
-
-// =====================
 // ASSET CHANGE HANDLER
 // =====================
 
