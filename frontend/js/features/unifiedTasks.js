@@ -124,7 +124,8 @@ window.mountUnifiedTasks=function({active,request,load,assign,role,plannerTasks=
    if(options.has(value))el.value=value;
    el.title=el.selectedOptions[0].textContent;
  }
- const matches=(t,q)=>!q||norm(join(t.title,t.asset,t.loc,t.unit,t.ref,t.search,...t.people)).includes(q);
+ const searchText=t=>norm(join(t.title,t.asset,t.loc,t.unit,t.ref,t.search,...t.people));
+ const matches=(t,q)=>!q||searchText(t).includes(q);
  const within=(t,r)=>!r||t.date>=r[0]&&t.date<=r[1];
  const bySource=(t,s)=>s==="All"||s===t.source;
  const late=t=>!!t.date&&t.date<day(0);
@@ -177,10 +178,16 @@ window.mountUnifiedTasks=function({active,request,load,assign,role,plannerTasks=
    if(assignments)current=assignments.project(current,person);
    list(false);
  }
- let historyPending=new Set(),historyFailed=new Set();
+ let historyPending=new Set(),historyFailed=new Set(),showHistorySource;
+ const historyText=new WeakMap();
+ function matchesHistory(t,q){
+   if(!q)return true;
+   if(!historyText.has(t))historyText.set(t,searchText(t));
+   return historyText.get(t).includes(q);
+ }
  function historyRender(){
    if(!valid())return;
-   choices("hSources",sources,hSource,v=>{hSource=v;hPage=0;historyRender()});
+   choices("hSources",sources,hSource,v=>{hSource=v;hPage=0;showHistorySource()});
    const waiting=hSource==="All"?historyPending.size>0:historyPending.has(hSource);
    $("hPrint").disabled=waiting||(hSource==="All"?historyFailed.size>0:historyFailed.has(hSource));
    const q=norm($("hSearch").value);
@@ -188,8 +195,8 @@ window.mountUnifiedTasks=function({active,request,load,assign,role,plannerTasks=
    const names=[...new Set(pool.flatMap(t=>t.people))].sort();
    if(waiting&&$("tech").value&&!names.includes($("tech").value))names.push($("tech").value);
    select("tech",new Map(names.map(n=>[n,n])),"All technicians");
-   executed=pool.filter(t=>(!$("tech").value||t.people.includes($("tech").value))&&
-     (!$("hType").value||t.kind===$("hType").value)&&matches(t,q)).sort((a,b)=>b.date.localeCompare(a.date));
+   const tech=$("tech").value,kind=$("hType").value;
+   executed=pool.filter(t=>(!tech||t.people.includes(tech))&&(!kind||t.kind===kind)&&matchesHistory(t,q));
    list(true);
    $("summary").replaceChildren();
    for(const kind of types){
@@ -493,6 +500,11 @@ window.mountUnifiedTasks=function({active,request,load,assign,role,plannerTasks=
  }
  // One recent result per source, scoped to this signed-in workspace only.
  const recent=new Map();
+ let previewAfter=0;
+ function clearHistoryCache(){
+   recent.clear();
+   previewAfter=Date.now();
+ }
  function periodQuery(){
    const days=$("days").value;
    if(!hRange&&days==="all")return "";
@@ -502,26 +514,25 @@ window.mountUnifiedTasks=function({active,request,load,assign,role,plannerTasks=
    return new URLSearchParams({since:start.toISOString(),until:end.toISOString()}).toString();
  }
  function invalidateHistory(){
-   recent.clear();
+   clearHistoryCache();
    if(valid()&&past.open)readHistory();
  }
  function readHistory(){
    if(!valid()||!past.open)return;
    hController?.abort();
    const next=hController=new AbortController(),query=periodQuery();
-   const signal=AbortSignal.any([next.signal,AbortSignal.timeout(20000)]);
-   const pending=new Set(["Production","Utilities"]),failed=new Set(),parts=new Map();
-   for(const name of pending){
-     const cached=recent.get(name);
-     if(cached?.query===query&&Date.now()-cached.at<60000)parts.set(name,cached.rows);
-   }
+   const pending=new Set(),failed=new Set(),parts=new Map();
+   const selected=name=>hSource==="All"||hSource===name;
    function paintHistory(){
-     historyRows=[...(parts.get("Production")||[]),...(parts.get("Utilities")||[])];
-     const wait=[...pending].map(name=>(parts.has(name)?"Ανανέωση ":"Φόρτωση ")+name+"…");
-     $("hStatus").textContent=wait.concat([...failed].map(name=>"Δεν φορτώθηκε "+name+". Δοκίμασε Ανανέωση.")).join(" ");
+     historyRows=[...(parts.get("Production")||[]),...(parts.get("Utilities")||[])]
+       .sort((a,b)=>b.date.localeCompare(a.date));
+     const wait=[...pending].filter(selected).map(name=>(parts.has(name)?"Ανανέωση ":"Φόρτωση ")+name+"…");
+     $("hStatus").textContent=wait.concat([...failed].filter(selected).map(name=>"Δεν φορτώθηκε "+name+". Δοκίμασε Ανανέωση.")).join(" ");
      historyRender();
    }
    async function fetchPart(name){
+     // The second source may be requested long after the dialog opened.
+     const signal=AbortSignal.any([next.signal,AbortSignal.timeout(20000)]);
      try{
        let rows;
        if(name==="Production"){
@@ -539,11 +550,32 @@ window.mountUnifiedTasks=function({active,request,load,assign,role,plannerTasks=
        failed.add(name);parts.delete(name);recent.delete(name);
      }
      pending.delete(name);
-     paintHistory();
+     if(selected(name))paintHistory();
    }
    historyPending=pending;historyFailed=failed;
-   paintHistory();
-   for(const name of pending)fetchPart(name);
+   showHistorySource=()=>{
+     if(!valid()||!past.open||next!==hController)return;
+     for(const name of ["Production","Utilities"]){
+       if(!selected(name)||pending.has(name)||parts.has(name)||failed.has(name))continue;
+       pending.add(name);
+       const cached=recent.get(name);
+       if(cached?.query===query&&Date.now()-cached.at<60000)parts.set(name,cached.rows);
+       else if(name==="Production"){
+         const rows=window.workspaceRefresh?.recentExecutions?.(previewAfter);
+         if(rows){
+           const period=new URLSearchParams(query);
+           const from=Date.parse(period.get("since")),to=Date.parse(period.get("until"));
+           parts.set(name,production(query?rows.filter(row=>{
+             const time=Date.parse(row.executed_at);
+             return time>=from&&time<to;
+           }):rows,true));
+         }
+       }
+       fetchPart(name);
+     }
+     paintHistory();
+   };
+   showHistorySource();
  }
  function openHistory(all){
    if(!valid())return;
@@ -740,7 +772,7 @@ window.mountUnifiedTasks=function({active,request,load,assign,role,plannerTasks=
  $("history").onclick=()=>openHistory(false);
  $("close").onclick=()=>past.close();
  $("dismiss").onclick=()=>info.close();
- past.onclose=()=>{if(!past.open){hController?.abort();hPick?.close()}};
+ past.onclose=()=>{if(!past.open){hController?.abort();hPick?.close();showHistorySource=null}};
  $("hRefresh").onclick=readHistory;
  $("print").onclick=printSchedule;
  $("hPrint").onclick=printHistory;
@@ -821,7 +853,7 @@ window.mountUnifiedTasks=function({active,request,load,assign,role,plannerTasks=
    visible=onScreen();
    if(visible)switchMode(true);
  }
- return {clearHistoryCache:()=>recent.clear(),dispose(){
+ return {clearHistoryCache,dispose(){
    disposed=true;visibility.disconnect();switchMode(false);pick?.destroy();hPick?.destroy();root.remove();toggle?.remove();
  }};
 };

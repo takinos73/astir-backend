@@ -59,6 +59,13 @@ window.workspaceRefresh = (() => {
   // Only patch an intact, recent, full snapshot from this session. A scoped
   // refresh must never extend the freshness of the other assets.
   let historySnapshot;
+  // Preview only. The history dialog always revalidates before actions or printing.
+  function recentExecutions(after = 0) {
+    const owner = session();
+    if (!owner || historySnapshot?.owner !== owner || historySnapshot.rows !== state.executionsData ||
+        historySnapshot.at <= after || Date.now() - historySnapshot.at >= 60000) return null;
+    return historySnapshot.rows;
+  }
   const serialOf = row => String(row.serial_number || "").trim();
   function historyScope(serial) {
     if (!openingAsset || !serial || !historySnapshot ||
@@ -221,5 +228,5 @@ window.workspaceRefresh = (() => {
   new MutationObserver(() => screen()).observe(el("assetViewOverlay"), {
     attributes: true, attributeFilter: ["style"]
   });
-  return {screen, snapshot, session, readArray, openAsset, cachedBreakdowns};
+  return {screen, snapshot, session, readArray, openAsset, cachedBreakdowns, recentExecutions};
 })();

@@ -375,10 +375,17 @@ module.exports=async({db,asRole,system,child,zone,revision,areaRevision})=>{
    await click("#ux-results .ux-actions button");
    await wait("#utility-panel .ux-focus");
    await click("#utility-panel header button");
+   const beforeUtilities=periods.length;
    await click("#ux-stats button:last-child");
    await wait("#ux-hResults .ux-asset");
    await page.waitForFunction(()=>!document.querySelector("#ux-hStatus").textContent,{timeout:4000});
+   assert.equal(periods.length,beforeUtilities);
+   assert.equal(await page.$eval("#ux-days",el=>el.value),"all");
+   await click("#ux-hSources button:nth-child(2)");
+   await page.waitForFunction(()=>!document.querySelector("#ux-hStatus").textContent,{timeout:4000});
+   assert.equal(periods.length,beforeUtilities+1);
    assert.deepEqual({...periods.at(-1)},{});
+   await click("#ux-hSources button:last-child");
    await click("#ux-hResults .ux-actions button");
    await wait("#utility-panel .ux-focus");
    await click("#utility-panel header button");

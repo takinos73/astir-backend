@@ -106,7 +106,13 @@ test("Asset View merges only the selected history into a recent full snapshot", 
     pending.splice(0).forEach(call=>call.finish(call.url===path ? rows : "new"));
     await settle();
   }
+  assert.equal(refresh.recentExecutions(),original);
+  assert.equal(refresh.recentExecutions(now),null);
+  user.cmmsTechnicianId = "2";
+  assert.equal(refresh.recentExecutions(),null);
+  user.cmmsTechnicianId = "1";
   now += 90000;
+  assert.equal(refresh.recentExecutions(),null);
   await open("/executions?assetId=15", [row(5,"A",6),row(4,"A",2)]);
   assert.deepEqual(Array.from(state.executionsData, r=>r.id), [5,3,4,1]);
   assert.equal(original.length,3);
