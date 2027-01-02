@@ -60,9 +60,8 @@ const frontendPath = path.join(process.cwd(), "..", "frontend");
 app.use(express.static(frontendPath));
 
 // -------------------
-// Uploads (memory for Excel, disk for PDF)
-/// -------------------
-const uploadMem = multer({ storage: multer.memoryStorage() });
+// MasterPlan PDF upload
+// -------------------
 
 // PDF is stored on disk (Render ephemeral; OK for your demo workflow)
 // If you later want DB storage or object storage, we’ll change this.
@@ -27686,7 +27685,7 @@ app.patch("/maintenance-reports/:id/convert-to-planned-task",
 );
 
 /* =====================================================
-   IMPORT HELPERS
+   ASSET CREATION HELPERS
 ===================================================== */
 
 function cleanStr(v) {
@@ -27700,18 +27699,6 @@ function cleanUpper(v) {
   return v.toString().trim().toUpperCase();
 }
 
-function cleanNumber(v) {
-  if (v === "" || v === null || v === undefined) return null;
-  const n = Number(v);
-  return isNaN(n) ? null : n;
-}
-
-function cleanDate(v) {
-  if (!v) return null;
-  const d = new Date(v);
-  return isNaN(d.getTime()) ? null : d;
-}
-
 async function findLineIdByCode(client, code) {
   const r = await client.query(
     "SELECT id FROM lines WHERE code=$1",
@@ -27719,23 +27706,6 @@ async function findLineIdByCode(client, code) {
   );
   return r.rows[0]?.id || null;
 }
-
-async function findAssetId(client, lineCode, model, serial) {
-  const r = await client.query(
-    `
-    SELECT a.id
-    FROM assets a
-    JOIN lines l ON l.id = a.line_id
-    WHERE l.code = $1
-      AND a.model = $2
-      AND a.serial_number = $3
-      AND a.active = true
-    `,
-    [lineCode, model, serial]
-  );
-  return r.rows[0]?.id || null;
-}
-
 
 /* =====================================================
    DOCUMENTATION (MasterPlan PDF)
