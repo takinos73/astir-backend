@@ -8,6 +8,12 @@
 
   function priorities(targets,today){
     const records=[],production=new Map(),history=new Map();
+    // Keep Athens day conversions local to this snapshot, including PP comparisons.
+    const dates=new Map();
+    function timestamp(value){
+      if(!dates.has(value))dates.set(value,epoch(value));
+      return dates.get(value);
+    }
     function add(source,name,id,group,place,sn){
       const rec={source,name,id,group,place,sn,jobs:[],metrics:createAssetDashboardRecord({machine_name:name})};
       records.push(rec);
@@ -38,7 +44,7 @@
       job.pending++;
       job.safety ||= hasSafetyImpact(t);
       job.quality ||= hasQualityImpact(t);
-      if(pp&&job.due&&t.due_date&&day(job.due)!==day(t.due_date))job.review=true;
+      if(pp&&job.due&&t.due_date&&timestamp(job.due)!==timestamp(t.due_date))job.review=true;
     }
     const linked=new Map();
     for(const u of targets){
@@ -47,7 +53,7 @@
       r.jobs=(u.jobs||[]).map(j=>({...j,manual:j.kind==="Planned"}));
       r.metrics.breakdowns=Number(u.repairs||0);
       r.metrics.totalRepairMin=Number(u.minutes||0);
-      if(u.latest)r.metrics.lastBreakdownDate=epoch(u.latest);
+      if(u.latest)r.metrics.lastBreakdownDate=timestamp(u.latest);
       if(u.production_id&&!production.has(String(u.production_id))){
         const key=JSON.stringify([u.production_model,u.serial_number]);
         linked.set(key,linked.has(key)?null:r);
@@ -60,13 +66,13 @@
       if(!r)continue;
       r.metrics.breakdowns++;
       r.metrics.totalRepairMin+=Number(e.duration_min)||0;
-      if(e.executed_at)r.metrics.lastBreakdownDate=Math.max(r.metrics.lastBreakdownDate||0,epoch(e.executed_at));
+      if(e.executed_at)r.metrics.lastBreakdownDate=Math.max(r.metrics.lastBreakdownDate||0,timestamp(e.executed_at));
     }
     for(const r of records){
       const a=r.metrics;
       for(const j of r.jobs){
         if(!j.due)continue;
-        const age=(today-epoch(j.due))/86400000;
+        const age=(today-timestamp(j.due))/86400000;
         if(j.manual&&Math.abs(age)<=30)a.manualPlanned30d++;
         if(age < -DASHBOARD_DUE_SOON_DAYS)continue;
         if(age>0){
@@ -79,7 +85,7 @@
         if(j.quality)a["quality"+suffix]++;
       }
       Object.assign(r,calculateAssetDashboardScore(a,today));
-      r.jobs.sort((x,y)=>x.due&&y.due?epoch(x.due)-epoch(y.due):Number(!!y.due)-Number(!!x.due));
+      r.jobs.sort((x,y)=>x.due&&y.due?dates.get(x.due)-dates.get(y.due):Number(!!y.due)-Number(!!x.due));
     }
     return records.sort((a,b)=>RISK_PRIORITY[a.riskLevel]-RISK_PRIORITY[b.riskLevel]||b.score-a.score||a.name.localeCompare(b.name,"el"));
   }
@@ -219,16 +225,28 @@
       const days=r.lastBreakdownDays;
       line("⚡","Last breakdown",days==null?"—":days===0?"Today":days===1?"1 day ago":days+" days ago");
     }
+    // New snapshots create new records. Only build search text on demand.
+    const searchText=new WeakMap();
+    function matches(r,query){
+      if(!searchText.has(r)){
+        const fields=[r.name,r.id,r.sn,r.group,r.place];
+        for(const job of r.jobs)fields.push(job.title,job.ref);
+        searchText.set(r,fields.join(" ").toLowerCase());
+      }
+      return searchText.get(r).includes(query);
+    }
     function render(p=0){
       const query=q.value.trim().toLowerCase();
       const all=scoped().filter(r=>(!group.value||group.value===r.group)&&(place.hidden||!place.value||r.place===place.value)&&
         (!late.checked||r.overdue)&&(!recent.checked||r.lastBreakdownDays!=null&&r.lastBreakdownDays<=7)&&
-        (!query||[r.name,r.id,r.sn,r.group,r.place,...r.jobs.flatMap(j=>[j.title,j.ref])].join(" ").toLowerCase().includes(query)));
+        (!query||matches(r,query)));
+      const counts={all:all.length,critical:0,risk:0,watch:0,stable:0};
+      for(const r of all)counts[r.riskLevel]++;
       for(const {id,b,total} of buttons){
         b.setAttribute("aria-pressed",risk===id);
-        total.textContent=all.filter(r=>id==="all"||r.riskLevel===id).length;
+        total.textContent=counts[id];
       }
-      const list=all.filter(r=>risk==="all"||risk===r.riskLevel);
+      const list=risk==="all"?all:all.filter(r=>risk===r.riskLevel);
       page=Math.max(0,Math.min(p,Math.ceil(list.length/12)-1));
       const start=page*12;
       caption.replaceChildren();cards.replaceChildren();

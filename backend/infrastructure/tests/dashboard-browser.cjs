@@ -31,7 +31,7 @@ const read=file=>fs.readFileSync(path.join(__dirname,"../../../frontend",file),"
        window.calls++;
        if(window.fail)throw Error();
        return {targets:[{name:"Gas",system:"Gas",code:"U-SYS-004",system_code:"U-SYS-004",kind:"SYSTEM",jobs:[
-         {kind:"PP",title:"Audit",pending:6,safety:true,due:day(5)}]}]};
+         {kind:"PP",title:window.jobTitle||"Audit",pending:6,safety:true,due:day(5)}]}]};
      },{openUtility:t=>window.opened=t.code});
    });
    await page.waitForSelector(".ud-why",{visible:true});
@@ -51,6 +51,16 @@ const read=file=>fs.readFileSync(path.join(__dirname,"../../../frontend",file),"
    assert.equal(await page.evaluate(()=>opened),"U-SYS-004");
    assert.equal(await page.$eval(".ud-risk",n=>getComputedStyle(n,"::before").width),"12px");
    assert.equal(await page.$eval(".ud-levels .stable b",n=>n.textContent),"12");
+   // A refresh must replace searchable job text even when the target ID is unchanged.
+   const search='.ud input[type="search"]';
+   await page.type(search,"AUDIT");
+   assert.deepEqual(await titles(),["Score 29"]);
+   await page.evaluate(()=>{window.jobTitle="Inspection";renderAssetDashboard()});
+   await page.waitForFunction(()=>!document.querySelector(".ud-cards article"));
+   await page.$eval(search,n=>{n.value="inspection";n.dispatchEvent(new Event("input"))});
+   assert.deepEqual(await titles(),["Score 29"]);
+   await page.$eval(search,n=>{n.value="";n.dispatchEvent(new Event("input"))});
+   assert.equal((await titles()).length,12);
    await page.click(".ud-levels .watch");
    assert.deepEqual(await titles(),["Score 29"]);
    await page.click(".ud-why");
