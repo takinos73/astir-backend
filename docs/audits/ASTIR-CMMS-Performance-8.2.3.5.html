@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="el">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ASTIR CMMS · 8.2.3.5 · Αξιολόγηση απόδοσης</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#edf3fa;color:#142e49;font:16px/1.5 "Segoe UI",Arial,sans-serif}
+main{max-width:1080px;margin:3vw auto;padding:0 16px}
+header,section,article{padding:22px 26px;border-radius:14px}
+header{background:#102943;color:white}
+header b{color:#71e4ef;letter-spacing:1px}
+button{float:right;background:white;color:#163751;border:0;padding:10px 16px;border-radius:7px;cursor:pointer}
+h1{font-size:clamp(23px,3vw,32px);line-height:1.2;margin:14px 0}
+h2{font-size:19px;margin:0 0 10px}
+p{margin:6px 0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:14px 0}
+section,article{background:white;border:1px solid #d1dfed}
+section{margin:14px 0}
+strong{color:#075dc4;font-size:26px}
+small,footer{font-size:14px;color:#46617d}
+.bars{display:grid;grid-template-columns:45px 1fr 74px;gap:6px;align-items:center;font-size:14px;margin:10px 0}
+i{height:10px;background:#a0b6d0;border-radius:4px}
+i:last-of-type{background:#0b69d1;width:var(--ratio)}
+.ok{border-left:5px solid #108064}
+ol{padding-left:22px;margin:0}
+li+li{margin-top:5px}
+@media(max-width:720px){.grid{grid-template-columns:1fr}header,section,article{padding:16px}button{float:none;display:block;margin-bottom:12px}}
+@page{size:A4;margin:12mm}
+@media print{
+ body{background:white;font-size:10pt;line-height:1.35;print-color-adjust:exact}
+ main{margin:0;padding:0}button{display:none}
+ .grid{grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+ header,section,article{padding:12px;break-inside:avoid}
+ section{margin:8px 0}h1{font-size:18pt;margin:6px 0}h2{font-size:12pt}
+ strong{font-size:16pt}small,footer,.bars{font-size:9pt}
+}
+</style>
+<main>
+<header>
+ <button onclick="window.print()">Εκτύπωση / PDF</button>
+ <b>ASTIR CMMS · 8.2.3.5</b>
+ <h1>Απόδοση των οθονών συντήρησης</h1>
+ <p>02.01.2027 · Τοπική αξιολόγηση με συνθετικά δεδομένα · 7bd1a4a → 6be6109</p>
+</header>
+<div class="grid">
+ <article>
+  <h2>01 · Tasks</h2>
+  <strong>58% λιγότερος χρόνος</strong>
+  <div class="bars" style="--ratio:42%">
+   Πριν<i></i>28,6 ms
+   Μετά<i></i>12,0 ms
+  </div>
+  <p>Ανανέωση 1.000 εργασιών σε Chrome. Οι ενημερώσεις του παλιού πίνακα έπεσαν από 35 σε 0 στις 35 ανανεώσεις. Η επιστροφή στην παλιά προβολή λειτουργεί.</p>
+  <small>95ο εκατοστημόριο · 37,1 → 20,8 ms</small>
+ </article>
+ <article>
+  <h2>02 · Dashboard</h2>
+  <strong>74% λιγότερος χρόνος</strong>
+  <div class="bars" style="--ratio:26%">
+   Πριν<i></i>22,0 ms
+   Μετά<i></i>5,7 ms
+  </div>
+  <p>Υπολογισμός προτεραιοτήτων σε Node.js για 50 κάρτες Production, 10 Utilities, 1.500 εργασίες Production, 100 Utilities και 4.000 εκτελέσεις.</p>
+  <small>95ο εκατοστημόριο · 25,4 → 7,4 ms</small>
+ </article>
+ <article>
+  <h2>03 · Asset View</h2>
+  <strong>80 από 4.000 εγγραφές</strong>
+  <p>Με πρόσφατο πλήρες ιστορικό και μοναδικό σειριακό αριθμό, το αίτημα εκτελέσεων αφορούσε μόνο το επιλεγμένο asset. Η προσομοίωση επέστρεψε 80 εγγραφές. Μετά τη συγχώνευση και οι 4.000 παρέμειναν στη σωστή σειρά.</p>
+  <small>Με ληγμένη μνήμη 120 s ή αμφίβολο SN φορτώνεται πλήρες ιστορικό. Τα Tasks και Breakdowns συνεχίζουν να ζητούνται χωριστά.</small>
+ </article>
+ <article>
+  <h2>04 · Executed Tasks</h2>
+  <strong>21,3 ms για προεπισκόπηση</strong>
+  <p>Μία επαναφορά 4.000 εκτελέσεων από πρόσφατη μνήμη σε Chrome. Με φίλτρο Production, δύο ανοίγματα έκαναν δύο αιτήματα Production και κανένα Utilities. Η εκτύπωση ενεργοποιήθηκε μετά την επιβεβαίωση.</p>
+  <small>Αναζήτηση σε 4.000 εκτελέσεις · διάμεσος 0,5 ms. Το πρώτο άνοιγμα χωρίς διαθέσιμη μνήμη περιμένει απάντηση.</small>
+ </article>
+</div>
+<section class="ok">
+ <h2>Risk Scoring · Ίδια αποτελέσματα πριν και μετά</h2>
+ <p>Συγκρίθηκαν οι πλήρεις εγγραφές, η σειρά, οι δείκτες, οι βαθμολογίες και η ανάλυση «Why this score?» στις 25/10/2026, 02/01/2027 και 28/03/2027. Καμία απόκλιση στο δείγμα. Στον Chrome ελέγχθηκαν επίσης η ομαδοποίηση PP ανά επίσκεψη, οι ρόλοι και η προβολή Production όταν αποτυγχάνει η φόρτωση Utilities.</p>
+</section>
+<section>
+ <h2>Επόμενος έλεγχος στο Render · Μόνο ανάγνωση</h2>
+ <ol>
+  <li>Σε ίδια συσκευή και σύνδεση, καταγράψτε χωριστά πρώτο άνοιγμα και πέντε επαναλήψεις ανά οθόνη. Μετρήστε χρόνο μέχρι να εμφανιστούν ενημερωμένα δεδομένα, διάρκεια αιτημάτων και όγκο μεταφοράς.</li>
+  <li>Στο Asset View συγκρίνετε το πλήρες /executions με το /executions?assetId=… για το ίδιο asset. Στο History συγκρίνετε Production, Utilities και All για ίδια περίοδο.</li>
+  <li>Στο Dashboard ελέγξτε Score, Risk και «Why this score?» για ίδιες εργασίες και ημερομηνία. Αν η καθυστέρηση παραμένει, εντοπίστε πρώτα το πιο αργό αίτημα.</li>
+ </ol>
+</section>
+<footer>Οι συγκρίσεις χρόνου χρησιμοποιούν 30 επαναλήψεις μετά από 5 προθερμάνσεις. Οι μπάρες έχουν χωριστή κλίμακα ανά οθόνη. Οι μετρήσεις εξαιρούν δίκτυο, PostgreSQL και τελική ζωγραφική της σελίδας. Δεν μετρήθηκε το live CMMS.</footer>
+</main>
+</html>

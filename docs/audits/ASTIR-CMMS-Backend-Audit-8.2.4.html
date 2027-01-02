@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="el">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ASTIR CMMS · 8.2.4 · Backend Architecture &amp; Refactoring Audit</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#edf3f9;color:#142d46;font:16px/1.53 "Segoe UI",Arial,sans-serif}
+main{max-width:1120px;margin:auto;padding:20px}header,.box,article{border-radius:14px;padding:22px;background:white;border:1px solid #d2e0ee}
+header{background:#102944;color:white;border:0;padding:28px}header b{color:#74dfed;letter-spacing:1px}
+h1{font-size:clamp(23px,3vw,34px);line-height:1.16;margin:16px 0 8px}h2{font-size:21px;margin:0 0 12px}h3{font-size:17px;margin:0 0 6px}
+p{margin:5px 0 10px}p:last-child{margin-bottom:0}nav,.tools{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+a,button,input,select{background:white;border:1px solid #bfd2eb;padding:9px 13px;color:#0a4b9e;border-radius:8px;text-decoration:none;font:inherit;max-width:100%}
+button,a{cursor:pointer;font-weight:600}button:hover,a:hover{background:#e8f4ff}header button{float:right}
+.grid,.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:14px 0}.stats{grid-template-columns:repeat(4,1fr)}
+.stats article{padding:14px 18px;font-size:14px}.stats b{font-size:28px;display:block;color:#1158bc}
+.box{margin:14px 0}.flag{border-left:5px solid #df9221}.key{border-left:5px solid #d43d50}
+small,footer{font-size:14px;color:#496584}code{font:0.91em Consolas,monospace;color:#114a8b;overflow-wrap:anywhere}
+table{width:100%;border-collapse:collapse;font-size:15px;text-align:left}th,td{padding:10px;border-bottom:1px solid #e0e9f2;vertical-align:top}th{background:#edf4fc}
+td:first-child{font-weight:600;color:#104685}tr:last-child td{border:0}.scroll{overflow:auto}
+ol,ul{padding-left:22px;margin:6px 0}li+li{margin-top:7px}.tools input{flex:1;min-width:160px}
+#catalog .scroll{max-height:490px}#catalog th{position:sticky;top:0}#catalog td{white-space:nowrap}#catalog tr:hover{background:#f2f8ff}
+@media(max-width:730px){main{padding:10px}.grid{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}.box,header,article{padding:14px}header button{float:none;display:block;margin-bottom:12px}table{font-size:14px}td,th{padding:6px}.grid>*{min-width:0}}
+@page{size:A4;margin:13mm}
+@media print{body{background:white;font:10pt/1.35 Arial,sans-serif;print-color-adjust:exact}main{padding:0}nav,button,#catalog{display:none}header,.box,article{padding:12px}h1{font-size:19pt}h2{font-size:14pt}h3{font-size:11pt}table,small,footer,.stats article{font-size:9pt}th,td{padding:6px}.stats b{font-size:18pt}.grid,.stats,.box{margin:10px 0}.grid{grid-template-columns:1fr 1fr}.stats{grid-template-columns:repeat(4,1fr)}.stats article{padding:8px}.page{break-before:page}tr,article{break-inside:avoid}}
+</style>
+<main>
+<header><button onclick="window.print()">Εκτύπωση / PDF</button><b>ASTIR CMMS　/　8.2.4</b>
+<h1>Backend Architecture &amp; Refactoring Audit</h1>
+<p>02.01.2027　·　main @ 6be6109　·　Στατική ανάλυση και τοπικές δοκιμές</p></header>
+<nav><a href="#map">Αρχιτεκτονική</a><a href="#issues">Ευρήματα</a><a href="#plan">Σχέδιο μετάβασης</a><a href="#backup">Backup</a><a href="#catalog">Ευρετήριο API</a></nav>
+<div class="stats">
+<article><b>28.535</b>γραμμές στο index.js</article><article><b>151</b>δηλώσεις στο index.js</article>
+<article><b>15</b>αρχεία JS στο backend</article><article><b>119</b>αρχεία SQL στο Git</article>
+</div>
+<section class="box" id="map"><h2>Απόφαση για το live CMMS</h2>
+<p>Διατηρούμε μία εφαρμογή Node.js, ένα deploy και την υπάρχουσα PostgreSQL. Χωρίζουμε σταδιακά τον κώδικα ανά λειτουργία. Πρώτα ελέγχουμε δικαιώματα και ανάκτηση δεδομένων. Ως πρώτη μετακίνηση κώδικα προτείνω τα δύο πρότυπα εκτύπωσης.</p>
+<div class="scroll"><table><thead><tr><th>Σημείο εισόδου</th><th>Ευθύνη και εξαρτήσεις</th></tr></thead><tbody>
+<tr><td>index.js · 55–67</td><td>Express → JSON και φόρμες → Utilities → Personal Auth → στατικά αρχεία → Production και Mobile → SPA fallback στη γραμμή 28530. Το frontend εντοπίζεται σε σχέση με τον φάκελο εκκίνησης.</td></tr>
+<tr><td>Production</td><td>Το index.js συνδυάζει HTTP, κανόνες συντήρησης, SQL, HTML και R2. Το db.js παρέχει το βασικό pool. Πολλά ονόματα πινάκων εξαρτώνται από το ενεργό search_path.</td></tr>
+<tr><td>Utilities</td><td>Το infrastructure/utilities.js συντονίζει τα επιμέρους modules, ελέγχει ταυτότητα μέσω του βασικού pool και δημιουργεί χωριστά reader και writer pools κατά τη χρήση. Όριο δύο συνδέσεων ανά τέτοιο pool ανά διεργασία.</td></tr>
+<tr><td>Assignments</td><td>Το assignments/service.js καλείται από το Utilities API. Διαβάζει και τις δύο πηγές. Οι αναθέσεις Production γράφουν στο cmms_work, οι αναθέσεις Utilities χρησιμοποιούν τον writer. Διαφορετικές συναλλαγές ανά πηγή.</td></tr>
+<tr><td>Auth και Mobile</td><td>Το auth/personal.js συνεργάζεται με public και cmms_auth. Το Mobile χρησιμοποιεί δική του συνεδρία και επαναχρησιμοποιεί handlers του Production.</td></tr>
+</tbody></table></div></section>
+<div class="grid"><article><h3>Πού συγκεντρώνεται η δουλειά</h3>
+<p>23 Mobile API, 20 Breakdowns, 17 Maintenance Reports, 16 Scheduled Maintenance, 12 Assets και 10 KPI. Οι έξι ομάδες καλύπτουν 98 από τις 151 δηλώσεις του index.js.</p>
+<small>61 GET · 51 POST · 29 PATCH · 9 DELETE · 1 PUT. Περιλαμβάνονται HTML και fallback.</small></article>
+<article><h3>Πώς διαβάζουμε το ευρετήριο</h3>
+<p>Με ανάπτυξη των λιστών και των συνθηκών προκύπτουν έως 176 καταχωρίσεις σε τρία αρχεία και 173 διαφορετικά ζεύγη μεθόδου και διαδρομής. Τρεις διαδρομές Auth έχουν δύο στάδια ελέγχου.</p>
+<small>Η πραγματική διαθεσιμότητα εξαρτάται από τη ρύθμιση της εφαρμογής. Το ευρετήριο είναι διαθέσιμο στο HTML.</small></article></div>
+<div class="page" id="issues"></div>
+<section class="box key"><h2>01　Προτεραιότητες πριν αλλάξει ο κώδικας</h2>
+<p><b>Επιβεβαίωση ρόλων στο Production.</b> Το <code>requireAdmin</code> (index.js 2904–2914) ελέγχει τιμή από την κεφαλίδα του αιτήματος. Στο ίδιο middleware δεν διασταυρώνεται η ταυτότητα με συνεδρία του server. Εντοπίστηκαν 15 χρήσεις του. Η ανάλυση δεν επιβεβαιώνει τι έλεγχοι προηγούνται στο περιβάλλον φιλοξενίας.</p>
+<p>Καταγραφή των επιτρεπόμενων ενεργειών ανά ρόλο, έλεγχος σε απομονωμένο περιβάλλον και σταδιακή μετάβαση σε επιβεβαιωμένη ταυτότητα. Πριν από ενεργοποίηση, δοκιμή κανονικού Admin, ανάκτησης πρόσβασης και επιστροφής στην προηγούμενη έκδοση. Το login παραμένει ως έχει σε αυτή τη φάση.</p>
+<p><b>Σειρά των routes.</b> Στο auth/personal.js 89–106 οι διαδρομές login, login-v2 και update-credentials προηγούνται των παλιών handlers και υπό προϋποθέσεις καλούν next(). Διατηρούμε και ελέγχουμε και τα δύο μονοπάτια.</p></section>
+<section class="box"><h2>02　Εξαρτήσεις που χρειάζονται κοινές δοκιμές</h2>
+<table><thead><tr><th>Λειτουργία</th><th>Τι πρέπει να διατηρηθεί</th></tr></thead><tbody>
+<tr><td>Mobile ↔ Production</td><td>Το Mobile καλεί απευθείας cmmsCompleteTaskHandler (28360, 28438, 28479), cmmsCloseBreakdownHandler (28373) και cmmsAttachmentUploadHandler (28497, 28516). Κοινός έλεγχος ταυτότητας εκτελεστή, επανάληψης Done, downtime και φωτογραφιών.</td></tr>
+<tr><td>Done / Bulk Done</td><td>Η σταθερά 120 ωρών βρίσκεται στη γραμμή 52 και οι υπολογισμοί στις 20725 και 20978. Έλεγχος εβδομάδας, ημερολογιακών κύκλων, PP, Undo και ιστορικού με σταθερή ώρα Ελλάδας.</td></tr>
+<tr><td>Dashboard / Assignments</td><td>Το Dashboard απαιτεί unified, historyEnabled και systemPP μαζί με το δικό του flag. Οι αναθέσεις απαιτούν unified και CMMS_TASK_ASSIGNMENTS. Η απενεργοποίηση του writer επηρεάζει και τη διαδρομή ενεργοποίησης αυτών των οθονών (utilities.js 98–152).</td></tr>
+<tr><td>Βάση και R2</td><td>Στο index.js βρέθηκαν 49 εμφανίσεις pool.connect και 49 release. Η αριθμητική ισότητα δεν αποδεικνύει σωστή αποδέσμευση σε κάθε σφάλμα. Δοκιμή rollback, διακοπής upload και καθαρισμού του παλιού αρχείου μετά το commit (1644–1923).</td></tr>
+</tbody></table></section>
+<div class="grid"><article><h3>03　Υποψήφια για αφαίρεση</h3>
+<p>Μόνο ορισμός στο backend JS για <code>uploadMem</code> (72), <code>cleanNumber</code> (27710), <code>cleanDate</code> (27716) και <code>findAssetId</code> (27730). Τα <code>xlsx</code> και <code>bcryptjs</code> εντοπίστηκαν μόνο στα αρχεία πακέτων του backend.</p>
+<p>Πρώτα καθαρή εγκατάσταση και δοκιμές. Τα cleanStr, cleanUpper και findLineIdByCode καλούνται από το Add Asset. Το tasks.js παραμένει.</p></article>
+<article class="flag"><h3>04　Μετρήσεις πριν από βελτιστοποίηση</h3>
+<p>Στο GET /tasks (16634) υπάρχουν επιμέρους υπολογισμοί ανά PP. Το /executions (21083) υποστηρίζει περίοδο και assetId. Το /management-dashboard (13970) συγκεντρώνει πολλές αναφορές.</p>
+<p>Σε αντίγραφο με αντιπροσωπευτικό όγκο μετράμε p50, p95, πλήθος SQL, bytes και σχέδια εκτέλεσης. Δεν τεκμηριώθηκε ανάγκη νέου index ή αλλαγής του Risk Scoring.</p></article></div>
+<div class="page" id="plan"></div>
+<section class="box"><h2>Προτεινόμενη σειρά μετάβασης</h2>
+<p>Στόχος είναι το index.js να συνδέει τα modules και να εκκινεί την εφαρμογή. Κάθε λειτουργία διατηρεί τις σημερινές διευθύνσεις, δικαιώματα, μορφή απάντησης και σειρά εγγραφής των routes.</p>
+<ol>
+<li><b>8.2.4.1 · Έλεγχοι πριν τη μετακίνηση.</b> Καταγράφουμε ρόλους και ελέγχους ανά ενέργεια, αποθηκεύουμε συνθετικά δείγματα αναμενόμενων απαντήσεων και δοκιμάζουμε επαναφορά σε χωριστό περιβάλλον. Προτεραιότητα στις 15 χρήσεις του requireAdmin. Τυχόν αλλαγές δικαιωμάτων απαιτούν χωριστή έγκριση.</li>
+<li><b>8.2.4.2 · Εκτυπώσεις.</b> Μεταφέρουμε μόνο τις buildWorkOrderHTML και buildExecutionReportHTML (27816, 27953) σε προτεινόμενο <code>backend/printing/templates.js</code> μαζί με την εξάρτηση μορφοποίησης συχνότητας. Κρατάμε SQL και routes στη θέση τους. Συγκρίνουμε το παραγόμενο HTML με σταθερό ρολόι για BD, Planned, Preventive και PP, ελληνικά, ελλιπή πεδία και ειδικούς χαρακτήρες.</li>
+<li><b>8.2.4.3 · Καθαρισμός.</b> Ξεχωριστό μικρό commit για επιβεβαιωμένα αχρησιμοποίητους ορισμούς. Οι βιβλιοθήκες εξετάζονται χωριστά με package-lock και npm ci. Για /r2-test και /documentation δεν βρέθηκε άμεση αναφορά στο frontend. Πριν αποσυρθούν ελέγχουμε εξωτερικές κλήσεις και χρήση από bookmarks.</li>
+<li><b>8.2.4.4 · Αναγνώσεις.</b> Ξεκινάμε με μία αναφορά KPI. Συγκρίνουμε status, τύπους πεδίων, null, ταξινόμηση, ημερομηνίες και αποτελέσματα για ίδιες εισόδους. Κατόπιν Assets, Tasks και History. Δεν μεταβάλλουμε τη βαθμολογία που έχει κοινοποιηθεί στους auditors.</li>
+<li><b>Επόμενα βήματα.</b> Απομονώνουμε πρώτα τις κοινές υπηρεσίες εκτέλεσης και συνημμένων πριν χωρίσουμε τις εγγραφές BD, SM, PP και Mobile. Μία αλλαγή ανά release. Αν αλλάξει αποτέλεσμα ή δικαίωμα, σταματάμε και επαναφέρουμε την προηγούμενη έκδοση εφαρμογής. Οι πρώτες μετακινήσεις δεν χρειάζονται SQL.</li>
+</ol></section>
+<section class="box flag" id="backup"><h2>Προετοιμασία πλήρους backup</h2>
+<table><tbody>
+<tr><td>Εφαρμογή</td><td>Αρχειοθέτηση του ακριβούς Git commit που έχει αναπτυχθεί, frontend, backend, package-lock, SQL και τεκμηρίωσης. Καταγραφή Node, build/start commands, working directory και ρυθμίσεων Render. Χωριστή προστατευμένη φύλαξη μυστικών.</td></tr>
+<tr><td>PostgreSQL</td><td>Έλεγχος του backup για public, infrastructure, cmms_work, cmms_auth και όσα επιπλέον schemas χρησιμοποιεί η εγκατάσταση. Χωριστή απογραφή ρόλων, ιδιοκτησίας και grants. Έλεγχος sequences, views, functions και triggers. Το init.sql ορίζει μόνο τρεις πίνακες. Τα 119 SQL περιλαμβάνουν και checks ή rollback και δεν εκτελούνται όλα σειριακά.</td></tr>
+<tr><td>Αρχεία</td><td>Χωριστό αντίγραφο αντικειμένων R2 και αντιστοίχιση των κλειδιών τους με τα δεδομένα της ίδιας χρονικής στιγμής. Έλεγχος για <code>uploads/masterplan.pdf</code> στον δίσκο της εφαρμογής (index.js 76–82, 27751–27774). Να επιβεβαιωθεί αν χρησιμοποιείται και αν υπάρχει μόνιμος δίσκος.</td></tr>
+<tr><td>Δοκιμή επαναφοράς</td><td>Απομονωμένη βάση και αντίγραφο αρχείων χωρίς σύνδεση προς live υπηρεσίες. Έλεγχος login, πλήθους εγγραφών, ιστορικού, αναθέσεων, συνημμένων και KPI. Καταγραφή χρόνου επαναφοράς και τελευταίας ανακτήσιμης εγγραφής.</td></tr>
+</tbody></table></section>
+<footer>Έλεγχοι 02.01.2027 · Επιτυχής έλεγχος σύνταξης 15 αρχείων JS, 10 ομάδες δοκιμών Utilities API με τοπικά υποκατάστατα και 3 ομάδες ελέγχων ρόλων σε PGlite 17.5. Δεν έγινε σύνδεση σε Render, PostgreSQL παραγωγής ή R2, επαναφορά backup ή πλήρης δοκιμή του Production. Οι γραμμές αναφέρονται στο 6be6109. Η εκτύπωση παραλείπει το ευρετήριο.</footer>
+<section class="box" id="catalog">
+<h2>Ευρετήριο διαδρομών · 6be6109</h2>
+<p>Αναζήτηση ανά μέθοδο, διαδρομή, αρχείο ή λειτουργία. Οι γραμμές δείχνουν τη δήλωση στο backend. Η ένδειξη λειτουργίας δεν αποτελεί άδεια πρόσβασης.</p>
+<div class="tools"><input type="search" aria-label="Αναζήτηση" placeholder="π.χ. breakdowns ή /auth" id="query">
+<select id="file" aria-label="Αρχείο"><option value="">Όλα τα αρχεία</option></select>
+<select id="method" aria-label="Μέθοδος"><option value="">Όλες οι μέθοδοι</option></select>
+<button id="reset">Καθαρισμός</button></div>
+<p id="total" aria-live="polite"></p>
+<div class="scroll"><table><thead><tr><th>Μέθοδος</th><th>Διαδρομή</th><th>Αρχείο · γραμμή</th><th>Λειτουργία</th></tr></thead><tbody id="rows"></tbody></table></div>
+</section>
+</main>
+<script>
+const data=[
+[771,"POST","/attachments/:entityType/:entityId","index.js","Express"],
+[1940,"GET","/attachments/:attachmentId/open","index.js","Express"],
+[2110,"GET","/preventive-attachments/:attachmentId/open","index.js","Express"],
+[2282,"GET","/attachments/:entityType/:entityId","index.js","Express"],
+[2453,"GET","/api","index.js","Express"],
+[2461,"GET","/r2-test","index.js","Express"],
+[2523,"POST","/auth/login","index.js","Express"],
+[2642,"POST","/auth/login-v2","index.js","Express"],
+[2917,"POST","/auth/update-credentials","index.js","Express"],
+[2951,"GET","/technicians","index.js","Express"],
+[3023,"POST","/technicians","index.js","Express"],
+[3244,"PATCH","/technicians/:id","index.js","Express"],
+[3406,"DELETE","/technicians/:id","index.js","Express"],
+[3449,"GET","/lines","index.js","Express"],
+[3496,"POST","/breakdowns","index.js","Express"],
+[4387,"POST","/breakdowns/historical","index.js","Express"],
+[5261,"GET","/assets/:id/incidents","index.js","Express"],
+[5327,"GET","/breakdowns","index.js","Express"],
+[5501,"GET","/breakdowns/:id","index.js","Express"],
+[5716,"PATCH","/breakdowns/:id","index.js","Express"],
+[6146,"PATCH","/breakdowns/:id/start","index.js","Express"],
+[6277,"PATCH","/breakdowns/:id/reopen","index.js","Express"],
+[6479,"PATCH","/breakdowns/:id/verified-downtime","index.js","Express"],
+[6690,"PATCH","/breakdowns/:breakdownId/tasks/:taskId","index.js","Express"],
+[6992,"DELETE","/breakdowns/:breakdownId/tasks/:taskId","index.js","Express"],
+[7207,"PATCH","/breakdowns/:id/machine-state","index.js","Express"],
+[7562,"GET","/breakdowns/:id/machine-state","index.js","Express"],
+[7791,"PATCH","/breakdowns/:id/close","index.js","Express"],
+[8176,"POST","/breakdowns/:id/tasks","index.js","Express"],
+[8416,"POST","/breakdowns/:id/completed-task","index.js","Express"],
+[8897,"GET","/breakdowns/:id/tasks","index.js","Express"],
+[9099,"POST","/breakdowns/:id/link-existing-task","index.js","Express"],
+[9476,"GET","/breakdowns/:id/assignable-tasks","index.js","Express"],
+[9721,"POST","/breakdowns/:id/historical-restoration","index.js","Express"],
+[10135,"DELETE","/breakdowns/:id","index.js","Express"],
+[10376,"GET","/scheduled-maintenance","index.js","Express"],
+[10458,"GET","/scheduled-maintenance/:id","index.js","Express"],
+[10578,"POST","/scheduled-maintenance","index.js","Express"],
+[10811,"POST","/scheduled-maintenance/from-set","index.js","Express"],
+[11720,"GET","/scheduled-maintenance/:id/linkable-tasks","index.js","Express"],
+[11736,"POST","/scheduled-maintenance/:id/link-existing-task","index.js","Express"],
+[11844,"GET","/scheduled-maintenance/:id/edit-context","index.js","Express"],
+[11883,"POST","/scheduled-maintenance/:id/edit-preview","index.js","Express"],
+[11884,"PATCH","/scheduled-maintenance/:id/details","index.js","Express"],
+[11886,"GET","/scheduled-maintenance/:id/tasks","index.js","Express"],
+[12101,"POST","/scheduled-maintenance/:id/tasks","index.js","Express"],
+[12363,"PATCH","/scheduled-maintenance/:id/start","index.js","Express"],
+[12496,"PATCH","/scheduled-maintenance/:id/close","index.js","Express"],
+[12802,"DELETE","/scheduled-maintenance/:id","index.js","Express"],
+[13062,"POST","/scheduled-maintenance/:id/completed-task","index.js","Express"],
+[13683,"DELETE","/scheduled-maintenance/:smId/tasks/:taskId","index.js","Express"],
+[13970,"GET","/management-dashboard","index.js","Express"],
+[16634,"GET","/tasks","index.js","Express"],
+[16779,"POST","/tasks","index.js","Express"],
+[17234,"GET","/preventive-packages","index.js","Express"],
+[17265,"POST","/preventive-packages/:id/archive","index.js","Express"],
+[17292,"PATCH","/preventive-packages/:id","index.js","Express"],
+[17508,"POST","/preventive-packages","index.js","Express"],
+[17512,"POST","/preventive-packages/with-assignment","index.js","Express"],
+[17519,"POST","/preventive-package-assignments","index.js","Express"],
+[17606,"GET","/preventive-package-assignments","index.js","Express"],
+[17645,"POST","/preventive-packages/schedule","index.js","Express"],
+[17869,"GET","/preventive-package-visits/ready-to-close","index.js","Express"],
+[17982,"GET","/preventive-package-visits/:id/undo-preview","index.js","Express"],
+[17987,"POST","/preventive-package-visits/:id/undo-visit","index.js","Express"],
+[18014,"GET","/preventive-package-visits/:id","index.js","Express"],
+[18092,"POST","/preventives","index.js","Express"],
+[18433,"PATCH","/preventives/apply-rule","index.js","Express"],
+[18898,"POST","/preventives/delete-rule/preview","index.js","Express"],
+[19024,"PATCH","/preventives/delete-rule","index.js","Express"],
+[19181,"DELETE","/preventive-attachments/:attachmentId","index.js","Express"],
+[19424,"POST","/preventive-attachments","index.js","Express"],
+[20067,"GET","/preventive-attachments/task/:taskId","index.js","Express"],
+[20367,"PATCH","/tasks/:id","index.js","Express"],
+[20842,"POST","/tasks/bulk-done","index.js","Express"],
+[21045,"DELETE","/tasks/:id","index.js","Express"],
+[21083,"GET","/executions","index.js","Express"],
+[21321,"POST","/preventive-package-visits/:visitId/tasks/:taskId/undo","index.js","Express"],
+[21392,"POST","/executions/:id/undo","index.js","Express"],
+[21604,"PATCH","/tasks/:id/undo","index.js","Express"],
+[21636,"PATCH","/executions/:id","index.js","Express"],
+[21726,"GET","/executions/count","index.js","Express"],
+[21743,"GET","/kpis/workload/next-7-days","index.js","Express"],
+[21766,"GET","/kpis/workload/overdue","index.js","Express"],
+[21788,"GET","/kpis/planning-mix","index.js","Express"],
+[21811,"GET","/kpis/overdue/top-assets","index.js","Express"],
+[21855,"GET","/kpis/workload-mix","index.js","Express"],
+[22000,"GET","/kpis/breakdowns/summary","index.js","Express"],
+[22217,"GET","/kpis/execution-mix","index.js","Express"],
+[22352,"GET","/kpis/breakdowns/report-summary","index.js","Express"],
+[22750,"GET","/kpis/breakdowns/report-by-line","index.js","Express"],
+[23021,"PUT","/tasks/:id","index.js","Express"],
+[23083,"GET","/assets","index.js","Express"],
+[23114,"POST","/assets","index.js","Express"],
+[23264,"GET","/assets/:id/photo","index.js","Express"],
+[23531,"DELETE","/assets/:id","index.js","Express"],
+[23545,"PATCH","/assets/:id/deactivate","index.js","Express"],
+[23572,"PATCH","/assets/:id","index.js","Express"],
+[23618,"GET","/asset-models","index.js","Express"],
+[23641,"POST","/assets/:id/idle","index.js","Express"],
+[23661,"POST","/assets/:id/resume","index.js","Express"],
+[23851,"POST","/assets/idle-all","index.js","Express"],
+[23919,"POST","/assets/resume-all","index.js","Express"],
+[24228,"GET","/assets/:id/locations","index.js","Express"],
+[24346,"POST","/maintenance-reports","index.js","Express"],
+[24729,"GET","/maintenance-reports","index.js","Express"],
+[24860,"GET","/maintenance-reports/assets","index.js","Express"],
+[24966,"GET","/maintenance-reports/my","index.js","Express"],
+[25112,"PATCH","/maintenance-reports/:id/foreman-fields","index.js","Express"],
+[25183,"GET","/maintenance-reports/new-count","index.js","Express"],
+[25255,"GET","/maintenance-reports/:id","index.js","Express"],
+[25574,"PATCH","/maintenance-reports/:id/start-review","index.js","Express"],
+[25945,"PATCH","/maintenance-reports/:id/comment","index.js","Express"],
+[26232,"PATCH","/maintenance-reports/:id/close-no-action","index.js","Express"],
+[26519,"PATCH","/maintenance-reports/:id/convert-to-breakdown","index.js","Express"],
+[27005,"GET","/maintenance-reports/:id/linkable-tasks","index.js","Express"],
+[27042,"GET","/maintenance-reports/:id/linkable-incidents","index.js","Express"],
+[27066,"PATCH","/maintenance-reports/:id/link-existing-incident","index.js","Express"],
+[27112,"GET","/maintenance-reports/:id/linked-task","index.js","Express"],
+[27141,"PATCH","/maintenance-reports/:id/link-existing-task","index.js","Express"],
+[27202,"PATCH","/maintenance-reports/:id/convert-to-planned-task","index.js","Express"],
+[27751,"POST","/documentation/upload","index.js","Express"],
+[27761,"GET","/documentation/masterplan","index.js","Express"],
+[27779,"GET","/api/tasks/:id/print","index.js","Express"],
+[27910,"GET","/api/executions/:id/print","index.js","Express"],
+[28039,"GET","/kpis/mttr","index.js","Express"],
+[28139,"POST","/mobile-pilot-api/login","index.js","Express"],
+[28153,"POST","/mobile-pilot-api/activate","index.js","Express"],
+[28172,"POST","/mobile-pilot-api/logout","index.js","Express"],
+[28182,"GET","/mobile-pilot-api/access","index.js","Express"],
+[28191,"POST","/mobile-pilot-api/access/invitations","index.js","Express"],
+[28205,"DELETE","/mobile-pilot-api/access/devices/:id","index.js","Express"],
+[28212,"GET","/mobile-pilot-api/bootstrap","index.js","Express"],
+[28233,"GET","/mobile-pilot-api/incidents","index.js","Express"],
+[28275,"POST","/mobile-pilot-api/incidents","index.js","Express"],
+[28320,"POST","/mobile-pilot-api/incidents/:id/start-work","index.js","Express"],
+[28328,"PATCH","/mobile-pilot-api/work/:id/notes","index.js","Express"],
+[28333,"POST","/mobile-pilot-api/work/:id/complete","index.js","Express"],
+[28363,"POST","/mobile-pilot-api/incidents/:id/restore","index.js","Express"],
+[28399,"GET","/mobile-pilot-api/existing-tasks","index.js","Express"],
+[28422,"GET","/mobile-pilot-api/existing-tasks/:id","index.js","Express"],
+[28429,"POST","/mobile-pilot-api/existing-tasks/:id/complete","index.js","Express"],
+[28441,"POST","/mobile-pilot-api/existing-tasks/:id/start","index.js","Express"],
+[28461,"PATCH","/mobile-pilot-api/existing-work/:id/notes","index.js","Express"],
+[28467,"POST","/mobile-pilot-api/existing-work/:id/complete","index.js","Express"],
+[28482,"POST","/mobile-pilot-api/existing-work/:id/dismiss","index.js","Express"],
+[28495,"POST","/mobile-pilot-api/existing-tasks/:id/photos","index.js","Express"],
+[28507,"GET","/mobile-pilot-api/incidents/:id/photos","index.js","Express"],
+[28511,"POST","/mobile-pilot-api/incidents/:id/photos","index.js","Express"],
+[28520,"GET","/mobile-pilot.html","index.js","Express"],
+[28530,"GET","*","index.js","Express"],
+[139,"GET","/api/utilities/workspace/assignments","infrastructure/utilities.js","Assignments"],
+[140,"POST","/api/utilities/workspace/assignments","infrastructure/utilities.js","Assignments"],
+[159,"GET","/api/utilities/systems/:code/assets/:asset/breakdowns","infrastructure/utilities.js","Breakdowns"],
+[160,"POST","/api/utilities/systems/:code/assets/:asset/breakdowns","infrastructure/utilities.js","Breakdowns"],
+[163,"GET","/api/utilities/systems/:code/assets/:asset/preventive","infrastructure/utilities.js","Preventive"],
+[164,"POST","/api/utilities/systems/:code/assets/:asset/preventive","infrastructure/utilities.js","Preventive"],
+[167,"GET","/api/utilities/systems/:code/assets/:asset/planned","infrastructure/utilities.js","Planned"],
+[168,"POST","/api/utilities/systems/:code/assets/:asset/planned","infrastructure/utilities.js","Planned"],
+[151,"GET","/api/utilities/dashboard","infrastructure/utilities.js","Dashboard"],
+[152,"GET","/api/utilities/workspace","infrastructure/utilities.js","Unified"],
+[157,"GET","/api/utilities/systems/:code/assets/:asset/equipment-history","infrastructure/utilities.js","History"],
+[171,"GET","/api/utilities/systems","infrastructure/utilities.js","Reader"],
+[171,"GET","/api/utilities/systems/:code/assets","infrastructure/utilities.js","Reader"],
+[174,"GET","/api/utilities/systems/:code/assets/:asset/profile","infrastructure/utilities.js","Profiles"],
+[175,"PATCH","/api/utilities/systems/:code/assets/:asset/profile","infrastructure/utilities.js","Profiles"],
+[178,"POST","/api/utilities/systems","infrastructure/utilities.js","Writer"],
+[179,"PATCH","/api/utilities/systems/:code","infrastructure/utilities.js","Writer"],
+[180,"POST","/api/utilities/systems/:code/mapping","infrastructure/utilities.js","Mapping"],
+[528,"DELETE","/api/utilities/session","infrastructure/utilities.js","Reader"],
+[89,"GET","/auth/personal/status","auth/personal.js","Personal"],
+[94,"POST","/auth/login","auth/personal.js","Personal"],
+[94,"POST","/auth/update-credentials","auth/personal.js","Personal"],
+[99,"POST","/auth/login-v2","auth/personal.js","Personal"],
+[99,"POST","/auth/personal/issue","auth/personal.js","Personal"],
+[99,"POST","/auth/personal/activate","auth/personal.js","Personal"]
+];
+const el=id=>document.getElementById(id);
+for(const [id,index] of [["file",3],["method",1]]){
+ for(const item of [...new Set(data.map(row=>row[index]))].sort())el(id).add(new Option(item,item));
+ el(id).onchange=render;
+}
+function render(){
+ const term=el("query").value.trim().toLowerCase(),body=el("rows");
+ body.replaceChildren();
+ for(const row of data){
+  const [line,method,path,file,feature]=row;
+  if(el("method").value&&method!==el("method").value||el("file").value&&file!==el("file").value||!row.join(" ").toLowerCase().includes(term))continue;
+  const tr=body.insertRow();
+  for(const field of [method,path,file+" · "+line,feature])tr.insertCell().textContent=field;
+ }
+ el("total").textContent=body.rows.length+" / "+data.length+" καταχωρίσεις";
+}
+el("query").oninput=render;
+el("reset").onclick=()=>{for(const id of ["file","method","query"])el(id).value="";render()};
+render();
+</script>
+</html>
