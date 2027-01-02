@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="el">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ASTIR CMMS · 8.2.4.3.1 · Έλεγχος εξαρτήσεων</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef4fa;color:#14304b;font:16px/1.48 "Segoe UI",Arial,sans-serif}
+main{max-width:1020px;margin:2vw auto;padding:16px}header,section{padding:20px 24px;border-radius:12px}
+header{background:#102943;color:white}header b{color:#7ee4f2}section{background:white;border:1px solid #d5e1ef;margin-top:12px}
+h1{font-size:clamp(22px,4vw,30px);margin:10px 0}h2{font-size:19px;margin:0 0 8px}p{margin:8px 0}
+button{float:right;color:#1357ad;background:white;border:0;border-radius:8px;padding:10px;cursor:pointer}
+table{width:100%;border-collapse:collapse;text-align:left}th,td{padding:9px;border-bottom:1px solid #d5e1ef;vertical-align:top}
+th{background:#edf4fc}td:first-child{font-weight:bold}.warn{color:#aa283a}.ok{color:#067154}code{overflow-wrap:anywhere}
+ol{padding-left:22px;margin:6px 0}li+li{margin-top:5px}a{color:#1357ad}footer{margin-top:10px;font-size:14px;color:#465e79}
+@media(max-width:640px){header,section,main{padding:10px}button{float:none;display:block;margin-bottom:8px}th,td{font-size:13px;padding:5px;overflow-wrap:anywhere}}
+@page{size:A4;margin:12mm}
+@media print{body{background:white;font:10pt/1.36 Arial,sans-serif;print-color-adjust:exact}main{margin:0;padding:0}button{display:none}header,section{padding:12px}h1{font-size:17pt}h2{font-size:13pt}td,th{padding:6px}footer{font-size:9pt}}
+</style>
+<main>
+<header><button onclick="window.print()">Εκτύπωση / PDF</button><b>ASTIR CMMS　·　8.2.4.3.1</b>
+<h1>Έλεγχος εξαρτήσεων backend</h1>
+02.01.2027　·　Git 1dac120　·　Node 26.14.0　·　npm 11.21.3</header>
+<section>
+<h2>Αναπαραγωγή εγκατάστασης</h2>
+<p>Η καθαρή εγκατάσταση του backend από το Git σταματά με EUSAGE. Λείπουν από το lockfile τα ενεργά <code>@aws-sdk/client-s3</code> και <code>@aws-sdk/s3-request-presigner</code> και οι εξαρτήσεις τους. Στο Render και τα δύο SDK είναι ήδη στην έκδοση 3.1200.0, σύμφωνα με το στιγμιότυπο του Web Shell.</p>
+<table><thead><tr><th>Προσωρινό αντίγραφο</th><th>Άμεσες</th><th>npm ci</th><th>npm audit</th></tr></thead>
+<tbody>
+<tr><td>Αρχικά αρχεία Git</td><td>9</td><td class="warn">Αποτυχία</td><td>Δεν μετρήθηκε</td></tr>
+<tr><td>Α · Συγχρονισμός και καθαρισμός</td><td>7</td><td class="ok">129 πακέτα</td><td class="warn">5 ευρήματα</td></tr>
+<tr><td>Β · Επιπλέον ενημέρωση Express 4</td><td>7</td><td class="ok">132 πακέτα</td><td class="ok">0 ευρήματα</td></tr>
+</tbody></table>
+<p>Στα 16 αρχεία JS βρέθηκαν επτά εξωτερικές βιβλιοθήκες. Τα bcryptjs και xlsx εμφανίστηκαν μόνο στα αρχεία πακέτων και αφαιρέθηκαν δοκιμαστικά. Στο Α διατηρήθηκαν όλες οι κοινές εκδόσεις. Τα δύο AWS SDK επιλύθηκαν σε 3.1200.0 και δηλώνουν ελάχιστη έκδοση Node 20.</p>
+</section>
+<section>
+<h2>Αποτελέσματα δοκιμών και όρια</h2>
+<p>Στο Α το npm κατέγραψε ένα κρίσιμο εύρημα στο proxy-addr, δύο υψηλά στα body-parser και path-to-regexp και δύο μέτρια στα express και qs. Στο Β δοκιμάστηκαν Express 4.22.3, body-parser 1.20.9, path-to-regexp 0.1.13, proxy-addr 2.0.8 και qs 6.16.3. Σε σχέση με το Α άλλαξαν 12 εκδόσεις και προστέθηκαν τρία πακέτα.</p>
+<p>Και στα δύο πέρασαν η εγκατάσταση με <code>npm ci --ignore-scripts --no-audit --no-fund</code>, ο έλεγχος του δέντρου, η φόρτωση της εφαρμογής χωρίς άνοιγμα θύρας, η τοπική υπογραφή δοκιμαστικού URL και 10 ομάδες δοκιμών Utilities API με υποκατάστατα. Δεν δοκιμάστηκαν πραγματικά αρχεία, σύνδεση στη βάση ή πλήρης ροή Production.</p>
+<p><b class="warn">Εκκρεμότητα Multer.</b> Το npm προειδοποίησε και στις δύο εγκαταστάσεις για την έκδοση 1.4.5-lts.2. Το μηδενικό αποτέλεσμα του Β αφορά το συγκεκριμένο npm audit. Απαιτείται χωριστή δοκιμή μετάβασης για PDF, φωτογραφίες, συνημμένα και όρια αρχείων.</p>
+</section>
+<section>
+<h2>Πρόταση πριν από ενσωμάτωση</h2>
+<ol>
+<li>Render · main, backend, Node 22.16.0, npm 10.9.2, npm install, node index.js, Auto-Deploy On Commit. Το Β πέρασε και με αυτές τις εκδόσεις σε Windows. Το npm install από τοπική cache εγκατέστησε 132 πακέτα με αμετάβλητο lockfile. Η εκκίνηση με περιορισμό στο localhost έδωσε HTTP 200 στο /api, χωρίς βάση ή R2.</li>
+<li>Με έγκριση, προετοιμασία του Β σε χωριστό branch. Δοκιμή σε αντίγραφο για login, αναθέσεις, Production και Utilities, εκτύπωση και upload/download με δοκιμαστικά αρχεία. Διατήρηση προηγούμενου λειτουργικού deploy για επιστροφή.</li>
+<li>Αλλαγή της εντολής build σε npm ci μόνο αφού το συμβατό lockfile περάσει στο αντίστοιχο περιβάλλον. Τα εργαλεία δοκιμών PGlite και puppeteer-core εξετάζονται χωριστά από τις εξαρτήσεις παραγωγής.</li>
+</ol></section>
+<footer>Δεν άλλαξαν αρχεία εφαρμογής ή ρυθμίσεις Render. Τεκμηρίωση　
+<a href="https://docs.npmjs.com/cli/v11/commands/npm-ci/">npm ci</a> ·
+<a href="https://docs.npmjs.com/cli/v11/commands/npm-audit/">npm audit</a> ·
+<a href="https://github.com/advisories/GHSA-jqcg-44mw-7w3h">Ανακοίνωση proxy-addr</a></footer>
+</main>
+</html>
