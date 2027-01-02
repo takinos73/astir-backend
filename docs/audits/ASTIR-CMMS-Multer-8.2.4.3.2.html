@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="el">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ASTIR CMMS · 8.2.4.3.2 · Multer &amp; Attachments</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef4fa;color:#14304b;font:16px/1.48 "Segoe UI",Arial,sans-serif}
+main{max-width:1020px;margin:2vw auto;padding:16px}header,section{padding:20px 24px;border-radius:12px}
+header{background:#102943;color:white}header b{color:#7ee4f2}section{background:white;border:1px solid #d5e1ef;margin-top:12px}
+h1{font-size:clamp(22px,4vw,30px);margin:10px 0}h2{font-size:19px;margin:0 0 8px}p{margin:8px 0}
+button{float:right;color:#1357ad;background:white;border:0;border-radius:8px;padding:10px;cursor:pointer}
+table{width:100%;border-collapse:collapse;text-align:left}th,td{padding:9px;border-bottom:1px solid #d5e1ef;vertical-align:top}
+th{background:#edf4fc}td:first-child{font-weight:bold}.warn{color:#aa283a}.ok{color:#067154}code{overflow-wrap:anywhere}
+ol{padding-left:22px;margin:6px 0}li+li{margin-top:5px}a{color:#1357ad}footer{margin-top:10px;font-size:14px;color:#465e79}
+@media(max-width:640px){header,section,main{padding:10px}button{float:none;display:block;margin-bottom:8px}th,td{font-size:13px;padding:5px;overflow-wrap:anywhere}}
+@page{size:A4;margin:12mm}
+@media print{body{background:white;font:10pt/1.36 Arial,sans-serif;print-color-adjust:exact}main{margin:0;padding:0}button{display:none}header,section{padding:12px}h1{font-size:17pt}h2{font-size:13pt}td,th{padding:6px}footer{font-size:9pt}}
+@media print{section,tr{break-inside:avoid}section{margin-top:7px}section:nth-of-type(3){break-before:page}p{margin:4px 0}}
+</style>
+<main>
+<header><button onclick="window.print()">Εκτύπωση / PDF</button>
+<b>ASTIR CMMS · 8.2.4.3.2</b>
+<h1>Multer &amp; Attachments</h1>
+Έλεγχος πριν από την αναβάθμιση · 02/01/2027 · Git 67c9d21</header>
+<section>
+<h2>Απόφαση για την έκδοση 2.5.0</h2>
+<p><strong class="ok">Προτείνεται ελεγχόμενη αναβάθμιση.</strong> Σε 25 από 26 δοκιμές multipart καταγράφηκε ίδια συμπεριφορά. Η μόνη διαφορά συμφωνεί με το συνολικό όριο των 8 MiB.</p>
+<table><thead><tr><th>Δοκιμή σε βλάβη</th><th>1.4.5-lts.2</th><th>2.5.0</th></tr></thead>
+<tbody><tr><td>Ένα αρχείο 8.388.608 bytes</td><td>400 · απόρριψη</td><td class="ok">201 · αποδοχή</td></tr>
+<tr><td>Δύο αρχεία των 4 MiB</td><td>201</td><td>201</td></tr>
+<tr><td>Όριο + 1 byte σε ένα ή δύο αρχεία</td><td>400</td><td>400</td></tr></tbody></table>
+</section>
+<section>
+<h2>Πού χρησιμοποιείται το Multer</h2>
+<table><thead><tr><th>Ροή</th><th>Τι επαληθεύτηκε σε κάθε έκδοση</th></tr></thead>
+<tbody>
+<tr><td>Συνημμένα</td><td>BD, SM και επίσκεψη PP με 5 αρχεία, Task με 3, Maintenance Report με 1. Σε αποτυχία εγγραφής BD ζητήθηκαν rollback και διαγραφή του νέου αντικειμένου.</td></tr>
+<tr><td>Φωτογραφία μέσω συνημμένων</td><td>Για Asset και Model η διαγραφή της προηγούμενης φωτογραφίας ζητήθηκε μετά το commit. Το PDF απορρίφθηκε ως φωτογραφία.</td></tr>
+<tr><td>Preventive Library</td><td>Τρία αρχεία συνδέθηκαν με δύο διαφορετικές εργασίες, παρά το διπλό ID. Χωρίς επιλογή εργασίας επιστράφηκε 400.</td></tr>
+<tr><td>Mobile · Task και Incident</td><td>Οι δύο parsers δέχθηκαν 5 εικόνες και απέρριψαν 6. Δοκιμάστηκε μόνο η ανάλυση multipart, χωρίς σύνδεση χρήστη ή αποθήκευση.</td></tr>
+<tr><td>Masterplan</td><td>Η λήψη επέστρεψε τα ίδια bytes με το αρχείο που γράφτηκε στον προσωρινό δίσκο.</td></tr>
+</tbody></table>
+<p>Το Utilities System PP χρησιμοποιεί JSON με PDF σε base64. Ελέγχθηκε χωριστά η παράδοση των ίδιων bytes στη συνάρτηση αποθήκευσης.</p>
+</section>
+<section>
+<h2 class="warn">Εκκρεμότητες και στις δύο εκδόσεις</h2>
+<ol>
+<li><b>Masterplan.</b> Το upload γράφει τοπικά στο <code>uploads/masterplan.pdf</code> χωρίς ρητό όριο μεγέθους ή έλεγχο PDF στο Multer. Να ελεγχθεί η διατήρηση του αρχείου μετά από deploy και η κάλυψη από backup.</li>
+<li><b>Μηνύματα σφάλματος.</b> Τέταρτο αρχείο σε Task ή Library και μη αποδεκτός τύπος σε BD επέστρεψαν HTML 500. Προτείνεται σαφές μήνυμα JSON 400 για λάθη εισόδου.</li>
+<li><b>Ελληνικά ονόματα.</b> Το «δοκιμή.png» έφτασε αλλοιωμένο στην προσομοιωμένη εγγραφή. Χρειάζεται έλεγχος από browser μέχρι τη λήψη, πριν αλλάξει η κωδικοποίηση.</li>
+</ol>
+</section>
+<section>
+<h2>Ενσωμάτωση μετά από έγκριση</h2>
+<p>Ξεχωριστό commit μόνο για <code>backend/package.json</code> και <code>backend/package-lock.json</code>. Καταγραφή του τρέχοντος λειτουργικού deploy. Μετά το deploy, έλεγχος επισύναψης και λήψης σε εγκεκριμένη δοκιμαστική εγγραφή και ανάγνωσης παλιού PDF. Σε πρόβλημα επαναφορά του προηγούμενου deploy και αναίρεση του commit. Η επαναφορά κώδικα δεν επαναφέρει αρχεία ή δεδομένα.</p>
+</section>
+<footer>Node 22.16.0 · npm 10.9.2 · Απομονωμένα αντίγραφα με συνθετικά αρχεία και προσομοίωση PostgreSQL / R2. Η υποψήφια έκδοση πέρασε καθαρή εγκατάσταση npm ci και τις 10 ομάδες δοκιμών Utilities API. Το npm audit --omit=dev ανέφερε 0 ευρήματα κατά τον έλεγχο.
+<a href="https://github.com/expressjs/multer/releases/tag/v2.5.0">Έκδοση 2.5.0</a> · <a href="https://expressjs.com/en/resources/middleware/multer/">Τεκμηρίωση Multer</a></footer>
+</main></html>
